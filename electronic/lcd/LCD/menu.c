@@ -8456,7 +8456,10 @@ static void lcd_page_LIST_POSITIVE_REACTIVE_POWER(void) // 功率 3.7.0
     power_factor_icon_flag = 0;
 
     float  power = 0;
-    power = EM_VALUE.C_Phase_parameter.Pc;
+    //power = EM_VALUE.C_Phase_parameter.Pc;
+	
+	
+	power = EM_VALUE.A_Phase_parameter.Qa + EM_VALUE.B_Phase_parameter.Qb + EM_VALUE.C_Phase_parameter.Qc;
     sprintf(lcd_displaybuf, "%.4f", power / 1000);
     //Down_Character_Reload_up(lcd_displaybuf);
     //Down_Character_Reload_down(NEW_LCD_PAGE_COLLECTIONS[Menu_Index].coding);
