@@ -916,7 +916,7 @@ void segment_select()
 	lcd_fb4.bits.bit11 = LCD_P5;		   			// S5
 	lcd_fb4.bits.bit12 = LCD_P7;		   			// S7
 	lcd_fb4.bits.bit13 = LCD_P6;		   			// S6
-	lcd_fb4.bits.bit14 = LCD_P5;		   			// S3
+	lcd_fb4.bits.bit14 = LCD_P3;		   			// S3
 	lcd_fb4.bits.bit15 = LCD_P1;		   			// S1
 	
 	lcd_fb8.bits.bit25 = LCD_P28;					// S28
@@ -1459,7 +1459,7 @@ void LCD_special(void)
         else
         {
 			LCD_P2 = 0;   //S2
-			LCD_P3 = 0;   //S3
+			LCD_P3 = 1;   //S3
 			LCD_P4 = 0;   //S4
 			LCD_P5 = 0;   //S5
 			LCD_P41 = 0;   //S41 费率图标
