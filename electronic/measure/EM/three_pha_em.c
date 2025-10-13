@@ -342,58 +342,42 @@ void em_checkdata_init()
 */
 void em_ctrl_set()
 {
-    /*电压采样使用的是 6×200kΩ+360Ω的分压电路*/
-    em_config.intput_v = ((float_t)rated_voltage * 360) / (1200360);
-	
-	/* 电流采样采用4ma的 */
-	em_config.intput_Ia = ((float_t)transformer_parameter * (ib_res + ib_res)) / 1000;	
-	
-	/* 电压的比例系数计算, 公式(电压采样输入信号 * ADC * 系统增益) */	
-	em_config.ratio_volt = (em_config.intput_v * 1 * 919495302) / rated_voltage;
+    /*电压采样使用的是 5×220kΩ+360Ω的分压电路*/
+    em_config.intput_v = ((float_t)rated_voltage * 360) / (1100360); 	//0.0719764440728489
 
-	/* 电流的比例系数计算, 公式(电压采样输入信号 * ADC * 系统增益) */
-	em_config.ratio_IA = (em_config.intput_Ia * 4 * 919495302) / (float_t)rated_current;
-	
-	/* 功率的比例系数计算, 公式(电压采样输入信号 * ADC * 系统增益) */
-	em_config.ratio_PA = (em_config.intput_v * em_config.intput_Ia * 1 * 4 * 709441000) / 
-						(float_t)(rated_voltage * rated_current);		
-	
-	// 启动阈值
-    em_config.start_threshold = ((1800000) / ((Pulse_constant) * (start_current / rated_current) * rated_voltage *
-                                 rated_current * 16))  * 2048;
+    /*A 路电流采样使用 170μΩ锰铜，B 路电流采样用的是 5(60)A 2.5mA 的 CT 线圈*/
+    //em_config.intput_Ia = ((float_t)manganin_resistance * (float_t)rated_current) / 1000000;
+    em_config.intput_Ia = ((float_t)transformer_parameter * (resistor_parameter*2)) / 1000;
+    // em_config.intput_Ib = ((float_t)transformer_parameter * (2 + 2)) / 1000;           // 0.008
 
-	   // 零线电流参数
-    em_config.intput_Id = ((float_t)manganin_resistance * (float_t)rated_current) / 1000000; //0.00125
-//    em_config.ratio_ID = (em_config.intput_Id * 32 * 919495302) / (float_t)rated_current;
-    em_config.ratio_ID = (em_config.intput_Id * 4 * 919495302) / (float_t)rated_current;
+    em_config.ratio_volt = (em_config.intput_v * 8 * 825272641) / rated_voltage;
 
-		log_print2(0x05,"input_id=%d",em_config.intput_Id);
-		log_print2(0x05,"ratio_ID=%d",em_config.ratio_ID);
-	/* 电压的比例系数计算, 公式(电压采样输入信号 * ADC * 系统增益) */	
-//	em_config.ratio_volt = (em_config.intput_v * 1 * 825272641) / rated_voltage;
-//
-//	/* 电流的比例系数计算, 公式(电压采样输入信号 * ADC * 系统增益) */
-////	em_config.ratio_IA = (em_config.intput_Ia * 32 * 825272641) / (float_t)rated_current;
-//	em_config.ratio_IA = (em_config.intput_Ia * 32 * 919495302) / (float_t)rated_current;
-//	
-//	
-//	/* 功率的比例系数计算, 公式(电压采样输入信号 * ADC * 系统增益) */
-//	em_config.ratio_PA = (em_config.intput_v * em_config.intput_Ia * 1 * 32 * 709441000) / 
-//						(float_t)(rated_voltage * rated_current);	
-//
-//	em_config.ratio_PA = (em_config.intput_v * em_config.intput_Ia * 1 * 32 * 634300460) / 
-//							(float_t)(rated_voltage * rated_current);
+    em_config.ratio_IA = (em_config.intput_Ia * 32 * 825272641) / (float_t)rated_current;
 
-	// 能量桶门限值
-//    em_config.Pulse_threshold = ((em_config.intput_v * em_config.intput_Ia * 4 * 709441000 * 3 * 10) / 
-//								(float_t)(rated_voltage * rated_current) / (float_t)(Pulse_constant)) * 600000; //38,298,204,965.4545
-//	log_print2(LL_ALL, "InIv=%.6f", em_config.intput_v);
-//	log_print2(LL_ALL, "InIa=%.6f", em_config.intput_Ia);
-//	log_print2(LL_ALL, "RatioV=%-u",  em_config.ratio_volt);
-//	log_print2(LL_ALL, "RatioI=%-u",  em_config.ratio_IA);
-//	log_print2(LL_ALL, "RatioP=%-u",  em_config.ratio_PA);
+    // em_config.ratio_IB = (em_config.intput_Ib * 4 * 825272641) / (float_t)rated_current ;
+
+    em_config.ratio_PA = (em_config.intput_v * em_config.intput_Ia * 32 * 8 * 634300460) / (float_t)(rated_voltage * rated_current);
+
+    // em_config.ratio_PB = (em_config.intput_v * em_config.intput_Ib * 8 * 4 * 634300460) / (float_t)(rated_voltage * rated_current);
+
+    em_config.start_threshold = ((1800000) / ((Pulse_constant) * (start_current / rated_current) * rated_voltage * rated_current * 16)) * 2048;
+
+    em_config.Pulse_threshold = ((em_config.intput_v * em_config.intput_Ia * 32 * 8 * 634300460) / (float_t)(rated_voltage * rated_current) / (float_t)(Pulse_constant * 16384)) * 2048 * 1800000 ; //67983992  //74732126
 
 
+
+
+    //em_config.Pulse_threshold = 70649323;
+    //	log_print(0X05,"em_config.intput_v: %.3f",em_config.intput_v);
+    //	log_print(0X05,"em_config.intput_Ia: %.3f",em_config.intput_Ia);
+    //	log_print(0X05,"em_config.intput_Ib: %.3f",em_config.intput_Ib);
+    //	log_print(0X05,"em_config.ratio_volt:  %d",em_config.ratio_volt);
+    //	log_print(0X05,"em_config.ratio_IA:  %d",em_config.ratio_IA);
+    //	log_print(0X05,"em_config.ratio_IB:  %d",em_config.ratio_IB);
+    //	log_print(0X05,"em_config.ratio_PA:  %d",em_config.ratio_PA);
+    //	log_print(0X05,"em_config.ratio_PB:  %d",em_config.ratio_PB);
+    //	log_print(0X05,"em_config.start_threshold:  %d",em_config.start_threshold);
+    //	log_print(0X05,"em_config.Pulse_threshold:  %d",em_config.Pulse_threshold);
 }
 
 

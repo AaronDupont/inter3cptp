@@ -38,7 +38,8 @@ extern uint8_t current_reversal_end_flag;
 #define start_current   0.01 
 #define rated_current   10 
 #define manganin_resistance   250   //锰铜阻值 250  微欧 
-#define transformer_parameter  4  //互感器参数 4ma   
+#define transformer_parameter  1    //互感器参数 2ma   
+#define resistor_parameter  5.1    //电阻参数 5  
 #define Pulse_constant   1200  
 #define active_power_constant     1000     //功率下限值 
 #define measurement_limit         38000000 //按照最大100A，取整,超量程会重置计量芯片
