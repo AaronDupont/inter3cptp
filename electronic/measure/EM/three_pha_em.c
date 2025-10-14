@@ -350,19 +350,19 @@ void em_ctrl_set()
     em_config.intput_Ia = ((float_t)transformer_parameter * (resistor_parameter*2)) / 1000;
     // em_config.intput_Ib = ((float_t)transformer_parameter * (2 + 2)) / 1000;           // 0.008
 
-    em_config.ratio_volt = (em_config.intput_v * 8 * 825272641) / rated_voltage;
+    em_config.ratio_volt = (em_config.intput_v * 0.8 * 825272641) / rated_voltage;//将增益系数有原来的8变为0.8以适配采样
 
     em_config.ratio_IA = (em_config.intput_Ia * 32 * 825272641) / (float_t)rated_current;
 
     // em_config.ratio_IB = (em_config.intput_Ib * 4 * 825272641) / (float_t)rated_current ;
 
-    em_config.ratio_PA = (em_config.intput_v * em_config.intput_Ia * 32 * 8 * 634300460) / (float_t)(rated_voltage * rated_current);
+    em_config.ratio_PA = (em_config.intput_v * em_config.intput_Ia * 32 * 0.8 * 634300460) / (float_t)(rated_voltage * rated_current);//将增益系数有原来的8变为0.8以适配采样
 
     // em_config.ratio_PB = (em_config.intput_v * em_config.intput_Ib * 8 * 4 * 634300460) / (float_t)(rated_voltage * rated_current);
 
     em_config.start_threshold = ((1800000) / ((Pulse_constant) * (start_current / rated_current) * rated_voltage * rated_current * 16)) * 2048;
 
-    em_config.Pulse_threshold = ((em_config.intput_v * em_config.intput_Ia * 32 * 8 * 634300460) / (float_t)(rated_voltage * rated_current) / (float_t)(Pulse_constant * 16384)) * 2048 * 1800000 ; //67983992  //74732126
+    em_config.Pulse_threshold = ((em_config.intput_v * em_config.intput_Ia * 32 * 0.8 * 634300460) / (float_t)(rated_voltage * rated_current) / (float_t)(Pulse_constant * 16384)) * 2048 * 1800000 ; //67983992  //74732126 //将增益系数有原来的8变为0.8以适配采样
 
 
 

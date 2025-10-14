@@ -964,6 +964,11 @@ void three_phase_current_correct(void)  //ADK自动校表1.0	100%
 		{
 			EM_VALUE.Rated_In = EM_VALUE.Rated_In / 100;
 		}
+		else if(EM_VALUE.Rated_In == 1000 )
+		{
+			EM_VALUE.Rated_In = EM_VALUE.Rated_In / 100;
+		}
+		
         memset(bcd_buf, 0, 2);
 
         log_print2(0X05,"EM_VALUE.Vi=%.2f",EM_VALUE.Rated_In);

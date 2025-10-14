@@ -264,7 +264,7 @@ typedef struct
 typedef struct
 {
     float_t Rated_Vn;              // 额定电压
-    float_t Rated_In;              // 额定电流
+    float_t Rated_In;              // 额定电流-
     float_t Rated_Pn;              // 额定功率
 	  float_t active_max_demand;
 	  float_t reactive_max_demand;
