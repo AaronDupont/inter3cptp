@@ -587,7 +587,7 @@ void dtl645checkmeter_analysis()
                 {
                     three_phase_correct_flag = 0;
 
-                    //A通道 ADK自动校表1.0	100%：
+                    //A通道 ADK自动校表1.0	100%：//大流
                     if(checkmater_dlt645.data[0] == 0x33 && checkmater_dlt645.data[1] == 0x33 && checkmater_dlt645.data[2] == 0x85 && checkmater_dlt645.data[3] == 0x82)
                     {
                         //three_phase_process = three_phase_power_data_correct;
@@ -599,7 +599,7 @@ void dtl645checkmeter_analysis()
                         UpdateRaccoonPara();
                         adk_checkmater_response(0, control_code);
                     }
-                    //A通道ADK自动校表0.5L	100%：
+                    //A通道ADK自动校表0.5L	100%：//中流
                     else if(checkmater_dlt645.data[0] == 0x34 && checkmater_dlt645.data[1] == 0x33 && checkmater_dlt645.data[2] == 0x85 && checkmater_dlt645.data[3] == 0x82)
                     {
                         three_phase_power_angle_correct(); //三相功率角差校正
@@ -612,7 +612,7 @@ void dtl645checkmeter_analysis()
 
                     three_phase_correct_flag = 1;
                 }
-                else if(checkmater_dlt645.data_len == 0x20 ) //A通道ADK自动校表1.0	5%：
+                else if(checkmater_dlt645.data_len == 0x20 ) //A通道ADK自动校表1.0	5%：//小流
                 {
                     three_phase_correct_flag = 0;
 
@@ -622,8 +622,6 @@ void dtl645checkmeter_analysis()
                         DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_EM_CHECK); //小信号功率值写入
                         DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_EM_CHECK); //比差值读出epprom
                         UpdateRaccoonPara();
-
-
                         adk_checkmater_response(0, control_code);
                         three_phase_correct_flag = 1;
                     }
@@ -964,7 +962,7 @@ void three_phase_current_correct(void)  //ADK自动校表1.0	100%
 		{
 			EM_VALUE.Rated_In = EM_VALUE.Rated_In / 100;
 		}
-		else if(EM_VALUE.Rated_In == 1000 )
+		else if(EM_VALUE.Rated_In == 150 )  //1.5
 		{
 			EM_VALUE.Rated_In = EM_VALUE.Rated_In / 100;
 		}
@@ -1145,8 +1143,8 @@ void three_phase_power_angle_correct(void) //三相功率角差校正
 		
 		if (EM_VALUE.Rated_Pn == 550000)
 			EM_VALUE.Rated_Pn = EM_VALUE.Rated_Pn  / 1000;
-		else
-			EM_VALUE.Rated_Pn  = EM_VALUE.Rated_Pn  / 10000;
+		else if (EM_VALUE.Rated_Pn == 165000)
+			EM_VALUE.Rated_Pn  = EM_VALUE.Rated_Pn / 1000;
 		
 		
 		
@@ -1205,7 +1203,16 @@ void three_phase_power_small_correct(void) //三相小功率校正
     {
         memcpy(bcd_buf, &checkmater_dlt645.data[4 + i * 4], 4);
         EM_VALUE.Rated_Pn = (float_t)ul_bx_bcd_to_dec(bcd_buf, 4, 1) / 1000; //额定功率
+				if (EM_VALUE.Rated_Pn ==165) EM_VALUE.Rated_Pn /= 10; 
+				// 获取额定电流（需要确认数据协议中额定电流的位置）
+        memcpy(bcd_buf, &checkmater_dlt645.data[16 + i * 2], 2);
+        EM_VALUE.Rated_In = (float_t)ul_bx_bcd_to_dec(bcd_buf, 2, 1);
+			  if(EM_VALUE.Rated_In == 7500) EM_VALUE.Rated_In /= 100000;
+        else if (EM_VALUE.Rated_In == 5000) EM_VALUE.Rated_In /= 1000;
+        else if (EM_VALUE.Rated_In == 1000) EM_VALUE.Rated_In /= 100;
+        else if (EM_VALUE.Rated_In == 150) EM_VALUE.Rated_In /= 100;
         log_print2(LL_ALL,"smallPn:  %.2f",EM_VALUE.Rated_Pn);
+				log_print2(LL_ALL,"\nsmallIn:  %.4f",EM_VALUE.Rated_In);
         memset(bcd_buf, 0, 4);
 
         switch(i)
@@ -1220,6 +1227,28 @@ void three_phase_power_small_correct(void) //三相小功率校正
 
             case 2:
                 C_phase_power_small_correct();  //C相功率角差校正
+                break;
+
+            default:
+                break;
+        }
+				
+				switch(i)
+        {
+            case 0:
+                A_phase_current_correct();  //A相电流比差校正
+                break;
+
+            case 1:
+                B_phase_current_correct();  //B相电流比差校正
+                break;
+
+            case 2:
+                C_phase_current_correct();  //C相电流比差校正
+                break;
+
+            case 3:
+                D_phase_current_correct();  //D相电流比差校正
                 break;
 
             default:
