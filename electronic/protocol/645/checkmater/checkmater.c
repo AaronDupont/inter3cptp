@@ -1233,27 +1233,27 @@ void three_phase_power_small_correct(void) //三相小功率校正
                 break;
         }
 				
-				switch(i)
-        {
-            case 0:
-                A_phase_current_correct();  //A相电流比差校正
-                break;
+		// 		switch(i)
+        // {
+        //     case 0:
+        //         A_phase_current_correct();  //A相电流比差校正
+        //         break;
 
-            case 1:
-                B_phase_current_correct();  //B相电流比差校正
-                break;
+        //     case 1:
+        //         B_phase_current_correct();  //B相电流比差校正
+        //         break;
 
-            case 2:
-                C_phase_current_correct();  //C相电流比差校正
-                break;
+        //     case 2:
+        //         C_phase_current_correct();  //C相电流比差校正
+        //         break;
 
-            case 3:
-                D_phase_current_correct();  //D相电流比差校正
-                break;
+        //     case 3:
+        //         D_phase_current_correct();  //D相电流比差校正
+        //         break;
 
-            default:
-                break;
-        }
+        //     default:
+        //         break;
+        // }
     }
 
 }
