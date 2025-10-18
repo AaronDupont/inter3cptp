@@ -258,6 +258,11 @@ typedef struct
 				float_t intput_Id;                // 到单片机零线电流
         uint32_t ratio_ID;                // 零线电流比例系数
         
+        // AT指令可调校准系数
+        float_t voltage_coefficient;      // 电压校准系数（默认1.0）
+        float_t current_coefficient;      // 电流校准系数（默认1.0）
+        float_t power_coefficient;        // 功率校准系数（默认1.0）
+        
 } em_config_t;
 
 extern em_config_t em_config;

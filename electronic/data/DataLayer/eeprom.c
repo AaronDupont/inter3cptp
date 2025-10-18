@@ -371,11 +371,19 @@ uint8_t eeprom_check(void)
 			DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_power_up_para_init_flag);
 			DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_power_up_para_init_flag);
 
-			// 零线校正初始值
-			MainData.em_value.D_Phase_parameter.Id_err = -0.46;
-			DataLayer_operation(MAINDATA_WRITE , DATALAYER_OPERATION_CURRENT_D_ERR);
-						
-			if(MainData.power_up_para_init_flag != 0x77) //写入失败则再写入一次
+		// 零线校正初始值
+		MainData.em_value.D_Phase_parameter.Id_err = -0.46;
+		DataLayer_operation(MAINDATA_WRITE , DATALAYER_OPERATION_CURRENT_D_ERR);
+		
+		// 校准系数初始值（默认1.0，不做校准）
+		em_config.voltage_coefficient = 1.0;
+		em_config.current_coefficient = 1.0;
+		em_config.power_coefficient = 1.0;
+		DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_VOLTAGE_COEF);
+		DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_CURRENT_COEF);
+		DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_POWER_COEF);
+					
+		if(MainData.power_up_para_init_flag != 0x77) //写入失败则再写入一次
 			{
 				MainData.power_up_para_init_flag = 0x77;//写入一个标记值
 				DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_power_up_para_init_flag);

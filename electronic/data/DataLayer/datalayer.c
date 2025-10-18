@@ -1218,6 +1218,30 @@ uint8_t	DataLayer_operation(maindata_rw_t rw,DataLayer_operation_t operation)
 
 				break;
 			
+			// 电压校准系数
+		case DATALAYER_OPERATION_VOLTAGE_COEF:
+				addr = VOLTAGE_COEF_ADDR;
+				num  = VOLTAGE_COEF_SIZE; 
+				DataLayer_storage_read(addr + EEPROM_START_ADDR, buf, num);
+				memcpy(&em_config.voltage_coefficient , buf,  num);
+				break;
+			
+			// 电流校准系数
+		case DATALAYER_OPERATION_CURRENT_COEF:
+				addr = CURRENT_COEF_ADDR;
+				num  = CURRENT_COEF_SIZE; 
+				DataLayer_storage_read(addr + EEPROM_START_ADDR, buf, num);
+				memcpy(&em_config.current_coefficient , buf,  num);
+				break;
+			
+			// 功率校准系数
+		case DATALAYER_OPERATION_POWER_COEF:
+				addr = POWER_COEF_ADDR;
+				num  = POWER_COEF_SIZE; 
+				DataLayer_storage_read(addr + EEPROM_START_ADDR, buf, num);
+				memcpy(&em_config.power_coefficient , buf,  num);
+				break;
+			
 			default:
 				break;
 		}
@@ -1490,6 +1514,30 @@ uint8_t	DataLayer_operation(maindata_rw_t rw,DataLayer_operation_t operation)
 				DataLayer_storage_write(addr + EEPROM_START_ADDR, buf, num);
 				
 			
+				break;
+			
+			// 电压校准系数
+			case DATALAYER_OPERATION_VOLTAGE_COEF:
+				addr = VOLTAGE_COEF_ADDR;
+				num  = VOLTAGE_COEF_SIZE; 
+				memcpy( buf , (uint8_t *)&em_config.voltage_coefficient, num);
+				DataLayer_storage_write(addr + EEPROM_START_ADDR, buf, num);
+				break;
+			
+			// 电流校准系数
+			case DATALAYER_OPERATION_CURRENT_COEF:
+				addr = CURRENT_COEF_ADDR;
+				num  = CURRENT_COEF_SIZE; 
+				memcpy( buf , (uint8_t *)&em_config.current_coefficient, num);
+				DataLayer_storage_write(addr + EEPROM_START_ADDR, buf, num);
+				break;
+			
+			// 功率校准系数
+			case DATALAYER_OPERATION_POWER_COEF:
+				addr = POWER_COEF_ADDR;
+				num  = POWER_COEF_SIZE; 
+				memcpy( buf , (uint8_t *)&em_config.power_coefficient, num);
+				DataLayer_storage_write(addr + EEPROM_START_ADDR, buf, num);
 				break;
 			
 			default:

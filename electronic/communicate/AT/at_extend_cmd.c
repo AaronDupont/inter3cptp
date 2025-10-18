@@ -23,6 +23,8 @@
 ******************************************************************************************************/
 #include "at.h"
 #include "debug.h"
+#include "three_pha_em.h"
+#include "datalayer.h"
 
 
 
@@ -1548,4 +1550,130 @@ AT_CMD_EXPORT("AT+TEST", "=<n>", NULL, NULL, at_test_setup, NULL)
 //	
 //}
 //AT_CMD_EXPORT("AT+BALANCE", "=<n>", NULL, NULL, at_balance_setup, NULL)
+
+
+/*****************************************************************************************************
+函数名称：	static at_result_t at_vcoef_query(void)
+函数功能：	查询电压校准系数
+******************************************************************************************************/
+static at_result_t at_vcoef_query(void)
+{
+	at_server_printfln("+VCOEF:%.4f", em_config.voltage_coefficient);
+	return AT_RESULT_OK;
+}
+
+/*****************************************************************************************************
+函数名称：	static at_result_t at_vcoef_setup(const char *args)
+函数功能：	设置电压校准系数
+参数说明：	args - 电压校准系数值 (建议范围：0.5 ~ 2.0)
+******************************************************************************************************/
+static at_result_t at_vcoef_setup(const char *args)
+{
+	float coef;
+	int i;
+	
+	i = at_req_parse_args(args, "=%f", &coef);
+	if (i != 1)
+	{
+		return AT_RESULT_PARSE_FAILE;
+	}
+	
+	// 参数有效性检查
+	if (coef < 0.1 || coef > 10.0)
+	{
+		at_server_printfln("Error: Coefficient out of range (0.1 ~ 10.0)");
+		return AT_RESULT_FAILE;
+	}
+	
+	em_config.voltage_coefficient = coef;
+	DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_VOLTAGE_COEF);
+	
+	at_server_printfln("+VCOEF:%.4f", em_config.voltage_coefficient);
+	return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+VCOEF", "=<coefficient>", NULL, at_vcoef_query, at_vcoef_setup, NULL);
+
+
+/*****************************************************************************************************
+函数名称：	static at_result_t at_icoef_query(void)
+函数功能：	查询电流校准系数
+******************************************************************************************************/
+static at_result_t at_icoef_query(void)
+{
+	at_server_printfln("+ICOEF:%.4f", em_config.current_coefficient);
+	return AT_RESULT_OK;
+}
+
+/*****************************************************************************************************
+函数名称：	static at_result_t at_icoef_setup(const char *args)
+函数功能：	设置电流校准系数
+参数说明：	args - 电流校准系数值 (建议范围：0.5 ~ 2.0)
+******************************************************************************************************/
+static at_result_t at_icoef_setup(const char *args)
+{
+	float coef;
+	int i;
+	
+	i = at_req_parse_args(args, "=%f", &coef);
+	if (i != 1)
+	{
+		return AT_RESULT_PARSE_FAILE;
+	}
+	
+	// 参数有效性检查
+	if (coef < 0.1 || coef > 10.0)
+	{
+		at_server_printfln("Error: Coefficient out of range (0.1 ~ 10.0)");
+		return AT_RESULT_FAILE;
+	}
+	
+	em_config.current_coefficient = coef;
+	DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_CURRENT_COEF);
+	
+	at_server_printfln("+ICOEF:%.4f", em_config.current_coefficient);
+	return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+ICOEF", "=<coefficient>", NULL, at_icoef_query, at_icoef_setup, NULL);
+
+
+/*****************************************************************************************************
+函数名称：	static at_result_t at_pcoef_query(void)
+函数功能：	查询功率校准系数
+******************************************************************************************************/
+static at_result_t at_pcoef_query(void)
+{
+	at_server_printfln("+PCOEF:%.4f", em_config.power_coefficient);
+	return AT_RESULT_OK;
+}
+
+/*****************************************************************************************************
+函数名称：	static at_result_t at_pcoef_setup(const char *args)
+函数功能：	设置功率校准系数
+参数说明：	args - 功率校准系数值 (建议范围：0.5 ~ 2.0)
+******************************************************************************************************/
+static at_result_t at_pcoef_setup(const char *args)
+{
+	float coef;
+	int i;
+	
+	i = at_req_parse_args(args, "=%f", &coef);
+	if (i != 1)
+	{
+		return AT_RESULT_PARSE_FAILE;
+	}
+	
+	// 参数有效性检查
+	if (coef < 0.1 || coef > 10.0)
+	{
+		at_server_printfln("Error: Coefficient out of range (0.1 ~ 10.0)");
+		return AT_RESULT_FAILE;
+	}
+	
+	em_config.power_coefficient = coef;
+	DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_POWER_COEF);
+	
+	at_server_printfln("+PCOEF:%.4f", em_config.power_coefficient);
+	return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+PCOEF", "=<coefficient>", NULL, at_pcoef_query, at_pcoef_setup, NULL);
 

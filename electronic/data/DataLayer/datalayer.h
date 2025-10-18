@@ -48,6 +48,14 @@
 #define CURRENT_ID_ERR_ADDR                  EEPROM_START_ADDR + sizeof(MainData)
 #define CURRENT_ID_ERR_SIZE                  sizeof(int)
 
+//校准系数存储地址
+#define VOLTAGE_COEF_ADDR                    CURRENT_ID_ERR_ADDR + CURRENT_ID_ERR_SIZE
+#define VOLTAGE_COEF_SIZE                    sizeof(float)
+#define CURRENT_COEF_ADDR                    VOLTAGE_COEF_ADDR + VOLTAGE_COEF_SIZE
+#define CURRENT_COEF_SIZE                    sizeof(float)
+#define POWER_COEF_ADDR                      CURRENT_COEF_ADDR + CURRENT_COEF_SIZE
+#define POWER_COEF_SIZE                      sizeof(float)
+
 
 
 
@@ -586,6 +594,10 @@ typedef enum
 	DATALAYER_OPERATION_BALANCE,					// 余量存储
 	
 	DATALAYER_OPERATION_CURRENT_D_ERR, // D相电流错误比例
+	
+	DATALAYER_OPERATION_VOLTAGE_COEF,   // 电压校准系数
+	DATALAYER_OPERATION_CURRENT_COEF,   // 电流校准系数
+	DATALAYER_OPERATION_POWER_COEF,     // 功率校准系数
 	
 	DATALAYER_OPERATION_MAX,
 	
