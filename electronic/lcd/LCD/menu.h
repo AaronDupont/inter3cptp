@@ -83,6 +83,9 @@ typedef enum
     LCD_PAGE_LIST2_B2_MD,      // B2最大需量功率
     LCD_PAGE_LIST2_B2_MD_DATA, // B2最大需量日期
     LCD_PAGE_LIST2_B2_MD_TIME, // B2最大需量时间
+    
+    LCD_PAGE_LIST2_VCOEF,      // 电压校准系数
+    LCD_PAGE_LIST2_ICOEF,      // 电流校准系数
 
     LCD_PAGE_LIST3_B1_POSI, // 上2月正向功率
     LCD_PAGE_LIST3_B2_POSI, // 上4月正向功率
@@ -341,7 +344,11 @@ static void lcd_page_LIST_POSITIVE_ACTIVE_POWER(void);
 static void lcd_page_LIST_OPOSITIVE_ACTIVE_POWER(void);  
 static void lcd_page_LIST_POSITIVE_REACTIVE_POWER(void);  
 static void lcd_page_LIST_OPOSITIVE_REACTIVE_POWER(void); 
-static void lcd_page_LIST_BATTERY_V(void); 
+static void lcd_page_LIST_BATTERY_V(void);
+
+// 校准系数显示
+static void lcd_page_LIST_VCOEF(void);    // 电压校准系数 90.7.1
+static void lcd_page_LIST_ICOEF(void);    // 电流校准系数 90.7.2 
 
 //正向第一阶段总功
 static void lcd_page_LIST1_positive_ACTIVE_PRE_1ST_energy(void);

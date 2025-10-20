@@ -214,6 +214,10 @@ const lcd_page_fun_t LCD_PAGE_COLLECTIONS[347] =
     {.page = LCD_PAGE_LIST1_M, .coding = "3.7.0", .page_display = lcd_page_LIST_POSITIVE_REACTIVE_POWER},
     {.page = LCD_PAGE_LIST1_M, .coding = "4.7.0", .page_display = lcd_page_LIST_OPOSITIVE_REACTIVE_POWER},
     {.page = LCD_PAGE_LIST2_V, .coding = "96.6.3", .page_display = lcd_page_LIST_BATTERY_V},
+    
+    // 校准系数
+    {.page = LCD_PAGE_LIST2_VCOEF, .coding = "90.7.1", .page_display = lcd_page_LIST_VCOEF},
+    {.page = LCD_PAGE_LIST2_ICOEF, .coding = "90.7.2", .page_display = lcd_page_LIST_ICOEF},
 
     //history energy
     {.page = LCD_PAGE_LIST1_M, .coding = "1.8.0.1", .page_display = lcd_page_LIST1_positive_ACTIVE_PRE_1ST_energy},
@@ -3125,6 +3129,8 @@ const static keypress_page_map_T keypress_page_map[] =
 	{0x03370C62, "3.7.0"},
 	{0x0B470C62, "4.7.0"},
 	{0x63063C62, "96.6.3"},
+	{0x09071C62, "90.7.1"},
+	{0x09072C62, "90.7.2"},
 	{0x0B180352, "1.8.0.1"},
 	{0x0B181352, "1.8.1.1"},
 	{0x0B182352, "1.8.2.1"},
@@ -5745,7 +5751,8 @@ void third_screen_page_init_add(void)
 {
     third_screen_index = Menu_THREE_PAGE_Index;
     const char* third_screen_code_init[] = {"32.7.0", "52.7.0", "72.7.0", "31.7.0", "51.7.0", "71.7.0", "15.7.0",
-                                            "3.7.0", "13.7.0", "14.7.0", "96.6.3"
+                                            "3.7.0", "13.7.0", "14.7.0", "96.6.3", 
+                                            "90.7.1", "90.7.2"
                                            };
 
     int third_screen_code_init_count = sizeof(third_screen_code_init) / sizeof(third_screen_code_init[0]);
@@ -8496,6 +8503,31 @@ static void lcd_page_LIST_BATTERY_V(void) // 电池电压  96.6.3
     //Down_Character_Reload_up(lcd_displaybuf);
     //Down_Character_Reload_down(NEW_LCD_PAGE_COLLECTIONS[Menu_Index].coding);
     Down_Character_Reload_uint("V");
+}
+
+/**************************** 校准系数 ******************************/
+static void lcd_page_LIST_VCOEF(void) // 电压校准系数  90.7.1
+{
+    clock_icon_flag = 0;
+    battery_icon_flag = 0;
+    power_factor_icon_flag = 0;
+
+    sprintf(lcd_displaybuf, "%.4f", em_config.voltage_coefficient);
+    //Down_Character_Reload_up(lcd_displaybuf);
+    //Down_Character_Reload_down(NEW_LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("");
+}
+
+static void lcd_page_LIST_ICOEF(void) // 电流校准系数  90.7.2
+{
+    clock_icon_flag = 0;
+    battery_icon_flag = 0;
+    power_factor_icon_flag = 0;
+
+    sprintf(lcd_displaybuf, "%.4f", em_config.current_coefficient);
+    //Down_Character_Reload_up(lcd_displaybuf);
+    //Down_Character_Reload_down(NEW_LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("");
 }
 
 /**************************** history energy ******************************/
