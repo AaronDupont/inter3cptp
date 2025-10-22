@@ -72,6 +72,8 @@ typedef enum
 
 	  
     LCD_PAGE_LIST2_V,          // 电压
+    LCD_PAGE_LIST2_VCOEF,      // 电压校准系数
+    LCD_PAGE_LIST2_ICOEF,      // 电流校准系数
     LCD_PAGE_LIST2_PHASE_C,    // 电流
     LCD_PAGE_LIST2_NEU_C,      // 中性电流
     LCD_PAGE_LIST2_POW_FAC,    // 功率因数
@@ -84,8 +86,7 @@ typedef enum
     LCD_PAGE_LIST2_B2_MD_DATA, // B2最大需量日期
     LCD_PAGE_LIST2_B2_MD_TIME, // B2最大需量时间
     
-    LCD_PAGE_LIST2_VCOEF,      // 电压校准系数
-    LCD_PAGE_LIST2_ICOEF,      // 电流校准系数
+
 
     LCD_PAGE_LIST3_B1_POSI, // 上2月正向功率
     LCD_PAGE_LIST3_B2_POSI, // 上4月正向功率
