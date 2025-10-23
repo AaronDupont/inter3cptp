@@ -1885,27 +1885,26 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
 
             if(zero_data.current != 0 && zero_data.power != 0 && zero_data.voltage != 0) //掉零线不平衡状态
             {
-                EM_VALUE.A_Phase_parameter.Ia = (float_t)zero_data.current * em_config.current_coefficient; //A相电流
-                EM_VALUE.A_Phase_parameter.Va = (float_t)zero_data.voltage * em_config.voltage_coefficient; //A相电压
-                //EM_VALUE.A_Phase_parameter.Pa = (float_t)zero_data.power*em_config.current_coefficient*em_config.voltage_coefficient;  //A相功率
-                EM_VALUE.A_Phase_parameter.Pa = Ia*Va;
+                EM_VALUE.A_Phase_parameter.Pa = zero_Pa*em_config.current_coefficient*em_config.voltage_coefficient;//A相功率
+                EM_VALUE.A_Phase_parameter.Ia = zero_Ia * em_config.current_coefficient; //A相电流
+                EM_VALUE.A_Phase_parameter.Va = zero_Va * em_config.voltage_coefficient; //A相电压
                 em_register.A_phase_power.active_power_A = zero_data.active_power;
                 em_register.A_phase_power.am_average_A = zero_data.current;
                 em_register.A_phase_power.volt_average_A = zero_data.voltage;
             }
             else
             {
+                EM_VALUE.A_Phase_parameter.Pa = zero_Pa*em_config.current_coefficient*em_config.voltage_coefficient;//A相功率
                 EM_VALUE.A_Phase_parameter.Ia = zero_Ia * em_config.current_coefficient; //A相电流
                 EM_VALUE.A_Phase_parameter.Va = zero_Va * em_config.voltage_coefficient; //A相电压
-                EM_VALUE.A_Phase_parameter.Pa = zero_Pa * em_config.current_coefficient*em_config.voltage_coefficient;  //A相功率
                 em_register.A_phase_power.active_power_A = active_power_A;
                 em_register.A_phase_power.am_average_A = am_average_A;
                 em_register.A_phase_power.volt_average_A = volt_average_A;
             }
 
 
-            EM_VALUE.A_Phase_parameter.real_Pa = (float_t)em_register.A_phase_power.real_active_power_A / (float_t)em_config.ratio_PA; //实际A相功率 //A相电压
-            EM_VALUE.A_Phase_parameter.Qa = (float_t)em_register.A_phase_power.reactive_power_A / (float_t)em_config.ratio_PA;  //无功功率
+            EM_VALUE.A_Phase_parameter.real_Pa = (float_t)em_register.A_phase_power.real_active_power_A / (float_t)em_config.ratio_PA; //实际A相功率 //A相电压 
+            EM_VALUE.A_Phase_parameter.Qa = (float_t)em_register.A_phase_power.reactive_power_A / (float_t)em_config.ratio_PA*em_config.voltage_coefficient*em_config.current_coefficient;  //无功功率
             EM_VALUE.A_Phase_parameter.real_Qa = (float_t)em_register.A_phase_power.real_reactive_power_A / (float_t)em_config.ratio_PA;  //A相功率
 
             float frequency_curr = 0.00390625 * 4800 * ((float_t)em_register.A_phase_power.t8baud_A / (float_t)em_register.A_phase_power.frequency_A); //A相频率
@@ -2095,7 +2094,7 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
 
 
             EM_VALUE.B_Phase_parameter.real_Pb = (float_t)em_register.B_phase_power.real_active_power_B / (float_t)em_config.ratio_PA; //实际B相功率 //B相电压
-            EM_VALUE.B_Phase_parameter.Qb = (float_t)em_register.B_phase_power.reactive_power_B / (float_t)em_config.ratio_PA;  //B相电压
+            EM_VALUE.B_Phase_parameter.Qb = (float_t)em_register.B_phase_power.reactive_power_B / (float_t)em_config.ratio_PA*em_config.current_coefficient*em_config.voltage_coefficient;  //B相电压
             EM_VALUE.B_Phase_parameter.real_Qb = (float_t)em_register.B_phase_power.real_reactive_power_B / (float_t)em_config.ratio_PA;  //B相功率
 
             float frequency_curr = 0.00390625 * 4800 * ((float_t)em_register.B_phase_power.t8baud_B / (float_t)em_register.B_phase_power.frequency_B); //B相频率
@@ -2280,7 +2279,7 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
 
 
             EM_VALUE.C_Phase_parameter.real_Pc = (float_t)em_register.C_phase_power.real_active_power_C / (float_t)em_config.ratio_PA; //实际C相功率 //B相电压
-            EM_VALUE.C_Phase_parameter.Qc = (float_t)em_register.C_phase_power.reactive_power_C / (float_t)em_config.ratio_PA;  //C相电压
+            EM_VALUE.C_Phase_parameter.Qc = (float_t)em_register.C_phase_power.reactive_power_C / (float_t)em_config.ratio_PA*em_config.voltage_coeffivient*em_config.current_coefficient;  //C相电压
             EM_VALUE.C_Phase_parameter.real_Qc = (float_t)em_register.C_phase_power.real_reactive_power_C / (float_t)em_config.ratio_PA;  //C相功率
             //EM_VALUE.A_Phase_parameter.a_frequency = 0.00390625*4800*((float_t)em_register.C_phase_power.t8baud_C / (float_t)em_register.C_phase_power.frequency_C); //C相频率
             float frequency_curr = 0.00390625 * 4800 * ((float_t)em_register.C_phase_power.t8baud_C / (float_t)em_register.C_phase_power.frequency_C); //C相频率
