@@ -1887,7 +1887,8 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
             {
                 EM_VALUE.A_Phase_parameter.Ia = (float_t)zero_data.current * em_config.current_coefficient; //A相电流
                 EM_VALUE.A_Phase_parameter.Va = (float_t)zero_data.voltage * em_config.voltage_coefficient; //A相电压
-                EM_VALUE.A_Phase_parameter.Pa = (float_t)zero_data.power*em_config.current_coefficient*em_config.voltage_coefficient;  //A相功率
+                //EM_VALUE.A_Phase_parameter.Pa = (float_t)zero_data.power*em_config.current_coefficient*em_config.voltage_coefficient;  //A相功率
+                EM_VALUE.A_Phase_parameter.Pa = Ia*Va;
                 em_register.A_phase_power.active_power_A = zero_data.active_power;
                 em_register.A_phase_power.am_average_A = zero_data.current;
                 em_register.A_phase_power.volt_average_A = zero_data.voltage;
