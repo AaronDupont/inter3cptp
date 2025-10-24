@@ -1,0 +1,931 @@
+/*****************************************************************************************************
+****公司名称：■无锡中仪智能科技有限公司
+****文件名称：■at_extend_cmd.c
+****摘    要：■AT指令代码扩展指令代码
+****作	  者：■杨爱祥
+****联系方式：■18651577416
+****更新记录：
+----20200224：1、扩展命令代码；
+------------：2、扩展命令见列表；
+----20200401：1、在测试模式下，有一些参数无法读取，需要做判别；
+------------：2、AT+THRESHOLD命令；
+------------：2、AT+LCDBAT命令；
+------------：3、AT+BAT命令；
+------------：4、AT+VALVE命令；
+----20200331：1、增加LORAWAN和NB识别；
+------------：2、优化 AT+CONFIG 指令,兼容LORAWAN和NB;
+----20200511：1、增加AT+PRESSURE命令；
+----20200601：1、增加AT+WAY命令；
+----20200609：1、增加AT+REPORT命令；
+----20200821：1、独立AT+COFF命令；
+----20200824：1、增加AT+TEMP命令；
+------------：2、增加AT+DATA命令；
+******************************************************************************************************/
+#include "main.h"
+
+
+#define COMMUNICATION_WAY					COMMUNICATION_WAY_4G
+#define ECXX_IMEI_NUM				16		//带结束符
+#define ECXX_USIM_IMSI_NUM			16		//带结束符
+#define ECXX_USIM_ICCID_NUM			21		//带结束符
+#ifndef ECXX_IMEI
+char ECXX_IMEI[ECXX_IMEI_NUM] = {0};
+#endif
+
+#ifndef ECXX_USIM_IMSI
+char ECXX_USIM_IMSI[ECXX_USIM_IMSI_NUM] = {0};
+#endif
+
+#ifndef ECXX_USIM_ICCID
+char ECXX_USIM_ICCID[ECXX_USIM_ICCID_NUM] = {0};
+#endif
+
+/*****************************************************************************************************
+当前文件命令列表：
+AT_CMD_EXPORT("AT+ID", NULL, NULL, NULL, NULL, at_id_exec);
+AT_CMD_EXPORT("AT+WORK", "=<mode>", NULL, at_work_query, at_work_setup, NULL);
+AT_CMD_EXPORT("AT+CLASS", "=<mode>", NULL, at_class_query, at_class_setup, NULL);
+AT_CMD_EXPORT("AT+BAND", "=<mode>", NULL, at_band_query, at_band_setup, NULL);
+AT_CMD_EXPORT("AT+ZONE", "=<+/-XX:XX>", NULL, at_zone_query, at_zone_setup, NULL);
+AT_CMD_EXPORT("AT+DEBUG", "=<mode>", NULL, at_debug_query, at_debug_setup, NULL);
+AT_CMD_EXPORT("AT+CONFIG", "=<cycle>,<alarm_h:alarm_m>", NULL, at_config_query, at_config_setup, NULL);
+AT_CMD_EXPORT("AT+HISTORY", "=<HOUR/DAY/MON>,<NUM>", NULL, NULL, at_history_setup, NULL);
+AT_CMD_EXPORT("AT+EEPROM", "=<HOUR/DAY/MON>,<NUM>", NULL, NULL, at_eeprom_setup, NULL);
+AT_CMD_EXPORT("AT+THRESHOLD", "=<under>,<form>,<main>", NULL, at_threshold_query, at_threshold_setup, NULL);
+AT_CMD_EXPORT("AT+LCDBAT", "=<Tn>,[Tn-1],[Tn-2],[Tn-3],[Tn-4],[Tn-5],[Tn-6],[Tn-7]", NULL, at_lcdbat_query, at_lcdbat_setup, NULL);
+AT_CMD_EXPORT("AT+BAT", "=<NUM>,<A:a>,[B:b],[C:c],[D:d],[E:e],[F:f],[G:g],[H:h],[I:i],[J:j]", NULL, at_bat_query, at_bat_setup, NULL);
+AT_CMD_EXPORT("AT+VALVE", "=<ON/OFF>", NULL, at_valve_query, at_valve_setup, NULL);
+AT_CMD_EXPORT("AT+WIFI", "=<ssid>,<password>", NULL, at_wifi_query, at_wifi_setup, at_wifi_exec);
+AT_CMD_EXPORT("AT+REMOTE", "=<ip>,<port>", NULL, at_remote_query, at_remote_setup, NULL);
+AT_CMD_EXPORT("AT+APN", "=<PDP_type>,[APN],[user_name],[password]", NULL, at_apn_query, at_apn_setup, at_apn_exec);
+AT_CMD_EXPORT("AT+REPORT", NULL, NULL, NULL, NULL, at_report_exec);
+AT_CMD_EXPORT("AT+COFF", "=<coff>", NULL, at_coff_query, at_coff_setup, NULL);
+AT_CMD_EXPORT("AT+TEMP", "=<temp>", NULL, at_temp_query, at_temp_setup, NULL);
+AT_CMD_EXPORT("AT+DATA", NULL, NULL, NULL, NULL, at_data_exec);
+
+
+AT_CMD_EXPORT("AT+TPASS", "=<ON/OFF>", NULL, at_valve_query, at_valve_setup, NULL);
+AT_CMD_EXPORT("AT+VOLT", NULL, NULL, NULL, NULL, at_volt_exec);
+AT_CMD_EXPORT("AT+IA", NULL, NULL, NULL, NULL, at_ia_exec);
+AT_CMD_EXPORT("AT+PA", NULL, NULL, NULL, NULL, at_pa_exec);
+AT_CMD_EXPORT("AT+IB", NULL, NULL, NULL, NULL, at_ia_exec);
+AT_CMD_EXPORT("AT+PB", NULL, NULL, NULL, NULL, at_pa_exec);
+
+******************************************************************************************************/
+
+/*****************************************************************************************************
+AT 命令根据传入的参数格式不同可以实现不同的功能，对于每个 AT 命令最多包含四种功能，如下所述：
+测试功能：AT+<x>=? 用于查询命令参数格式及取值范围；
+查询功能：AT+<x>? 用于返回命令参数当前值；
+设置功能：AT+<x>=... 用于用户自定义参数值；
+执行功能：AT+<x> 用于执行相关操作。
+******************************************************************************************************/
+
+/*****************************************************************************************************
+函数名称：	void at_port_reset(void)
+函数功能：	AT服务器复位(弱函数重新构造)
+输入参数：	无
+返回参数：	无
+******************************************************************************************************/
+void at_port_reset(void)
+{
+	//MCU复位
+	NVIC_SystemReset();
+}
+
+/*****************************************************************************************************
+函数名称：	void at_port_factory_reset(void)
+函数功能：	AT服务器复位参数——直接恢复默认参数,并保存(弱函数重新构造)
+输入参数：	无
+返回参数：	无
+******************************************************************************************************/
+void at_port_factory_reset(void)
+{
+	//MCU复位
+	NVIC_SystemReset();
+}
+
+
+
+#if defined(METER_XULIYA_4G)
+
+/*****************************************************************************************************
+函数名称：	AT_CMD_EXPORT("AT+ID", NULL, NULL, NULL, NULL, at_id_exec)
+函数功能：	扩展指令-AT+ID
+******************************************************************************************************/
+static at_result_t at_id_exec(void)
+{
+#ifdef LORAWAN_ZYXX_USING
+	  static g_zyxx_custom_t *dt = &g_zyxx_custom_info;
+    at_server_printfln("+ID DevAddr: %02X %02X %02X %02X", dt->devaddr[0], dt->devaddr[1], dt->devaddr[2], dt->devaddr[3]);
+    at_server_printfln("+ID DevEUI : %02X %02X %02X %02X %02X %02X %02X %02X", dt->deveui[0], dt->deveui[1], dt->deveui[2], dt->deveui[3], dt->deveui[4], dt->deveui[5], dt->deveui[6], dt->deveui[7]);
+    at_server_printfln("+ID AppEUI : %02X %02X %02X %02X %02X %02X %02X %02X", dt->appeui[0], dt->appeui[1], dt->appeui[2], dt->appeui[3], dt->appeui[4], dt->appeui[5], dt->appeui[6], dt->appeui[7]);
+		at_server_printfln("+ID AppKEY : %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X", dt->appkey[0], dt->appkey[1], dt->appkey[2], dt->appkey[3], dt->appkey[4], dt->appkey[5], dt->appkey[6], dt->appkey[7], dt->appkey[8]
+		, dt->appkey[9], dt->appkey[10], dt->appkey[11], dt->appkey[12], dt->appkey[13], dt->appkey[14], dt->appkey[15]);
+#endif
+#if defined LORAWAN_RHFXX_USING
+	at_server_printfln("+ID DevAddr: %02X %02X %02X %02X", LORAWAN_DEVADDR[0], LORAWAN_DEVADDR[1], LORAWAN_DEVADDR[2], LORAWAN_DEVADDR[3]);
+	at_server_printfln("+ID DevEUI : %02X %02X %02X %02X %02X %02X %02X %02X", LORAWAN_DEVEUI[0], LORAWAN_DEVEUI[1], LORAWAN_DEVEUI[2], LORAWAN_DEVEUI[3], LORAWAN_DEVEUI[4], LORAWAN_DEVEUI[5], LORAWAN_DEVEUI[6], LORAWAN_DEVEUI[7]);
+	at_server_printfln("+ID AppEUI : %02X %02X %02X %02X %02X %02X %02X %02X", LORAWAN_APPEUI[0], LORAWAN_APPEUI[1], LORAWAN_APPEUI[2], LORAWAN_APPEUI[3], LORAWAN_APPEUI[4], LORAWAN_APPEUI[5], LORAWAN_APPEUI[6], LORAWAN_APPEUI[7]);
+#elif COMMUNICATION_WAY == COMMUNICATION_WAY_NB 
+//	at_server_printfln("+ID SN: %s", NB_SN);
+	at_server_printfln("+ID IMEI: %s", NB_IMEI);
+//	at_server_printfln("+ID USIM IMSI: %s", NB_USIM_IMSI);
+	at_server_printfln("+ID USIM ICCID: %s", NB_USIM_ICCID);
+#elif COMMUNICATION_WAY == COMMUNICATION_WAY_WIFI
+	at_server_printfln("+ID MCU_ID: %s", MCU_ONLYONE_ID_STRING);
+	at_server_printfln("+ID WiFi_SSID: %s", ESPXX_INIT_STATION_WIFI_SSID_DEFAULT);
+	at_server_printfln("+ID WiFi_PASSWORD: %s", ESPXX_INIT_STATION_WIFI_PWD_DEFAULT);
+	at_server_printfln("+ID REMOTE_IP: %s", ESPXX_INIT_REMOTE_TCP_SERVER_IP_DEFAULT);
+	at_server_printfln("+ID REMOTE_PORT: %d", ESPXX_INIT_REMOTE_TCP_SERVER_PORT_DEFAULT);
+#elif COMMUNICATION_WAY == COMMUNICATION_WAY_GPRS 
+  at_server_printfln("+ID IMEI: %s", g_mxx_info.MXX_IMEI);
+	at_server_printfln("+ID USIM IMSI: %s", g_mxx_info.MXX_USIM_IMSI);
+	at_server_printfln("+ID USIM ICCID: %s", g_mxx_info.MXX_USIM_ICCID);
+//test_sz
+#elif COMMUNICATION_WAY == COMMUNICATION_WAY_4G
+  at_server_printfln("+ID IMEI: %s", ECXX_IMEI);
+	at_server_printfln("+ID USIM IMSI: %s", ECXX_USIM_IMSI);
+	at_server_printfln("+ID USIM ICCID: %s", ECXX_USIM_ICCID);
+#endif
+
+	return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+ID", NULL, NULL, NULL, NULL, at_id_exec);
+
+
+/*****************************************************************************************************
+函数名称：	AT_CMD_EXPORT("AT+ZONE", "=<+/-XX:XX>", NULL, at_zone_query, at_zone_setup, NULL)
+函数功能：	扩展指令-AT+ZONE
+******************************************************************************************************/
+static at_result_t at_zone_query(void)
+{
+	at_server_printfln("+ZONE:%s", MAINDATA_ZONE_LIST[YAX_Device.zone]);
+	return AT_RESULT_OK;
+}
+
+static at_result_t at_zone_setup(const char *args)
+{
+	int i;
+	int cmdlen;
+
+	for (i = 0; i < 24; i++)
+	{
+		//提取关键字长度
+		cmdlen = strlen(MAINDATA_ZONE_LIST[i]);
+		//strncasecmp()用来比较参数s1和s2字符串前n个字符，比较时会自动忽略大小写的差异。
+		//若参数s1和s2字符串相同，则返回0
+		if ((0 == strncasecmp(MAINDATA_ZONE_LIST[i], (char *)(args + 1), cmdlen)) && (*(args + cmdlen + 1) == '\r'))
+			break;
+	}
+
+	if (i >= 24)
+	{
+		return AT_RESULT_PARSE_FAILE;
+	}
+
+	YAX_Device.zone = (uint8_t)i;
+	maindata_operation(MAINDATA_WRITE, MAINDATA_OPERATION_ZONE);
+	ecxx_process = ECXX_PROCESS_NULL;
+	at_server_printfln("+ZONE:%s", MAINDATA_ZONE_LIST[YAX_Device.zone]);
+	return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+ZONE", "=<+/-XX:XX>", NULL, at_zone_query, at_zone_setup, NULL);
+
+/*****************************************************************************************************
+函数名称：	AT_CMD_EXPORT("AT+DEBUG", "=<mode>", NULL, at_debug_query, at_debug_setup, NULL)
+函数功能：	扩展指令-AT+DEBUG
+******************************************************************************************************/
+static at_result_t at_debug_query(void)
+{
+	at_server_printfln("+DEBUG:%d", YAX_Device.debug);
+	return AT_RESULT_OK;
+}
+
+static at_result_t at_debug_setup(const char *args)
+{
+	int mode, i;
+
+	i = at_req_parse_args(args, "=%d", &mode);
+	if (i != 1)
+	{
+		return AT_RESULT_PARSE_FAILE;
+	}
+
+	//判断数据有效性
+	if ((mode != 0) && (mode != 1)&& (mode != 2))
+	{
+		return AT_RESULT_PARSE_FAILE;
+	}
+
+	//保存数据
+	YAX_Device.debug = (uint8_t)mode;
+	maindata_operation(MAINDATA_WRITE, MAINDATA_OPERATION_DEBUG);
+	at_server_printfln("+DEBUG:%d", YAX_Device.debug);
+	return AT_RESULT_OK;
+}
+
+AT_CMD_EXPORT("AT+DEBUG", "=<mode>", NULL, at_debug_query, at_debug_setup, NULL);
+
+/*****************************************************************************************************
+函数名称：	AT_CMD_EXPORT("AT+CONFIG", "=<cycle>,<alarm_h:alarm_m>", NULL, at_config_query, at_config_setup, NULL)
+函数功能：	扩展指令-AT+CONFIG
+******************************************************************************************************/
+static at_result_t at_config_query(void)
+{
+	if (YAX_Device.working_model == 0)
+	{
+		at_server_printfln("+CONFIG:The current running in test mode !");
+		return AT_RESULT_OK;
+	}
+
+	if (((uint8_t)YAX_Device.report_alarm >= 60) || ((uint8_t)(YAX_Device.report_alarm >> 8) >= 24))
+	{
+		at_server_printfln("+CONFIG:%d,OFF", YAX_Device.report_cycle);
+	}
+	else
+	{
+		at_server_printfln("+CONFIG:%d,%02d:%02d",
+						   YAX_Device.report_cycle,
+						   (uint8_t)(YAX_Device.report_alarm >> 8),
+						   (uint8_t)YAX_Device.report_alarm);
+	}
+	return AT_RESULT_OK;
+}
+
+static at_result_t at_config_setup(const char *args)
+{
+	int i;
+	int cycle, alarm_h, alarm_m;
+
+	i = at_req_parse_args(args, "=%d,%d:%d", &cycle, &alarm_h, &alarm_m);
+	if (i != 3)
+	{
+		i = at_req_parse_args(args, "=%d,OFF", &cycle);
+		if (i != 1)
+			return AT_RESULT_PARSE_FAILE;
+		else
+		{
+			alarm_h = 0xFF;
+			alarm_m = 0xFF;
+		}
+	}
+
+	//判断数据有效性
+	if (((alarm_h >= 24) && (alarm_h != 0xFF)) || ((alarm_m >= 60) && (alarm_m != 0xFF)))
+	{
+		return AT_RESULT_PARSE_FAILE;
+	}
+
+	// 如果不是工作模式, 不设置 周期,定点 上报时间点
+	if (YAX_Device.working_model == 0)
+	{
+		at_server_printfln("+CONFIG:The current running in test mode !");
+		return AT_RESULT_OK;
+	}
+
+	//保存数据
+	YAX_Device.report_cycle = (uint16_t)cycle;
+	maindata_operation(MAINDATA_WRITE, MAINDATA_OPERATION_REPORT_CYCLE);
+
+	YAX_Device.report_alarm = (((uint16_t)alarm_h) << 8) + ((uint16_t)alarm_m);
+	maindata_operation(MAINDATA_WRITE, MAINDATA_OPERATION_REPORT_ALARM);
+
+	//更新上报时间和定点上报时间
+	//更新周期时间
+//	Agreement_Cycle_Report_Time = (uint32_t)YAX_Device.report_cycle * 60;
+	//设置RTC闹钟
+//	if ((((uint8_t)(YAX_Device.report_alarm >> 8)) < 24) && (((uint8_t)YAX_Device.report_alarm) < 60))
+//	{
+//		myrtc_alarm_updata(myrtc_dec_to_bcd((uint8_t)YAX_Device.report_alarm), myrtc_dec_to_bcd((uint8_t)(YAX_Device.report_alarm >> 8)), 0x7F);
+//	}
+//	else
+//	{
+//		YAX_Device.report_alarm = 0xFFFF;
+//		myrtc_alarm_updata(0xFF, 0xFF, 0xFF);
+//	}
+
+	at_config_query();
+
+	return AT_RESULT_OK;
+}
+
+//eg:AT+CONFIG=60,OFF
+//eg:AT+CONFIG=60,09:00
+AT_CMD_EXPORT("AT+CONFIG", "=<cycle>,<alarm_h:alarm_m>", NULL, at_config_query, at_config_setup, NULL);
+
+
+#if COMMUNICATION_WAY == COMMUNICATION_WAY_NB || COMMUNICATION_WAY == COMMUNICATION_WAY_WIFI || COMMUNICATION_WAY == COMMUNICATION_WAY_GPRS ||COMMUNICATION_WAY == COMMUNICATION_WAY_4G
+/*****************************************************************************************************
+函数名称：	AT_CMD_EXPORT("AT+REMOTE", "=<ip>,<port>", NULL, at_remote_query, at_remote_setup, NULL)
+函数功能：	扩展指令-AT+REMOTE
+******************************************************************************************************/
+static at_result_t at_remote_query(void)
+{
+	at_server_printfln("+REMOTE IP: %s", YAX_Device.remote_ip);
+	at_server_printfln("+REMOTE PORT: %d", YAX_Device.remote_port);
+	return AT_RESULT_OK;
+}
+
+static at_result_t at_remote_setup(const char *args)
+{
+	int i;
+	int ip[4];
+	int port;
+
+	i = at_req_parse_args(args, "=%d.%d.%d.%d,%d", &ip[0], &ip[1], &ip[2], &ip[3], &port);
+	if (i != 5)
+		return AT_RESULT_PARSE_FAILE;
+
+	//判断参数有效性
+	if ((ip[0] < 0) || (ip[0] > 255) || (ip[1] < 0) || (ip[1] > 255) || (ip[2] < 0) || (ip[2] > 255) || (ip[3] < 0) || (ip[3] > 255))
+		return AT_RESULT_PARSE_FAILE;
+
+	//保存数据
+	memset((uint8_t *)YAX_Device.remote_ip, 0, IP_STR_LEN_MAX);
+	sprintf(YAX_Device.remote_ip, "%d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
+	maindata_operation(MAINDATA_WRITE, MAINDATA_OPERATION_REMOTE_IP);
+
+	YAX_Device.remote_port = (uint32_t)port;
+	maindata_operation(MAINDATA_WRITE, MAINDATA_OPERATION_REMOTE_PORT);
+
+	at_remote_query();
+	
+	ecxx_process = ECXX_PROCESS_NULL;
+
+	return AT_RESULT_OK;
+}
+
+//eg:AT+REMOTE?
+//eg:AT+REMOTE=192.168.1.1,1004
+AT_CMD_EXPORT("AT+REMOTE", "=<ip>,<port>", NULL, at_remote_query, at_remote_setup, NULL);
+#endif
+
+#if COMMUNICATION_WAY == COMMUNICATION_WAY_NB || COMMUNICATION_WAY == COMMUNICATION_WAY_GPRS ||COMMUNICATION_WAY == COMMUNICATION_WAY_4G
+/*****************************************************************************************************
+函数名称：	AT_CMD_EXPORT("AT+APN", "=<PDP_type>,[APN],[user_name],[password]", NULL, at_apn_query, at_apn_setup, at_apn_exe)
+函数功能：	扩展指令-AT+APN
+注    意：	可选参数需要有引号！！！！
+******************************************************************************************************/
+static at_result_t at_apn_query(void)
+{
+	at_server_printfln("+APN Sta: %s", YAX_Device.apn_sta ? "Need Updata" : "[Updata OK] or [No Need Updata]");
+	at_server_printfln("+APN Buffer: %s", YAX_Device.apn_buffer);
+
+	return AT_RESULT_OK;
+}
+
+static at_result_t at_apn_setup(const char *args)
+{
+	int i;
+	char buf[APN_STR_LEN_MAX + 1];
+
+	//查询数据是否超出限制
+	if (sizeof(args) > (APN_STR_LEN_MAX + 1))
+		return AT_RESULT_PARSE_FAILE;
+	else
+		memset((uint8_t *)buf, 0, APN_STR_LEN_MAX + 1);
+
+	i = at_req_parse_args(args, "=%s", buf);
+	if (i != 1)
+		return AT_RESULT_PARSE_FAILE;
+
+	//数据保存
+	memset((uint8_t *)YAX_Device.apn_buffer, 0, APN_STR_LEN_MAX);
+	strcpy(YAX_Device.apn_buffer, buf);
+	maindata_operation(MAINDATA_WRITE, MAINDATA_OPERATION_APN_BUFFER);
+
+	YAX_Device.apn_sta = 1;
+	maindata_operation(MAINDATA_WRITE, MAINDATA_OPERATION_APN_STA);
+	at_apn_query();
+	
+	ecxx_process = ECXX_PROCESS_NULL;
+	return AT_RESULT_OK;
+}
+
+static at_result_t at_apn_exe(void)
+{
+	memset((uint8_t *)YAX_Device.apn_buffer, 0, APN_STR_LEN_MAX);
+	strcpy(YAX_Device.apn_buffer, YAX_Device_Default.apn_buffer);
+	maindata_operation(MAINDATA_WRITE, MAINDATA_OPERATION_APN_BUFFER);
+
+	YAX_Device.apn_sta = 1;
+	maindata_operation(MAINDATA_WRITE, MAINDATA_OPERATION_APN_STA);
+
+	at_apn_query();
+	ecxx_process = ECXX_PROCESS_NULL;
+	return AT_RESULT_OK;
+}
+//eg:AT+APN?
+//eg:AT+APN			设置为默认APN
+//eg:AT+APN="IPV4V6","cnent","admin","admin"
+AT_CMD_EXPORT("AT+APN", "=<PDP_type>,[APN],[user_name],[password]", NULL, at_apn_query, at_apn_setup, at_apn_exe);
+#endif
+
+
+
+/*****************************************************************************************************
+函数名称：	AT_CMD_EXPORT("AT+REPORT", NULL, NULL, NULL, NULL, at_report_exec)
+函数功能：	扩展指令-AT+REPORT
+******************************************************************************************************/
+static at_result_t at_report_exec(void)
+{
+//	Agreement_Report_link_Time = 0;
+	set_uplink_flag();
+	return AT_RESULT_OK;
+}
+
+AT_CMD_EXPORT("AT+REPORT", NULL, NULL, NULL, NULL, at_report_exec);
+
+
+
+static at_result_t at_balance_query(void)
+{
+	
+	at_server_printfln("+BALACNE:%d.%d%d",YAX_Device.balance / 100, abs((YAX_Device.balance % 100)/10),abs(YAX_Device.balance % 10 ));
+	return AT_RESULT_OK;
+}
+
+static at_result_t at_balance_setup(const char *args)
+{
+	float balance;
+  int i;
+	i = at_req_parse_args(args, "=%f", &balance);
+	if (i != 1)
+	{
+		return AT_RESULT_PARSE_FAILE;
+	}
+	//判断数据有效性
+//	if(x == 0)
+//	{
+//		return AT_RESULT_PARSE_FAILE;
+//	}
+	// 这个金额部分,赋值?
+	
+	//YAX_Device.balance = (int32_t)(balance*100);
+//	maindata_operation(MAINDATA_WRITE , MAINDATA_OPERATION_BALANCE);
+	//at_server_printfln("+BALANCE=%d ",balance);
+	return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+BALANCE","=<num>", NULL, at_balance_query, at_balance_setup, NULL);
+
+
+
+
+static at_result_t at_meter_query(void)
+{
+	at_server_printfln("AT+METER=%s",MainData.meter_info.meter_num);
+	return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+METER", NULL, NULL, at_meter_query, NULL, NULL);
+
+
+
+
+/*****************************************************************************************************
+函数名称：	AT_CMD_EXPORT("AT+VALVE", "=<ON/OFF>", NULL, at_valve_query, at_valve_setup, NULL)
+函数功能：	扩展指令-AT+VALVE
+//eg:AT+VALVE=ON
+//eg:AT+VALVE=OFF
+******************************************************************************************************/
+static at_result_t at_valve_query(void)
+{
+	const char *buf[2] = {"OPEN", "CLOSE"};
+	// 获取阀门状态
+	uint8_t dev_sta = (YAX_Device.dev_sta & AGREEMENT_DEV_STA_VALVE_ADDR) ; 
+	
+	at_server_printfln("+VALVE:%s", buf[dev_sta]);
+	return AT_RESULT_OK;
+}
+
+static at_result_t at_valve_setup(const char *args)
+{
+	if (strstr(args, "=ON") != NULL)
+	{
+		//open motor , metor 层的设备状态
+		Meter_Motor_Action_Sta = AGREEMENT_CONTROLVALVE_OPEN ;
+		at_server_printfln("+VALVE:ON");
+		
+	}
+	else
+	{
+		if (strstr(args, "=OFF") != NULL)
+		{
+			//close motor
+			Meter_Motor_Action_Sta = AGREEMENT_CONTROLVALVE_CLOSE ;
+			
+			at_server_printfln("+VALVE:OFF");
+		}
+		else
+		{
+			return AT_RESULT_PARSE_FAILE;
+		}
+	}
+	
+	return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+VALVE", "=<ON/OFF>", NULL, at_valve_query, at_valve_setup, NULL);
+
+
+
+
+/*****************************************************************************************************
+函数名称：	AT_CMD_EXPORT("AT+UNITPRICE", "=<num>", NULL, NULL, at_unitprice_query, NULL);
+函数功能：	扩展指令-AT+UNITPRICE
+						查询当前时段下的计费单价
+******************************************************************************************************/
+static at_result_t at_unitprice_query()
+{
+	if(now_unit_price!= 0xffff)
+	{
+		at_server_printfln("unit price is = %.2f", (float)now_unit_price/100.0);
+	}
+	else
+	{
+		at_server_printfln("unit price is = 0");
+	}
+	
+	return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+UNITPRICE", "<NULL>", NULL, at_unitprice_query, NULL, NULL);
+
+
+
+
+/*****************************************************************************************************
+函数名称：	AT_CMD_EXPORT("AT+PAYTYPE", "=<num>", NULL, NULL, at_pay_type_query, at_pay_type_setup, NULL);
+函数功能：	扩展指令-AT+PAYTYPE
+						设置预付费 后付费模式
+******************************************************************************************************/
+static at_result_t at_pay_type_query()
+{
+
+	at_server_printfln("+PAY TYPE IS %s", YAX_Device.pay_type == PRE_PAID ? "PRE_PAID" :"POST_PAID");
+	return AT_RESULT_OK;
+}
+
+static at_result_t at_pay_type_setup(const char *args)
+{
+
+	int i;
+	meter_pay_type_t pay_type;
+	i = at_req_parse_args(args, "=%d",&pay_type);
+	if (i != 1)
+	{         
+		return AT_RESULT_PARSE_FAILE;
+	}
+	
+	YAX_Device.pay_type =  (pay_type ? POST_PAID : PRE_PAID);
+	maindata_operation(MAINDATA_WRITE ,MAINDATA_OPERATION_PAY_TYPE );
+	
+	at_server_printfln("+SET PAY TYPE %s",YAX_Device.pay_type ? "POST_PAID" :"PRE_PAID");
+	return AT_RESULT_OK;
+}
+
+AT_CMD_EXPORT("AT+PAYTYPE", "=<NUM>", NULL, at_pay_type_query, at_pay_type_setup, NULL);
+
+
+
+
+#if COMMUNICATION_WAY == COMMUNICATION_WAY_NB || COMMUNICATION_WAY == COMMUNICATION_WAY_WIFI  || COMMUNICATION_WAY == COMMUNICATION_WAY_GPRS ||COMMUNICATION_WAY == COMMUNICATION_WAY_4G
+/*****************************************************************************************************
+函数名称：	AT_CMD_EXPORT("AT+COMMTYPE", "=<num>", NULL, NULL, at_communication_type_query, at_communication_type_setup, NULL);
+函数功能：	扩展指令-AT+COMMTYPE
+						设置 通讯模块的长短连接
+******************************************************************************************************/
+static at_result_t at_communication_type_query()
+{
+
+	at_server_printfln("+COMMUNICATION TYPE IS %s", YAX_Device.communication_type == SHORT_TERM ? "SHORT_TERM" :"LONG_TERM");
+	return AT_RESULT_OK;
+}
+
+static at_result_t at_communication_type_setup(const char *args)
+{
+
+	int i;
+	communication_type_t communication_type; 
+	i = at_req_parse_args(args, "=%d",&communication_type);
+	if (i != 1)
+	{         
+		return AT_RESULT_PARSE_FAILE;
+	}
+	
+	YAX_Device.communication_type =  (communication_type ? LONG_TERM : SHORT_TERM);
+	maindata_operation(MAINDATA_WRITE ,MAINDATA_OPERATION_COMMUNICATION_TYPE ); 
+	
+	at_server_printfln("+SET COMMUNICATION TYPE %s",YAX_Device.communication_type ? "LONG_TERM" :"SHORT_TERM");
+	return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+COMMTYPE", "=<NUM>", NULL, at_communication_type_query, at_communication_type_setup, NULL);
+
+#endif
+
+
+
+/*****************************************************************************************************
+ **** @defgroup: AT_CMD_EXPORT("AT+TMANAGER", "=<type>,<hour_s>,<hour_e>", NULL, at_tmanager_query, at_tmanager_setup, NULL);
+ **** @brief   : 扩展指令-AT+TMANAGER
+******************************************************************************************************/
+static at_result_t at_tmanager_query(void)
+{
+	uint8_t i;
+	for( i=0;i < 4;i++)
+	{
+		at_server_printfln("+TMANAGER: %d,%d,%d",i,time_segments[i].start_hour,time_segments[i].end_hour);
+	}
+    return AT_RESULT_OK;
+}
+
+static at_result_t at_tmanager_setup(const char *args)
+{
+    int i;
+		int type;
+		int start_hour,end_hour;
+		i = at_req_parse_args(args, "=%d,%d,%d", &type,&start_hour,&end_hour);
+		if (i != 3)
+		{
+				return AT_RESULT_PARSE_FAILE;
+		}
+
+		//判断数据有效性
+		if (type != TYPE_UPLINK && type != TYPE_LINKCHECK && type != TYPE_CRTC && type != TYPE_CLASSB)
+		{
+				return AT_RESULT_PARSE_FAILE;
+		}
+		if(start_hour > 23 || end_hour > 23)
+		{
+			return AT_RESULT_PARSE_FAILE;
+		}
+
+		//保存数据
+		time_segments[type].start_hour = start_hour;
+		time_segments[type].end_hour = end_hour;
+		maindata_operation(MAINDATA_WRITE, MAINDATA_OPERATION_T_MANAGER);
+
+		at_tmanager_query();
+
+		return AT_RESULT_OK;
+}
+
+// AT+TMANAGER?
+// AT+TMANAGER=0,5,12
+AT_CMD_EXPORT("AT+TMANAGER", "=<type>,<hour_s>,<hour_e>", NULL, at_tmanager_query, at_tmanager_setup, NULL);
+
+
+#endif
+
+
+
+///*****************************************************************************************************
+//函数名称：	AT_CMD_EXPORT("AT+VOLT", NULL, NULL, at_volt_query, NULL, NULL);
+//函数功能：	扩展指令-AT+VOLT
+//******************************************************************************************************/
+static at_result_t at_volt_query(void)
+{
+//	float_t x = 0.0f;
+//	float_t  current_power = 0.0f;
+//	
+//	current_power = ((EM_VALUE.Pa > EM_VALUE.Pb) ? EM_VALUE.Pa : EM_VALUE.Pb);
+//	if( EM_VALUE.Ia >= EM_VALUE.Ib) 
+//	{
+//		x = EM_VALUE.Ia;
+//	}
+//	else
+//	{
+//		x = EM_VALUE.Ib;
+//	}
+//	at_server_printfln("VOLT=%.2f V",EM_VALUE.Vlot);
+//	at_server_printfln("CURRENT=%.4f A", x);
+//	at_server_printfln("TOTALPOWER=%.2f kwh",MainData.em_data.total_power);
+//	at_server_printfln("power= %.4f kwh" , current_power);
+	
+	
+	at_server_printfln("AT+VOLT=%.2f V",EM_VALUE.Vlot);
+	at_log_printf5("AT+VOLT=%.2f V",EM_VALUE.Vlot);
+	return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+VOLT", NULL, NULL, at_volt_query, NULL, NULL);
+
+
+///*****************************************************************************************************
+//函数名称：	AT_CMD_EXPORT("AT+PWRPOS", NULL, NULL, at_pwrpos_query, NULL, NULL);
+//函数功能：	扩展指令-AT+PWRPOS, 查询正向总功
+//******************************************************************************************************/
+static at_result_t at_pwrpos_query(void)
+{
+
+	at_server_printfln("total_power_positive = %.2f",(EM_DATA.total_power_active_for));
+	
+	return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+PWRPOS", NULL, NULL, at_pwrpos_query, NULL, NULL);  
+
+
+///*****************************************************************************************************
+//函数名称：	AT_CMD_EXPORT("AT+PWRPOS", NULL, NULL, at_powerfactor_query, NULL, NULL);
+//函数功能：	扩展指令-AT+PWRPOS, 查询功率因数
+//******************************************************************************************************/
+static at_result_t at_powerfactor_query(void)
+{
+
+	at_server_printfln("powerfactor = %.2f",EM_VALUE.powerfactor);
+	
+	return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+PWRFACTOR", NULL, NULL, at_powerfactor_query, NULL, NULL);  
+
+
+/*****************************************************************************************************
+函数名称：	AT_CMD_EXPORT("AT+TOTELPOWER", NULL, NULL, at_totelpower_query, NULL, NULL);
+函数功能：	扩展指令-AT+TOTELPOWER
+******************************************************************************************************/
+//static at_result_t at_changneiwai_query(void)
+//{
+//	
+//	char str_buf[5] = {0};
+//	if(MainData.em_special.changnei)	
+//	{
+//			strcpy(str_buf , "IN");
+//	}
+//	else
+//	{
+//			strcpy(str_buf , "OUT");	
+//	}
+//	
+//	
+//	at_server_printfln("now is %s" , str_buf);
+//	return AT_RESULT_OK;
+//}
+
+
+
+//static at_result_t at_changnei_quit_exec(void)
+//{
+//	EM_SPECIAL.changnei = 0;
+//	DataLayer_operation(MAINDATA_WRITE,DATALAYER_OPERATION_EM_SPECIAL);
+//	
+//	return AT_RESULT_OK;
+//}
+
+
+//AT_CMD_EXPORT("AT+CNCW", NULL, NULL, at_changneiwai_query, NULL, at_changnei_quit_exec);
+
+
+
+
+/*****************************************************************************************************
+AT 命令根据传入的参数格式不同可以实现不同的功能，对于每个 AT 命令最多包含四种功能，如下所述：
+测试功能：AT+<x>=? 用于查询命令参数格式及取值范围；
+查询功能：AT+<x>? 用于返回命令参数当前值；
+设置功能：AT+<x>=... 用于用户自定义参数值；
+执行功能：AT+<x> 用于执行相关操作。
+******************************************************************************************************/
+
+/*****************************************************************************
+** \brief	AT指令添加命令
+** \brief	_name_	    AT 命令名称
+** \brief	_args_expr_	AT 命令参数表达式；（无参数为 NULL，<> 中为必选参数，[] 中为可选参数）
+** \brief	_test_	    AT 测试功能函数名；（无实现为 NULL）
+** \brief	_query_	    AT 查询功能函数名；（同上）
+** \brief	_setup_	    AT 设置功能函数名；（同上）
+** \brief	_exec_	    AT 执行功能函数名；（同上）
+*****************************************************************************/
+
+// MeterKey相关指令
+static at_result_t meter_key_query(void)
+{
+	at_server_printfln("sts_meter key:%s" , EEPROM_STS_SAVE_DATA.meter_key);
+	return AT_RESULT_OK;
+}
+
+static at_result_t meter_key_setup(const char *args)
+{
+	char meterkey[17];
+	int i, length;
+	i = at_req_parse_args(args , "=%s" , meterkey);
+	length = strlen(meterkey);
+	if ((i != 1) || (length < 16))
+	return AT_RESULT_PARSE_FAILE;
+	
+	meterkey[16] = '\0';
+	memcpy(&EEPROM_STS_SAVE_DATA.meter_key, &meterkey, sizeof(meterkey));
+	
+	at_server_printfln("sts_meter key:%s" , meterkey);
+	DataLayer_operation(MAINDATA_WRITE , DATALAYER_OPERATION_sts_config_data);
+
+	return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+METERKEY", "=<n>", NULL, meter_key_query, meter_key_setup, NULL)
+
+
+// 电表表号相关指令
+static at_result_t meter_id_query(void)
+{
+	char meternum[13];
+	memcpy(meternum, &MainData.meter_info.meter_num[8], 4);
+	memcpy(&meternum[4], &MainData.meter_info.meter_num, 8);
+	meternum[12] = '\0';
+	at_server_printfln("meter id:%s" , meternum);
+	return AT_RESULT_OK;
+}
+
+static at_result_t meter_id_setup(const char *args)
+{
+	int i,length;
+	char meternum[12];
+	i = at_req_parse_args(args , "=%s" , meternum);
+	length = strlen(meternum);
+	if ((i != 1) || (length < 12))
+	return AT_RESULT_PARSE_FAILE;
+
+	memcpy(&MainData.meter_info.meter_num[8], meternum, 4);
+	memcpy(&MainData.meter_info.meter_num, &meternum[4], 8);
+	
+
+	DataLayer_operation(MAINDATA_WRITE , DATALAYER_OPERATION_METER_INFO);
+	at_server_printfln("meter id:%s" , meternum);
+
+	return AT_RESULT_OK;
+}
+
+AT_CMD_EXPORT("AT+ID", "=<n>", NULL, meter_id_query, meter_id_setup, NULL)
+
+
+// 电表STS模式切换和读取相关指令
+static at_result_t meter_sts_mode_query(void)
+{
+	char str_buf[3] = {0};	
+	if (MainData.meter_sts_mode_flag == 1)
+		strcpy(str_buf, "ON");
+	else
+		strcpy(str_buf, "OFF");
+	
+	at_server_printfln("Meter_STS_Mode = %s", str_buf);
+	return AT_RESULT_OK;
+} 
+
+static at_result_t meter_sts_mode_setup(const char *args)
+{
+	int i, mode;
+	char str_buf[3] = {0};	
+	i = at_req_parse_args(args, "=%d", &mode);
+	if (i != 1)
+		return AT_RESULT_PARSE_FAILE;
+	
+	if ( (mode != 0) && (mode != 1) )
+		return AT_RESULT_PARSE_FAILE;
+	
+	MainData.meter_sts_mode_flag = mode;
+	DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_meter_sts_mode_flag);
+	
+	
+	if (MainData.meter_sts_mode_flag == 1)
+		strcpy(str_buf, "ON");
+	else
+		strcpy(str_buf, "OFF");
+	
+	at_server_printfln("Meter_STS_Mode = %s", str_buf);
+	return AT_RESULT_OK;
+	
+
+}
+AT_CMD_EXPORT("AT+MeterMode", "=<n>", NULL, meter_sts_mode_query, meter_sts_mode_setup, NULL);
+
+// 电表余量设置和读取相关指令
+static at_result_t meter_Margin_query(void)
+{
+	at_server_printfln("AT+BALANCE=%.2f",MainData.current_credit);
+	return AT_RESULT_OK;
+} 
+
+static at_result_t meter_Margin_setup(const char *args)
+{   
+	int i;
+	float recv_balance = 0.0f;
+	i = at_req_parse_args(args, "=%f", &recv_balance);
+
+	if (i != 1)
+		return AT_RESULT_PARSE_FAILE;
+
+	if(recv_balance > 9999999.99)
+	{
+		MainData.current_credit = 9999999.99;
+	}
+	else
+	{
+		MainData.current_credit = recv_balance;
+	}
+
+	DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_sts_curr_credit);
+	
+	at_server_printfln("AT+BALANCE=%.2f",MainData.current_credit);
+	return AT_RESULT_OK;
+}
+
+AT_CMD_EXPORT("AT+BALANCE", "=<n>", NULL, meter_Margin_query, meter_Margin_setup, NULL);
+
+
+
+
+

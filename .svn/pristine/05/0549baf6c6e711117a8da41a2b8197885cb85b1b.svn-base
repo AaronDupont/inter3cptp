@@ -1,0 +1,17 @@
+#ifndef __LED_H
+#define __LED_H
+
+#if defined(METER_XULIYA_4G)
+
+
+#elif defined(METER_XULIYA_MASTER)
+
+#endif
+
+#define LED_BJZS(var) 	GPIOA_WriteBit(GPIOA, GPIO_Pin_6,var);			
+ 
+
+void led_init(void);
+void led_error(void);
+
+#endif

@@ -1,0 +1,223 @@
+/*****************************************************************************************************
+****公司名称：■无锡中仪智能科技有限公司
+****文件名称：■rtc.c
+****摘    要：■rtc时钟模块
+******************************************************************************************************/
+#include "main.h"
+
+RTC_TimeTypeDef rTime = {0};
+Rtc_updata_time_t rtc_Updata_Calendar; //更新日历  
+
+
+
+
+void rtc_init(void)
+{
+    RTC_TimeTypeDef Time_Struct;
+    IRQn_Type	interrupt_IRQn;
+    RTC->DIV = 0x3ffffff;
+    /* Enable IOA3 special function PLLDIV output */
+    //  GPIOA_AFConfig(PMUIO3_AF_PLLDIV, ENABLE);
+    /* PLLDIV output frequency 1 Hz */
+    RTC_PLLDIVConfig(1);
+    /* Enable RTC PLLDIV output */
+    //  RTC_PLLDIVOutputCmd(ENABLE);
+    //	RTC_INTConfig(RTC_INT_WKUSEC,ENABLE);
+    //	interrupt_IRQn = RTC_IRQn;
+    //	CORTEX_SetPriority_ClearPending_EnableIRQ(interrupt_IRQn, 2);
+    /* Set time */
+    //Year
+    uint8_t Year1 = MainData.time_clock.clock_data[2];
+    uint8_t Year2 = MainData.time_clock.clock_data[3];
+    uint8_t Year = combineLastFourBits(Year1, Year2);
+    //Month
+    uint8_t Month1 = MainData.time_clock.clock_data[4];
+    uint8_t Month2 = MainData.time_clock.clock_data[5];
+    uint8_t Month = combineLastFourBits(Month1, Month2);
+    //uart0_SendBuf(&Month,1);
+    //Date
+    uint8_t Date1 = MainData.time_clock.clock_data[6];
+    uint8_t Date2 = MainData.time_clock.clock_data[7];
+    uint8_t Date = combineLastFourBits(Date1, Date2);
+    //Hours
+    uint8_t Hours1 = MainData.time_clock.clock_data[10];
+    uint8_t Hours2 = MainData.time_clock.clock_data[11];
+    uint8_t Hours = combineLastFourBits(Hours1, Hours2);
+    //Minutes
+    uint8_t Minutes1 = MainData.time_clock.clock_data[12];
+    uint8_t Minutes2 = MainData.time_clock.clock_data[13];
+    uint8_t Minutes = combineLastFourBits(Minutes1, Minutes2);
+    //Seconds
+    uint8_t Seconds1 = MainData.time_clock.clock_data[14];
+    uint8_t Seconds2 = MainData.time_clock.clock_data[15];
+    uint8_t Seconds = combineLastFourBits(Seconds1, Seconds2);
+    /* 2017-10-10 10:10:10 Tuesday */
+    Time_Struct.Year    = Year;
+    Time_Struct.Month   = Month;
+    Time_Struct.Date    = Date;
+    Time_Struct.Hours   = Hours;
+    Time_Struct.Minutes = Minutes;
+    Time_Struct.Seconds = Seconds;
+    Time_Struct.WeekDay = 0x09;
+    RTC_SetTime(&Time_Struct);
+}
+
+void RTC_IRQHandler(void)
+{
+    if (RTC_GetINTStatus(RTC_INTSTS_WKUSEC)) {
+        RTC_ClearINTStatus(RTC_INTSTS_WKUSEC);
+    }
+}
+
+
+/*****************************************************************************************************
+函数名称：	void rtc_update_rTime_by_flag(void)
+函数功能：	根据更新时间标志, 进行rtc时间更新
+输入参数：	无
+返回参数：	
+******************************************************************************************************/
+void rtc_update_rTime_by_flag(void)
+{
+	if (rtc_Updata_Calendar.mark)
+	{
+		RTC_SetTime(&rtc_Updata_Calendar.update_rTime);
+		rtc_Updata_Calendar.mark = 0; 
+	}
+	
+}
+
+/*****************************************************************************************************
+函数名称：	void myrtc_dec_to_bcd(void)
+函数功能：	RTC时钟十进制转BCD码
+输入参数：	uint8_t data		十进制数
+返回参数：	BCD码
+******************************************************************************************************/
+uint8_t myrtc_dec_to_bcd(uint8_t data)
+{
+	uint8_t temp;
+
+	temp = ((data / 10) << 4) + (data % 10);
+
+	return temp;
+}
+
+/*****************************************************************************************************
+函数名称：	void myrtc_bcd_to_dec(void)
+函数功能：	RTC时钟BCD码转十进制
+输入参数：	uint8_t data		BCD码
+返回参数：	十进制数
+******************************************************************************************************/
+uint8_t myrtc_bcd_to_dec(uint8_t data)
+{
+	uint8_t temp;
+
+	temp = (((data >> 4) & 0x0F) * 10) + (data & 0x0F);
+
+	return temp;
+}
+
+/*****************************************************************************************************
+函数名称：	uint8_t myrtc_leap_year_detection(uint16_t year)
+函数功能：	RTC时间闰年检测
+输入参数：	uint16_t year	年份
+返回参数：	0：NO	1:YES
+******************************************************************************************************/
+uint8_t myrtc_leap_year_detection(uint16_t year)
+{
+	if ((((year % 4) == 0) && ((year % 100) != 0)) || ((year % 400) == 0))
+		return 1;
+	else
+		return 0;
+}
+
+const static uint8_t leap_year_mon_day[12] = {31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+const static uint8_t no_leap_year_mon_day[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+
+/*****************************************************************************************************
+函数名称：	uint8_t myrtc_call_week(uint8_t* puday)
+函数功能：	RTC时钟计算星期数
+输入参数：	uint8_t* puday		日地址，可顺序读取年和月
+返回参数：	BCD码的周期数
+******************************************************************************************************/
+uint8_t myrtc_call_week(uint32_t *puday)
+{
+	uint16_t i;
+	uint32_t days = 0;
+	uint32_t year = 2000 + myrtc_bcd_to_dec(*(puday - 8));
+	uint32_t mon = myrtc_bcd_to_dec(*(puday - 4));
+	uint32_t day = myrtc_bcd_to_dec(*puday);
+
+	//计算年的总天数
+	for (i = 2000; i < (year - 1); i++)
+	{
+		if (myrtc_leap_year_detection(i))
+			days += 366;
+		else
+			days += 365;
+	}
+
+	//计算月的总天数
+	if (myrtc_leap_year_detection(year))
+	{
+		for (i = 1; i < (mon - 1); i++)
+			days += leap_year_mon_day[i - 1];
+	}
+	else
+	{
+		for (i = 1; i < (mon - 1); i++)
+			days += no_leap_year_mon_day[i - 1];
+	}
+
+	//计算天的总天数
+	days += day;
+
+	//因2000年1月1号星期六，天数需要加5
+	return (uint8_t)((days + 5) % 7);
+}
+
+
+
+uint8_t combineLastFourBits(uint8_t num1, uint8_t num2)
+{
+    // 取出num1和num2的后四位
+    uint8_t lastFourBits_num1 = num1 & 0xF;
+    uint8_t lastFourBits_num2 = num2 & 0xF;
+
+    // 将两个数的后四位合并
+    uint8_t combined = (lastFourBits_num1 << 4) | lastFourBits_num2;
+
+    return combined;
+}
+
+
+/**********************************************************************
+**函数原型:	void rtc_time_update(void)
+**函数作用:	rtc时间加载
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void rtc_time_update(void)
+{
+    if (uw_Delay_rtc_1ms == 0) 
+	{
+        uw_Delay_rtc_1ms = 1000;
+        RTC_GetTime(&rTime);
+        MainData.mytmstruct.tm_sec  = rTime.Seconds;
+        MainData.mytmstruct.tm_min  = rTime.Minutes;
+        MainData.mytmstruct.tm_hour = rTime.Hours;
+        MainData.mytmstruct.tm_mday = rTime.Date;
+        MainData.mytmstruct.tm_mon  = rTime.Month;
+        MainData.mytmstruct.tm_year = rTime.Year;
+        MainData.mytmstruct.tm_wday = rTime.WeekDay;
+		
+    }
+}
+
+
+
+
+
+
+
+

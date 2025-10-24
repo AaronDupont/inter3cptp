@@ -1,0 +1,195 @@
+#ifndef __TIMER_H
+#define __TIMER_H
+#include "v_stdio.h"
+#include "multi_timer.h"
+/************************************************************************************
+ TMR_name               TMR0/TMR1/TMR2/TMR3                       //定时器0123
+ TMR_ClockSource        TMR_CLKSRC_EXTERNAL/TMR_CLKSRC_INTERNAL   //时钟源(外部/内部）
+ TMR_EXTGT              TMR_EXTGT_ENABLE/TMR_EXTGT_DISABLE     //EXTGT开/关
+ TMR_Period             5 - 1                 //定时周期
+ TMR_IRQn               TMR0_IRQn             //中断向量
+ TMR_Priority           0                     //中断优先级
+************************************************************************************/	 
+//#define TIMER_LOAD    (13107200/100 - 1)   //10ms
+
+
+#define TIMER_LOAD    (6553600/100 - 1)   //10ms
+#define LOW_TIMER_LOAD    (819600/100 - 1)   //10ms
+
+//#define TIMER2_LOAD 3276750 //500MS
+
+// 存12个月, 每个月时间24字节, 数据8字节
+
+// 电表时间
+#define BILLING_DATA_TIME_ADD				EEPROM_BILLING_ADDR
+
+// 正向最大需量和时间
+#define POSITIVE_MAX_DEMAND_ADD				BILLING_DATA_TIME_ADD + 288
+#define POSITIVE_MAX_DEMAND_TIME_ADD		POSITIVE_MAX_DEMAND_ADD + 96
+
+// 正向T1最大需量和时间
+#define POSITIVE_MAX_DEMAND_T1_ADD			POSITIVE_MAX_DEMAND_TIME_ADD + 288	
+#define POSITIVE_MAX_DEMAND_T1_TIME_ADD		POSITIVE_MAX_DEMAND_T1_ADD + 96 
+
+// 正向T2最大需量和时间
+#define POSITIVE_MAX_DEMAND_T2_ADD			POSITIVE_MAX_DEMAND_T1_TIME_ADD + 288 
+#define POSITIVE_MAX_DEMAND_T2_TIME_ADD		POSITIVE_MAX_DEMAND_T2_ADD + 96 
+
+// 正向T3最大需量和时间
+#define POSITIVE_MAX_DEMAND_T3_ADD			POSITIVE_MAX_DEMAND_T2_TIME_ADD + 288
+#define POSITIVE_MAX_DEMAND_T3_TIME_ADD		POSITIVE_MAX_DEMAND_T3_ADD + 96
+
+// 正向T4最大需量和时间
+#define POSITIVE_MAX_DEMAND_T4_ADD			POSITIVE_MAX_DEMAND_T3_TIME_ADD + 288
+#define POSITIVE_MAX_DEMAND_T4_TIME_ADD		POSITIVE_MAX_DEMAND_T4_ADD + 96
+
+
+// 反向最大需量和时间
+#define OPPOSITIVE_MAX_DEMAND_ADD			POSITIVE_MAX_DEMAND_T4_TIME_ADD + 288 
+#define OPPOSITIVE_MAX_DEMAND_TIME_ADD		OPPOSITIVE_MAX_DEMAND_ADD + 96
+
+// 反向T1最大需量和时间
+#define OPPOSITIVE_MAX_DEMAND_T1_ADD		OPPOSITIVE_MAX_DEMAND_TIME_ADD + 288
+#define OPPOSITIVE_MAX_DEMAND_T1_TIME_ADD	OPPOSITIVE_MAX_DEMAND_T1_ADD + 96
+
+// 反向T2最大需量和时间
+#define OPPOSITIVE_MAX_DEMAND_T2_ADD		OPPOSITIVE_MAX_DEMAND_T1_TIME_ADD + 288	
+#define OPPOSITIVE_MAX_DEMAND_T2_TIME_ADD	OPPOSITIVE_MAX_DEMAND_T2_ADD + 96
+
+// 反向T3最大需量和时间
+#define OPPOSITIVE_MAX_DEMAND_T3_ADD		OPPOSITIVE_MAX_DEMAND_T2_TIME_ADD + 288	
+#define OPPOSITIVE_MAX_DEMAND_T3_TIME_ADD	OPPOSITIVE_MAX_DEMAND_T3_ADD + 96
+
+// 反向T4最大需量和时间
+#define OPPOSITIVE_MAX_DEMAND_T4_ADD		OPPOSITIVE_MAX_DEMAND_T3_TIME_ADD + 288
+#define OPPOSITIVE_MAX_DEMAND_T4_TIME_ADD	OPPOSITIVE_MAX_DEMAND_T4_ADD + 96
+
+// 正向及各费率总功地址
+#define POSITIVE_ENERGY_ADD					OPPOSITIVE_MAX_DEMAND_T4_TIME_ADD + 288
+#define POSITIVE_ENERGY_T1_ADD				POSITIVE_ENERGY_ADD + 96				
+#define POSITIVE_ENERGY_T2_ADD				POSITIVE_ENERGY_T1_ADD + 96
+#define POSITIVE_ENERGY_T3_ADD				POSITIVE_ENERGY_T2_ADD + 96
+#define POSITIVE_ENERGY_T4_ADD				POSITIVE_ENERGY_T3_ADD + 96
+
+// 反向及各费率总功地址
+#define OPPOSITIVE_ENERGY_ADD				POSITIVE_ENERGY_T4_ADD + 96
+#define OPPOSITIVE_ENERGY_T1_ADD			OPPOSITIVE_ENERGY_ADD + 96
+#define OPPOSITIVE_ENERGY_T2_ADD			OPPOSITIVE_ENERGY_T1_ADD + 96
+#define OPPOSITIVE_ENERGY_T3_ADD			OPPOSITIVE_ENERGY_T2_ADD + 96
+#define OPPOSITIVE_ENERGY_T4_ADD			OPPOSITIVE_ENERGY_T3_ADD + 96
+
+// Billing结算数据结束地址
+#define BILLING_DATA_END_ADD				OPPOSITIVE_ENERGY_T4_ADD + 96
+
+
+
+
+typedef struct 
+{
+	uint8_t billing_data[100];
+}billing_data_t;
+
+
+
+// 定义数据项结构体
+typedef struct {
+    uint8_t coding[1]; // 编码数组
+    void (*billing_function)(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);  // 修改函数指针类型以接受额外参数
+    uint16_t eeprom_offset;  // EEPROM 偏移地址
+    uint16_t subregion_size;  // 每个子区域的大小（字节）
+} BillingFunction_t;
+
+
+
+
+extern uint8_t Time2_flag;
+
+extern uint8_t data1_flag;
+extern uint8_t data1_opposite_flag;
+
+extern uint8_t data2_flag;
+extern uint8_t data2_opposite_flag;
+
+extern uint8_t data3_flag;
+extern uint8_t data3_opposite_flag;
+
+extern uint8_t data4_flag;
+extern uint8_t data4_opposite_flag;
+
+extern uint8_t data5_flag;
+extern uint8_t data5_opposite_flag;
+
+extern uint8_t data6_flag;
+extern uint8_t data6_opposite_flag;
+
+extern uint8_t data7_flag;
+extern uint8_t data7_opposite_flag;
+
+extern uint8_t data8_flag;
+extern uint8_t data8_opposite_flag;
+
+extern uint8_t data9_flag;
+extern uint8_t data9_opposite_flag;
+
+extern uint8_t data10_flag;
+extern uint8_t data10_opposite_flag;
+
+
+extern uint8_t data11_flag;
+extern uint8_t data11_opposite_flag;
+
+extern uint8_t data12_flag;
+extern uint8_t data12_opposite_flag;
+
+void timer_init(TMR_TypeDef *time_name, uint32_t ClockSource, uint32_t EXTGT, uint32_t Period , uint32_t IRQn_en);
+void Delay_ms(uint32_t times);
+void timers_init(uint8_t num);
+void data_of_billing_storage(void);
+
+
+
+// 电表时间
+void billing_date_time_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+//正向最大需量
+void positive_active_max_demand_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+//正向最大需量时间
+void positive_active_max_demand_time_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T1正向最大需量
+void positive_active_max_demand_T1_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T1正向最大需量时间
+void positive_active_max_demand_time_T1_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T2正向最大需量
+void positive_active_max_demand_T2_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T2正向最大需量时间
+void positive_active_max_demand_time_T2_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T3正向最大需量
+void positive_active_max_demand_T3_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T3正向最大需量时间
+void positive_active_max_demand_time_T3_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T4正向最大需量
+void positive_active_max_demand_T4_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T4正向最大需量时间
+void positive_active_max_demand_time_T4_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// 反向最大需量
+void opositive_active_max_demand_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// 反向最大需量时间
+void opositive_active_max_demand_time_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T1反向最大需量
+void opositive_active_max_demand_T1_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T1反向最大需量时间
+void opositive_active_max_demand_time_T1_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T2反向最大需量
+void opositive_active_max_demand_T2_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T2反向最大需量时间
+void opositive_active_max_demand_time_T2_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T3反向最大需量
+void opositive_active_max_demand_T3_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T3反向最大需量时间
+void opositive_active_max_demand_time_T3_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T4反向最大需量
+void opositive_active_max_demand_T4_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// T4反向最大需量时间
+void opositive_active_max_demand_time_T4_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+// 正向总功
+void positive_active_energy_funtion(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size);
+#endif

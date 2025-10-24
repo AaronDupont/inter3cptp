@@ -1,0 +1,141 @@
+/**
+  * @file    main.h
+  * @author  Application Team
+  * @version V1.0.0
+  * @date    2022-10-19
+  * @brief   Main program head.
+******************************************************************************/
+
+#ifndef __MAIN_H
+#define __MAIN_H
+
+#ifdef __cplusplus
+ extern "C" {
+#endif 
+
+
+
+/********************  相关宏定义    *************************/
+#define	SLEEP_STATUS									meter_status.bits.bit0
+#define METER_TEMP_WAKE_UP_FLAG 						meter_status.bits.bit1 		// 电表处于临时唤醒状态
+#define METER_ONLY_BAT_INIT_FLAG						meter_status.bits.bit2		// 电池上电状态标记
+#define METER_RECOVER_FROM_SLEEP_FLAG 					meter_status.bits.bit3		// 电表恢复上电标记
+#define METER_EEPROM_OTHER_DATA_INIT_FLAG 				meter_status.bits.bit4		// eeprom 剩余数据初始化读取
+		
+#define METER_WEAPUP_FROM_CAP_FALG 						meter_status.bits.bit5		// 从盖子唤醒的标记
+#define METER_LOW_POWER_UPCAP_OPEN						meter_status.bits.bit6		// 低功耗开上标盖标志
+#define METER_LOW_POWER_UPCAP_CLOSE						meter_status.bits.bit7		// 低功耗关上标盖标志
+#define METER_LOW_POWER_TERMINAL_CAP_OPEN				meter_status.bits.bit8		// 低功耗开终端盖标志
+#define METER_LOW_POWER_TERMINAL_CLOSE					meter_status.bits.bit9		// 低功耗关上标盖标志
+#define METER_REVERSE_IAB_FLAG  						meter_status.bits.bit10		// 反向电流标记
+#define METER_BILLING_FLAG								meter_status.bits.bit11		// Billing周期标志位
+#define METER_BYPASS_DETECTION_FLAG						meter_status.bits.bit12		// 旁路检测标记
+		
+#define METER_LOWPOWER_FLAG								meter_status.bits.bit13		// EEPROM写入使能标志位(低功耗状态下,禁止EEPROM写入) (0:允许EEPROM读写	1:禁止EEPROM读写)		
+#define METER_FIRST_UPCOVER_OPEN_FALG					meter_status.bits.bit14		// 低功耗状态下,第一次开上盖标志位,低功耗模式下不写入
+#define METER_FIRST_TERMINALCOVER_OPEN_FLAG				meter_status.bits.bit15		// 低功耗状态下,第一次开终端盖标志位,低功耗模式下不写入
+#define METER_CHECKMETER_INIT_FLAG						meter_status.bits.bit16		// 校表流程写入了电表初始化指令
+		
+#define HEAP_USE_FLAG  									meter_status.bits.bit17		// 申请heap内存标记 
+#define METER_TOKEN_CREDIT_AMOUNT_WAIT_SAVE_FLAG 		meter_status.bits.bit18		// token充值金额等待充值
+#define METER_CHANGE_LOWER_CREDIT_FLAG 					meter_status.bits.bit19 	// 更改低信用阈值标记
+#define METER_MatrixKey_FLAG							meter_status.bits.bit20		// 按下Enter键才能输入数字 使用键盘
+
+#define METER_CREDIT_EQ_ZERO_RELAYOFF_FLAG 				meter_status.bits.bit21		// 当前信用余额 = 0 标记
+#define METER_STS_TOEN_CONFIG_DATA_INIT_FLAG 			meter_status.bits.bit22		// token 相关配置初始化标记
+
+#define METER_EEPROM_USE_FLAG							meter_status.bits.bit23		// eeprom正在读写标志位
+#define METER_EM_PROCESS_FLAG							meter_status.bits.bit24		// 周期计量标志
+
+
+
+
+
+/************************  STS lcd 相关标记   ****************************/
+#define FULL_DISP_FLAG  								STS_meter_lcd_flag.bits.bit0	// 
+
+/************************  STS 模式相关标记   ****************************/
+#define METER_STS_MODE_FLAG								MainData.meter_sts_mode_flag	// 是否开启STS模式
+
+
+
+
+/************************ sts相关宏定义 *****************************/
+
+#define YAX_SOFTWARE_VERSION  "VER01.02"
+
+
+
+
+/* Includes ------------------------------------------------------------------*/
+#include "target.h"
+#include "v_stdio.h"
+#include <stdio.h>
+
+#include "systick.h"
+
+#include "clock.h"
+#include "led.h"
+#include "timer.h"
+#include "rtc.h"
+#include "usart.h"
+#include "adc.h"
+#include "sleep.h"
+
+#include "lcd.h"
+#include "key.h"
+#include "relay.h"
+#include "menu.h"
+
+#include "debug.h"
+#include "at.h"
+#include "em.h"
+#include "lib_energymetering.h"
+#include "checkmater.h"
+
+#include "GXDLMSServer.h"
+#include "ArduinoIgnore.h"
+#include "mydlms.h"
+
+#include "myiic.h"
+#include "eeprom.h"
+#include "datalayer.h"
+#include "spi.h"
+#include "KH25V16M.h"
+#include "flash_datalayer.h"
+
+
+#include "mydlt645.h"
+#include "dlt645_api_07.h"
+#include "ele62056_21.h"
+#include "tools.h"
+#include "current_reversal.h"
+#include "max_demand.h"
+#include "MatrixKey_sts02.h"
+
+#include "STS.h"
+#include "sts_token.h"
+#include "lcd_sts02.h"
+#include "menu_sts02.h"
+
+
+
+void wdt_init(void);
+#ifdef __cplusplus
+}
+#endif     
+
+
+extern INT32UBIT meter_status;	// 电表标记变量
+
+void Loopwork(void);
+void transfer_time_2_str(void);
+void  meter_eeprom_other_data_init(void);
+void BillingTimeCheck(void);
+void BillingConfigInit(void);
+
+
+
+#endif /* __MAIN_H */
+
+/*********************************** END OF FILE ******************************/

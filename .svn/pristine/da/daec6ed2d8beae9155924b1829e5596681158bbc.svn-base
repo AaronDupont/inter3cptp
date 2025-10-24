@@ -1,0 +1,489 @@
+/*****************************************************************************************************
+****公司名称：■无锡中仪智能科技有限公司
+****文件名称：■sleep.c
+****摘    要：■睡眠模块
+******************************************************************************************************/
+#include "main.h"
+uint8_t sleep_flag = 0;
+uint8_t vdcin_weekup_flag = 0, upcall_weekup_flag = 0, lcd_weekup_flag = 0;
+/**********************************************************************
+**函数原型:	void CLOSE_ALL_GPIO(void)
+**函数作用:	关闭所有io口
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void CLOSE_ALL_GPIO(void)
+{
+    GPIO_InitType GPIO_InitStruct;
+    /*------------------ Forbidden all GPIOs ------------------*/
+    GPIO_InitStruct.GPIO_Mode = GPIO_Mode_FORBIDDEN;
+    GPIO_InitStruct.GPIO_Pin  = GPIO_Pin_All;
+    GPIOA_Init(GPIOA, &GPIO_InitStruct);
+    GPIOBToF_Init(GPIOB, &GPIO_InitStruct);
+    GPIOBToF_Init(GPIOC, &GPIO_InitStruct);
+    GPIOBToF_Init(GPIOD, &GPIO_InitStruct);
+    GPIOBToF_Init(GPIOE, &GPIO_InitStruct);
+    GPIOBToF_Init(GPIOF, &GPIO_InitStruct);
+}
+
+/**********************************************************************
+**函数原型:	void ENTER_LOW_POWER(void)
+**函数作用:	进入低功耗
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void ENTER_LOW_POWER(void)
+{
+    PMU_LowPWRTypeDef LowPower_InitStruct;
+    /* Disable WDT */
+    WDT_Disable();
+    ANA->REG4 |= 0x01;//加强32k晶体起振
+    ANA->REGA |= (0x06);//VDD3在睡眠时候不要掉电，否则会发生浅睡眠唤醒后会复位的问题
+    PMU->CONTROL = 0;
+    PMU->STS = 0xFFFFFFFF;
+    PMU->IOAWKUEN = 0;
+    PMU->IOAINTSTS = 0xFFFFFFFF;
+    CLOSE_ALL_GPIO();
+    /*********************中断源开启****************************/
+    PMU_SleepWKUSRC_Config_IOA(GPIO_Pin_15, IOA_EDGEBOTH, 1);
+    PMU_SleepWKUSRC_Config_IOA(GPIO_Pin_5, IOA_EDGEBOTH, 1);
+    PMU_SleepWKUSRC_Config_IOA(GPIO_Pin_4, IOA_EDGEBOTH, 1);
+    /*********************中断源标志位清除****************************/
+    PMU_ClearIOAINTStatus(GPIO_Pin_15);
+    PMU_ClearIOAINTStatus(GPIO_Pin_5);
+    PMU_ClearIOAINTStatus(GPIO_Pin_4);
+    CORTEX_NVIC_EnableIRQ(PMU_IRQn);//打开按键唤醒中断
+    ANA_INTConfig(ANA_INT_VDCINDROP, ENABLE); //使能vdcin上升沿唤醒
+    PMU_PWRDropDEBConfig(PMU_PWRDROP_DEB_3);//使能vdcin1个周期消抖
+    PMU_VDCINDetector_Cmd(ENABLE);//开启vdcin
+    ANA_ClearINTStatus(ANA_INT_VDCINDROP);//清除上电唤醒中断标志位
+    CORTEX_NVIC_EnableIRQ(ANA_IRQn);//打开上电唤醒中断
+    SLEEP_STATUS  = 1;	// 睡眠状态置位
+    METER_TEMP_WAKE_UP_FLAG = 0; // 睡眠后, 临时唤醒状态取消
+    METER_WEAPUP_FROM_CAP_FALG = 0;	// 表盖唤醒标记取消
+    // 重置所有的表盖保存标记
+    METER_LOW_POWER_UPCAP_OPEN = 0;
+    METER_LOW_POWER_UPCAP_CLOSE = 0;
+    METER_LOW_POWER_TERMINAL_CAP_OPEN = 0;
+    METER_LOW_POWER_TERMINAL_CLOSE = 0;
+    /*------------------ Low power configuration ------------------*/
+    LowPower_InitStruct.AHBPeriphralDisable = PMU_AHB_ALL;
+    LowPower_InitStruct.APBPeriphralDisable = PMU_APB_ALL;
+    LowPower_InitStruct.ADCBGPPower         = PMU_ADCBGPPWR_OFF;
+    LowPower_InitStruct.COMP1Power          = PMU_COMP1PWR_OFF;
+    LowPower_InitStruct.COMP2Power          = PMU_COMP2PWR_OFF;
+    LowPower_InitStruct.LCDPower            = PMU_LCDPWER_OFF;
+    LowPower_InitStruct.TADCPower           = PMU_TADCPWR_OFF;
+    LowPower_InitStruct.VDCINDetector       = PMU_VDCINDET_ENABLE;
+    LowPower_InitStruct.VDDDetector         = PMU_VDDDET_DISABLE;
+    PMU_EnterSleep_LowPower(&LowPower_InitStruct);
+    METER_LOW_POWER_UPCAP_OPEN = 0;
+}
+
+/**********************************************************************
+**函数原型:	void QUIT_LOW_POWER_PROCESS(void)
+**函数作用:	低功耗唤醒处理
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void QUIT_LOW_POWER_PROCESS(void)
+{
+    if (upcall_weekup_flag)  	// 上下盖开盖标记
+    {
+        upcall_weekup_flag = 0;
+        mcu_init(1);
+        uw_Delay_sleep_1ms = 20000;
+        METER_WEAPUP_FROM_CAP_FALG = 1;
+    }
+
+
+    if (lcd_weekup_flag)
+    {
+        screen_flag = 0; //屏幕转动标志位
+        mcu_init(1);
+		lcd_weekup_flag = 0;
+        uw_Delay_sleep_1ms = 20000;
+    }
+
+
+    // 检测是否上电
+    if ((SLEEP_STATUS == 1 || METER_TEMP_WAKE_UP_FLAG == 1) && (PMU_GetVDCINDropStatus() == 0))
+    {
+        // 低功耗 或者 临时唤醒状态
+        SLEEP_STATUS = 0; // 睡眠状态清除
+        METER_TEMP_WAKE_UP_FLAG = 0; // 临时唤醒状态取消
+        METER_RECOVER_FROM_SLEEP_FLAG = 1; // 上电恢复标记, 方便事件写入
+        mcu_init(0); // 上电初始化
+				
+    }
+
+
+}
+
+
+
+/**********************************************************************
+**函数原型:	void  enter_LOW_POWER_PROC(void)
+**函数作用:	低功耗入口函数
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+volatile int32_t drop_count;
+void  enter_low_power_proc(void)
+{
+
+    // 到了低功耗允许进入时间点, 并且处于掉电状态, 进入低功耗
+    if (PMU_GetVDCINDropStatus()  && (SLEEP_STATUS == 0)
+            && uw_Delay_sleep_1ms == 0)   // 低功耗唤醒之后的进入低功耗条件
+    {
+        if (METER_TEMP_WAKE_UP_FLAG == 0)   // 只有当处于非临时唤醒状态,才需要保存电能数据
+        {
+            //....................standard........................................
+            if (MainData.standard_event_date.standard_event_index < 1298)
+            {
+                transfer_time_2_str();	// 实时时间bcd码转化成字符串
+                uint8_t standard_evevt_down_data[] = {tm_year[0], tm_year[1], tm_year[2], tm_year[3], tm_month[0], tm_month[1], tm_day[0], tm_day[1], 0x30, 0xB4,
+                                                      tm_hour[0], tm_hour[1], tm_minute[0], tm_minute[1], tm_sec[0], tm_sec[1], 0x30, 0x30, 0x30, 0x30, 0xB7, 0xB8, 0x30, 0x30, 0x30, 0xB1
+                                                     };
+
+                for (int i = 0; i < 26; i++, MainData.standard_event_date.standard_event_index++)
+                {
+                    // 将十六进制字符转换为对应的 ASCII 码  30 45
+                    MainData.standard_event_date.standard_event_data[MainData.standard_event_date.standard_event_index] =
+                        standard_evevt_down_data[i];
+                }
+            }
+            else
+            {
+                //防止索引正常累加，数据出现错误
+                uint16_t nonZeroCount1 = countNonZeroElements1(MainData.standard_event_date.standard_event_data, 1300, 0x00);
+
+                if (nonZeroCount1 > 1275)
+                {
+                    // 数据存储满了，从1274开始
+                    MainData.standard_event_date.standard_event_index = 1274;
+                }
+                else
+                {
+                    MainData.standard_event_date.standard_event_index = nonZeroCount1 - 26;
+                }
+
+                // 删除第一条数据
+                for (uint32_t i = 0; i < nonZeroCount1 - 26; i++)
+                {
+                    MainData.standard_event_date.standard_event_data[i] = MainData.standard_event_date.standard_event_data[i + 26];
+                }
+
+                transfer_time_2_str();	// 实时时间bcd码转化成字符串
+                uint8_t standard_evevt_down_data[] = {tm_year[0], tm_year[1], tm_year[2], tm_year[3], tm_month[0], tm_month[1], tm_day[0], tm_day[1], 0x30, 0xB4,
+                                                      tm_hour[0], tm_hour[1], tm_minute[0], tm_minute[1], tm_sec[0], tm_sec[1], 0x30, 0x30, 0x30, 0x30, 0xB7, 0xB8, 0x30, 0x30, 0x30, 0xB1
+                                                     };
+
+                for (int i = 0; i < 26; i++, MainData.standard_event_date.standard_event_index++)
+                {
+                    // 将十六进制字符转换为对应的 ASCII 码  30 45
+                    MainData.standard_event_date.standard_event_data[MainData.standard_event_date.standard_event_index] =
+                        standard_evevt_down_data[i];
+                }
+            }
+
+            DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_standard_evevt_log);
+            Delay_ms(50);
+            DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_EM_DATA); //写入电能epprom
+            Delay_ms(100);
+			DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_sts_curr_credit); // 把余量进行储存
+			Delay_ms(100);
+        }
+
+        ENTER_LOW_POWER();
+    }
+}
+
+
+/**********************************************************************
+**函数原型:	void ACDIN_INIT(void)
+**函数作用:	掉电检测初始化
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void ACDIN_INIT(void)
+{
+    GPIO_InitType GPIO_InitStruct;
+    /* Forbidden Comparator2 N input pin, IOA5 */
+    GPIO_InitStruct.GPIO_Mode = GPIO_Mode_FORBIDDEN;
+    GPIO_InitStruct.GPIO_Pin = GPIO_Pin_5;
+    GPIOBToF_Init(GPIOE, &GPIO_InitStruct);
+
+    PMU_VDCINDetector_Cmd(ENABLE);//开启vdcin
+    PMU_VDCINDetector_Cmd(ENABLE);//使能vdcin
+    ANA_INTConfig(ANA_INT_VDCINDROP, ENABLE);//使能vdcin上升或者下降沿唤醒
+    PMU_PWRDropDEBConfig(PMU_PWRDROP_DEB_3);//使能vdcin 4个周期消抖
+    ANA_ClearINTStatus(ANA_INT_VDCINDROP);//清除上下电唤醒中断标志位
+    CORTEX_NVIC_EnableIRQ(ANA_IRQn);//打开上下电唤醒中断
+}
+/**********************************************************************
+**函数原型:	void mcu_init_common()
+**函数作用:	 各种初始化模式都执行的单片机初始化
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void mcu_init_common(void)
+{
+
+    wdt_init();	// 看门狗启动
+    CORTEX_NVIC_DisableIRQ(ANA_IRQn);		// 禁用ANA中断
+    CORTEX_NVIC_DisableIRQ(PMU_IRQn); 	// 禁用 GPIOA和计量唤醒中断
+//			MISC2->PCLKEN = 0xF83FFFFF;					// APB外设时钟,  新版本的板子添加的一些外设不开启时钟
+    MISC2->PCLKEN = 0xFFFFFFFF;
+    PMU->IOAWKUEN = 0;									// 唤醒后,关闭所有的IOA 中断和唤醒使能
+    PMU->IOAINTSTS = 0xFFFFFFFF;  			// 清除所有的IOA的中断状态
+    CLOSE_ALL_GPIO();			// 禁用所有的IO
+}
+/**********************************************************************
+**函数原型:	void mcu_init(void)
+**函数作用:	mcu初始化
+**入口参数:	uint8_t num
+**出口参数:	无
+**备    注:   0      最高级初始化
+              1      仅开启屏幕
+              2      仅开启iic
+************************************************************************/
+static uint8_t first_init_eeprom_Flag = 1; // 只有完全断电第一次启动才去读EEPROM
+void mcu_init(uint8_t num)
+{
+    mcu_init_common(); // 各种初始化模式都执行的单片机初始化
+    clock_Init(num);	// 时钟初始化
+    systick_init(num);	// 滴答定时器
+    ACDIN_INIT();	// 上电检测初始化
+	 
+    // 220v供电初始化
+    if (num == 0)
+    {
+		/*************************** 普通初始化 ***************************/
+        MISC2->HCLKEN = 0x1FF; // 唤醒之后AHB的外设使能
+        ANA->REGA &= (0xFB);
+        METER_LOWPOWER_FLAG = 0;// 220V供电 EEPROM可以读写
+
+		myiic_init();// I2C初始化
+        // 只有完全断电第一次启动才去读eeprom
+        if (first_init_eeprom_Flag == 1)
+        {
+			// 初始化eeprom存储读取或者初始化
+            DataLayer_storage_init();
+        }
+		
+        usart_init();// 串口初始化
+        key_init();// 按键初始化
+        relay_init();// 继电器初始化
+        timers_init(num);// 定时器初始化
+        em_init();// 电能计量初始化
+
+		// 只有电源220的时候才会显示, 初始化屏幕
+        if ((PMU_GetVDCINDropStatus() == 0) )// && (METER_STS_MODE_FLAG == 0))
+        {
+            METER_ONLY_BAT_INIT_FLAG = 0;
+            lcd_init();	
+        }
+        else
+        {
+            METER_ONLY_BAT_INIT_FLAG = 1;
+        }
+
+		
+		/*************************** STS初始化 ***************************/
+		
+		KH25V16_Init();	// flash初始化
+		if (first_init_eeprom_Flag == 1)
+		{
+			FLASH_DataLayer_operation(flash_MAINDATA_READ, flash_DATALAYER_OPERATION_Billing_configure);
+			first_init_eeprom_Flag = 0;
+		}
+		STS_lcd_init();	// 初始化STS屏幕显示
+		sts_token_init();	// sts token init
+		Key_Bord_Init();			// 矩阵键盘gpio和中断初始化
+		
+		/*************************** 通讯初始化 ***************************/
+        #if defined(METER_XULIYA_4G)
+        /************************  通讯模块初始化  *******************************/
+        YAX_Device = YAX_Device_Default;	 //初始化设备参数
+        agreement_data_init(&YAX_Agreement);
+        maindata_read_operation();	// 读取通讯相关参数
+        communication_init();				//通讯模组初始化
+        meter_init();								//阀门电机初始化
+
+        #endif
+		
+        uw_Delay_sleep_1ms = 5000; // 初始化5s后才开启上下电检测
+		log_print(LL_ALL, "220v");
+        METER_RECOVER_FROM_SLEEP_FLAG = 1; // 上电恢复标记, 方便事件写入
+    }
+    // 低功耗初始化
+    else if (num == 1)
+    {
+        MISC2->HCLKEN = 0x04F;
+		timers_init(num);// 定时器初始化
+		lcd_init1();
+		STS_lcd_low_pow_init();
+        METER_LOWPOWER_FLAG = 1; // 低功耗EEPROM禁止写入
+        METER_TEMP_WAKE_UP_FLAG = 1;
+        SLEEP_STATUS = 0; // 睡眠状态清除
+		key_init();	// 上下盖按键 gpio初始化
+    }
+
+    // 预留
+    else if (num == 2)
+    {
+        MISC2->HCLKEN = 0x02F;
+//        myiic_init();
+        METER_TEMP_WAKE_UP_FLAG = 1;
+        METER_LOWPOWER_FLAG = 1;
+        SLEEP_STATUS = 0; // 睡眠状态清除
+    }
+
+}
+
+
+
+
+
+
+
+/**********************************************************************
+**函数原型:	void PMU_IRQHandler(void)
+**函数作用:	按键唤醒中断
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void PMU_IRQHandler(void)
+{
+    // 上盖
+    if (PMU_GetIOAINTStatus(GPIO_Pin_15))
+    {
+        PMU_ClearIOAINTStatus(GPIO_Pin_15);
+
+        // 睡眠模式动作
+        if (SLEEP_STATUS == 1)
+        {
+            openupcap_err = 1;
+            upcall_weekup_flag = 1;
+        }
+    }
+
+    // 终端盖
+    if (PMU_GetIOAINTStatus(GPIO_Pin_5))
+    {
+        PMU_ClearIOAINTStatus(GPIO_Pin_5);
+
+        // 睡眠模式动作
+        if (SLEEP_STATUS == 1)
+        {
+            opendowmcap_err = 1;
+            upcall_weekup_flag = 1;
+        }
+    }
+
+    //按键
+    if (PMU_GetIOAINTStatus(GPIO_Pin_4))
+    {
+        PMU_ClearIOAINTStatus(GPIO_Pin_4);
+        lcd_weekup_flag = 1;
+    }
+
+
+    // 矩阵键盘 列gpio触发中断判断哪一列
+    if(PMU_GetIOAINTStatus(MATRIX_COL_KEY5) )
+    {
+        PMU_ClearIOAINTStatus(MATRIX_COL_KEY5);
+
+        if(SLEEP_STATUS == 0)
+        {
+            if(MATRIX_BUTTON_PUSH_FLAG == 0)
+            {
+                MATRIX_BUTTON_PUSH_FLAG = 1;
+                Get_KeyNum(MATRIX_COL_KEY5);
+            }
+        }
+        else
+        {
+            lcd_weekup_flag = 1;
+	
+        }
+    }
+    else  if(PMU_GetIOAINTStatus(MATRIX_COL_KEY6) )
+    {
+        PMU_ClearIOAINTStatus(MATRIX_COL_KEY6);
+
+        if(SLEEP_STATUS == 0)
+        {
+            if(MATRIX_BUTTON_PUSH_FLAG == 0)
+            {
+                MATRIX_BUTTON_PUSH_FLAG = 1;
+                Get_KeyNum(MATRIX_COL_KEY6);
+            }
+        }
+        else
+        {
+            lcd_weekup_flag = 1;
+
+        }
+    }
+    else if(PMU_GetIOAINTStatus(MATRIX_COL_KEY7) )
+    {
+        PMU_ClearIOAINTStatus(MATRIX_COL_KEY7);
+
+
+        if(SLEEP_STATUS == 0)
+        {
+            if(MATRIX_BUTTON_PUSH_FLAG == 0)
+            {
+                MATRIX_BUTTON_PUSH_FLAG = 1;
+                Get_KeyNum(MATRIX_COL_KEY7);
+            }
+        }
+        else
+        {
+            lcd_weekup_flag = 1;
+
+        }
+    }
+
+
+
+
+}
+
+/**********************************************************************
+**函数原型:	void ANA_IRQHandler(void)
+**函数作用:	上电唤醒中断
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void ANA_IRQHandler(void)
+{
+    if (ANA_GetINTStatus(ANA_INT_VDCINDROP))   // 发生上电或者下电
+    {
+        ANA_ClearINTStatus(ANA_INT_VDCINDROP); // 清除中断标记位
+
+//        if (PMU_GetVDCINDropStatus() == 0 && (SLEEP_STATUS == 1 || METER_TEMP_WAKE_UP_FLAG == 1))     //  恢复上电场景
+//        {
+//            SLEEP_STATUS = 0; // 睡眠状态清除
+//            METER_TEMP_WAKE_UP_FLAG = 0; // 临时唤醒状态取消
+//            METER_RECOVER_FROM_SLEEP_FLAG = 1; // 上电恢复标记, 方便事件写入
+//            mcu_init(0); // 上电初始化
+//        }
+    }
+}
+
+
+
+
+
+

@@ -1,0 +1,516 @@
+#include "menu.h"
+uint8_t Menu_page = 0;
+uint8_t Menu_Index = 0;
+
+int YEAR = 32;
+uint8_t screen_flag = 1;
+time_t main_data = {0};
+char lcd_displaybuf[15] = {0};
+
+
+/*****************************************************************************************************
+ **** @brief   : LCD界面分配表
+ ******************************************************************************************************/
+const lcd_page_fun_t LCD_PAGE_COLLECTIONS[(uint16_t)LCD_PAGE_LIST_MAX] =
+{
+
+    // 一级菜单
+    {.page = LCD_PAGE_LIST1_M, .coding = "1.8.0", .page_display = lcd_page_LIST1_M },						// 正向有功总功
+    {.page = LCD_PAGE_LIST1_CUM_NEGA, .coding = "2.8.0", .page_display = lcd_page_LIST1_CUM_NEGA},			// 反向有功总功
+    {.page = LCD_PAGE_LIST1_T1_POSI, .coding = "1.8.1", .page_display = lcd_page_LIST1_T1_POSI},			// T1有功总功
+    {.page = LCD_PAGE_LIST1_T2_POSI, .coding = "1.8.2", .page_display = lcd_page_LIST1_T2_POSI},			// T2有功总功
+    {.page = LCD_PAGE_LIST1_T3_POSI, .coding = "1.8.3", .page_display = lcd_page_LIST1_T3_POSI},			// T3有功总功
+    {.page = LCD_PAGE_LIST1_DATA, .coding = "0.9.2", .page_display = lcd_page_LIST1_DATA},					// 日期
+    {.page = LCD_PAGE_LIST1_TIME, .coding = "0.9.1", .page_display = lcd_page_LIST1_TIME},					// 时间
+    {.page = LCD_PAGE_LIST1_MET_NUM1, .coding = "c.1.0", .page_display = lcd_page_MET_NUM1},				// 表号
+    {.page = LCD_PAGE_LIST1_MET_NUM2, .coding = "c.1.0", .page_display = lcd_page_MET_NUM2},				// 表号
+    {.page = LCD_PAGE_LIST1_MD, .coding = "1.6.0", .page_display = lcd_page_MD},							// 当月最大需量
+    {.page = LCD_PAGE_LIST1_MD_DATA, .coding = "1.6.0", .page_display = lcd_page_MD_DATA},					// 当月最大需量日期
+    {.page = LCD_PAGE_LIST1_MD_TIME, .coding = "1.6.0", .page_display = lcd_page_MD_TIME},					// 当月最大需量时间
+
+    // 二级菜单
+    {.page = LCD_PAGE_LIST2_V, .coding = "32.7.0", .page_display = lcd_page_LIST2_V},						// 电压
+    {.page = LCD_PAGE_LIST2_PHASE_C, .coding = "31.7.0", .page_display = lcd_page_LIST2_PHASE_C},			// 电流（火线电流）
+    {.page = LCD_PAGE_LIST2_NEU_C, .coding = "51.7.0", .page_display = lcd_page_LIST2_NEU_C},				// 中性电流（零线电流）
+    {.page = LCD_PAGE_LIST2_POW_FAC, .coding = "13.7.0", .page_display = lcd_page_LIST2_POW_FAC},			// 功率因数
+    {.page = LCD_PAGE_LIST2_F, .coding = "14.7.0", .page_display = lcd_page_LIST2_F},						// 频率
+    {.page = LCD_PAGE_LIST2_POWER, .coding = "15.7.0", .page_display = lcd_page_LIST2_POWER},				// 实时功率
+    {.page = LCD_PAGE_LIST2_B1_MD, .coding = "16.0.1", .page_display = lcd_page_LIST2_B1_MD},				// B1最大需量（上一个月当月）
+    {.page = LCD_PAGE_LIST2_B1_MD_DATA, .coding = "16.0.1", .page_display = lcd_page_LIST2_B1_MD_DATA}, 	// B1最大需量日期（上一个月当月）
+    {.page = LCD_PAGE_LIST2_B1_MD_TIME, .coding = "16.0.1", .page_display = lcd_page_LIST2_B1_MD_TIME}, 	// B1最大需量时间（上一个月当月）
+    {.page = LCD_PAGE_LIST2_B2_MD, .coding = "16.0.2", .page_display = lcd_page_LIST2_B2_MD},				// B2最大需量（上两个月当月）
+    {.page = LCD_PAGE_LIST2_B2_MD_DATA, .coding = "16.0.2", .page_display = lcd_page_LIST2_B2_MD_DATA},     // B2最大需量日期（上两个月当月）
+    {.page = LCD_PAGE_LIST2_B2_MD_TIME, .coding = "16.0.2", .page_display = lcd_page_LIST2_B2_MD_TIME},     // B2最大需量时间（上两个月当月）
+
+    // 三级菜单
+    {.page = LCD_PAGE_LIST3_B1_POSI, .coding = "1.8.0.1", .page_display = lcd_page_LIST3_B1_POSI}, 			// Billing 1历史1月有功（上一个月当月）
+    {.page = LCD_PAGE_LIST3_B2_POSI, .coding = "1.8.0.2", .page_display = lcd_page_LIST3_B2_POSI}, 			// Billing 2历史2月有功（上两个月当月）
+    {.page = LCD_PAGE_LIST3_B3_POSI, .coding = "1.8.0.3", .page_display = lcd_page_LIST3_B3_POSI},          // Billing 3历史3月有功（上三个月当月）
+    {.page = LCD_PAGE_LIST3_B4_POSI, .coding = "1.8.0.4", .page_display = lcd_page_LIST3_B4_POSI},          // Billing 4历史4月有功（上四个月当月）
+    {.page = LCD_PAGE_LIST3_B5_POSI, .coding = "1.8.0.5", .page_display = lcd_page_LIST3_B5_POSI},          // Billing 5历史5月有功（上五个月当月）
+    {.page = LCD_PAGE_LIST3_B6_POSI, .coding = "1.8.0.6", .page_display = lcd_page_LIST3_B6_POSI},          // Billing 6历史6月有功（上六个月当月）
+};
+
+
+bool isFirstRound = true;
+bool isFirs_t_KEY_DOWN_BITRound = true;
+/**********************************************************************
+**函数原型:	void menu_process(void)
+**函数作用:	显示处理函数
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void menu_process(void)
+{
+    key_process();
+    LCD_special();
+
+    // 如果是电池上电, 没有接电源, 且不属于临时唤醒 不显示屏幕
+    if (METER_ONLY_BAT_INIT_FLAG == 1  && METER_TEMP_WAKE_UP_FLAG == 0)
+    {
+        return;
+    }
+
+    if (uw_Delay_lcd_1ms == 0)  // 20ms 刷新一次页面
+    {
+        uw_Delay_lcd_1ms = 20;
+        LCD_DISPLAY();
+    }
+
+    if (uw_Delay_page_1ms == 0)  	// 页面时间到期执行一次页面函数
+    {
+        const lcd_page_fun_t *page_fun = (const lcd_page_fun_t *)&LCD_PAGE_COLLECTIONS[(uint16_t)Menu_Index];
+        page_fun->page_display();
+    }
+
+    //.....................返回首页........................
+    if (uw_Delay_first_page_lcd_1ms == 0)
+    {
+        screen_flag = 1;
+        Menu_page = 0;
+        Menu_Index = LCD_PAGE_LIST1_M;
+        isFirstRound = true; // 确保返回首页后，首次轮显不自增Menu_Index
+    }
+
+    //.....................轮显............................
+    if ((uw_Delay_screen_scroll_1ms == 0) && (screen_flag == 1))
+    {
+        uw_Delay_first_page_lcd_1ms = 60000;  //返回首页
+        uw_Delay_screen_scroll_1ms = 10000; // 轮显5s切屏
+        isFirs_t_KEY_DOWN_BITRound = false;
+
+        if (isFirstRound)
+        {
+            isFirstRound = false;   // 第一次执行轮显时，不自增Menu_Index
+        }
+        else
+        {
+            if (Menu_page == 0)
+            {
+                Menu_Index++;
+
+                if (Menu_Index > LCD_PAGE_LIST1_MD_TIME)
+                {
+                    Menu_Index = LCD_PAGE_LIST1_M;
+                }
+            }
+
+            Menu_Index++;
+        }
+
+        LCD_Clean();
+    }
+}
+
+
+/**********************************************************************
+**函数原型:	void key_process(void)
+**函数作用:	按键处理函数
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void key_process(void)
+{
+    if (KEY_DOWN_3S_BIT)
+    {
+        screen_flag = 0;
+        uw_Delay_first_page_lcd_1ms = 60000;
+        KEY_DOWN_3S_BIT = 0;
+        LCD_Clean();
+        Menu_page = 0;
+        Menu_Index = LCD_PAGE_LIST1_M;
+        uw_Delay_page_1ms = 2000;
+        Down_Character_Reload_up("bAC1NG");
+    }
+    else if (KEY_DOWN_2S_BIT)
+    {
+        screen_flag = 0;
+        uw_Delay_first_page_lcd_1ms = 60000;
+        KEY_DOWN_2S_BIT = 0;
+        LCD_Clean();
+        Menu_page++;
+
+        if (Menu_page == 0)
+        {
+            Menu_Index = LCD_PAGE_LIST1_M;
+        }
+
+        if (Menu_page == 1)
+        {
+            Menu_Index = LCD_PAGE_LIST2_V;
+            uw_Delay_page_1ms = 2000;
+            Down_Character_Reload_up("page-2");
+        }
+
+        if (Menu_page == 2)
+        {
+            Menu_Index = LCD_PAGE_LIST3_B1_POSI;
+            uw_Delay_page_1ms = 2000;
+            Down_Character_Reload_up("page-3");
+        }
+    }
+    else if (KEY_DOWN_BIT)
+    {
+        if (isFirs_t_KEY_DOWN_BITRound)
+        {
+            screen_flag = 0;
+            uw_Delay_first_page_lcd_1ms = 60000;
+            KEY_DOWN_BIT = 0;
+            LCD_Clean();
+            Menu_Index++;
+
+            if (Menu_page == 0)
+            {
+                if (Menu_Index > LCD_PAGE_LIST1_MD_TIME)
+                {
+                    Menu_Index = LCD_PAGE_LIST1_M;
+                }
+            }
+            else if (Menu_page == 1)
+            {
+                if (Menu_Index > LCD_PAGE_LIST2_B2_MD_TIME)
+                {
+                    Menu_Index = LCD_PAGE_LIST2_V;
+                }
+            }
+            else if (Menu_page == 2)
+            {
+                if (Menu_Index > LCD_PAGE_LIST3_B6_POSI)
+                {
+                    Menu_Index = LCD_PAGE_LIST3_B1_POSI;
+                }
+            }
+        }
+        else
+        {
+            if (Menu_page == 0)
+            {
+                isFirs_t_KEY_DOWN_BITRound = true;
+                screen_flag = 0;
+                uw_Delay_first_page_lcd_1ms = 60000;
+                KEY_DOWN_BIT = 0;
+                LCD_Clean();
+                Menu_Index = LCD_PAGE_LIST1_M;
+                Menu_page = 0;
+            }
+
+            if (Menu_page == 1)
+            {
+                isFirs_t_KEY_DOWN_BITRound = true;
+            }
+
+            if (Menu_page == 2)
+            {
+                isFirs_t_KEY_DOWN_BITRound = true;
+            }
+        }
+    }
+}
+
+float  am = 0;
+float  bm = 0;
+/**********************************************************************
+**函数原型:	static void lcd_page_LIST1_M(void)
+**函数作用:	单个菜单显示函数
+**入口参数:	无
+**出口参数:	无
+**备    注:
+
+************************************************************************/
+static void lcd_page_LIST1_M(void) // 正向有功总功
+{
+    sprintf(lcd_displaybuf, "%.1f", (EM_DATA.total_power_active_for));
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kwh");
+}
+
+static void lcd_page_LIST1_CUM_NEGA(void) // 反向有功总功
+{
+    sprintf(lcd_displaybuf, "%.1f", (EM_DATA.total_power_active_reve));
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kwh");
+}
+
+static void lcd_page_LIST1_T1_POSI(void) // T1有功总功
+{
+    sprintf(lcd_displaybuf, "%.1f", EM_DATA.total_power_for_active_t1);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kwh");
+}
+
+static void lcd_page_LIST1_T2_POSI(void) // T2有功总功
+{
+    sprintf(lcd_displaybuf, "%.1f", EM_DATA.total_power_for_active_t2);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kwh");
+}
+
+static void lcd_page_LIST1_T3_POSI(void) // T3有功总功
+{
+    sprintf(lcd_displaybuf, "%.1f", EM_DATA.total_power_for_active_t3);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kwh");
+}
+
+static void lcd_page_LIST1_T4_POSI(void) // T4有功总功
+{
+    sprintf(lcd_displaybuf, "%.1f", EM_DATA.total_power_for_active_t4);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kwh");
+}
+
+static void lcd_page_LIST1_DATA(void) // 日期
+{
+    sprintf(lcd_displaybuf, "%02d%02d.%02d.%02d", ByteBCD2HEX(YEAR),
+            ByteBCD2HEX(MainData.mytmstruct.tm_year),
+            ByteBCD2HEX(MainData.mytmstruct.tm_mon),
+            ByteBCD2HEX(MainData.mytmstruct.tm_mday));
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint(" ");
+}
+
+static void lcd_page_LIST1_TIME(void) // 时间
+{
+    sprintf(lcd_displaybuf, "%02d:%02d:%02d", ByteBCD2HEX(MainData.mytmstruct.tm_hour),
+            ByteBCD2HEX(MainData.mytmstruct.tm_min),
+            ByteBCD2HEX(MainData.mytmstruct.tm_sec));
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint(" ");
+}
+
+static void lcd_page_MET_NUM1(void) // 表号
+{
+    memset(lcd_displaybuf, 0, sizeof(lcd_displaybuf));
+    FCpyTMem((uint8_t*)lcd_displaybuf, &MainData.meter_info.meter_num[8], 4);
+    Down_Character_Reload_up((char *)lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint(" ");
+}
+
+static void lcd_page_MET_NUM2(void) // 表号
+{
+    memset(lcd_displaybuf, 0, sizeof(lcd_displaybuf));
+    FCpyTMem((uint8_t*)lcd_displaybuf, MainData.meter_info.meter_num, 8);
+    Down_Character_Reload_up((char *)lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint(" ");
+}
+
+static void lcd_page_MD_DATA(void) // 当月最大需量日期
+{
+    sprintf(lcd_displaybuf, "%02d.%02d.%02d", ByteBCD2HEX(MainData.all_energy.max_demand_Billing.year),
+            ByteBCD2HEX(MainData.all_energy.max_demand_Billing.month),
+            ByteBCD2HEX(MainData.all_energy.max_demand_Billing.day));
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint(" ");
+}
+
+static void lcd_page_MD_TIME(void) // 当月最大需量时间
+{
+    sprintf(lcd_displaybuf, "%02d:%02d:%02d", ByteBCD2HEX(MainData.all_energy.max_demand_Billing.hour),
+            ByteBCD2HEX(MainData.all_energy.max_demand_Billing.minute),
+            ByteBCD2HEX(MainData.all_energy.max_demand_Billing.second));
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint(" ");
+}
+
+static void lcd_page_MD(void) // 当月最大需量
+{
+    sprintf(lcd_displaybuf, "%.1f", MainData.all_energy.max_demand_Billing.MD / 1000);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kw");
+}
+
+static void lcd_page_LIST2_V(void) // 电压
+{
+    sprintf(lcd_displaybuf, "%.2f", EM_VALUE.Vlot);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("v");
+}
+
+static void lcd_page_LIST2_PHASE_C(void) // 火线电流
+{
+    float  am = 0;
+    am = EM_VALUE.Ia;
+    sprintf(lcd_displaybuf, "%.4f", am);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("a");
+}
+
+static void lcd_page_LIST2_NEU_C(void) // 中性电流（零线电流）
+{
+    bm =  EM_VALUE.Ib;
+    sprintf(lcd_displaybuf, "%.4f", bm);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("a");
+}
+
+static void lcd_page_LIST2_POW_FAC(void) // 功率因数
+{
+    sprintf(lcd_displaybuf, "%.2f", 	EM_VALUE.powerfactor);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+}
+
+static void lcd_page_LIST2_F(void) // 频率
+{
+    sprintf(lcd_displaybuf, "%.2f", EM_VALUE.frequency);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("");
+}
+
+static void lcd_page_LIST2_POWER(void) // 实时功率
+{
+    float  power = 0;
+    power = ((EM_VALUE.Pa > EM_VALUE.Pb) ? EM_VALUE.Pa : EM_VALUE.Pb);
+    sprintf(lcd_displaybuf, "%.4f", power / 1000);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kw");
+}
+
+static void lcd_page_LIST2_B1_MD(void) // B1最大需量（上一个月当月）
+{
+    sprintf(lcd_displaybuf, "%.1f", MainData.all_energy.max_demand_Billing1.MD / 1000);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kw");
+}
+
+
+static void lcd_page_LIST2_B1_MD_DATA(void) // B1最大需量日期（上一个月当月）
+{
+    sprintf(lcd_displaybuf, "%02d.%02d.%02d", ByteBCD2HEX(MainData.all_energy.max_demand_Billing1.year),
+            ByteBCD2HEX(MainData.all_energy.max_demand_Billing1.month),
+            ByteBCD2HEX(MainData.all_energy.max_demand_Billing1.day));
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint(" ");
+}
+
+static void lcd_page_LIST2_B1_MD_TIME(void) // B1最大需量时间（上一个月当月）
+{
+    sprintf(lcd_displaybuf, "%02d:%02d:%02d", ByteBCD2HEX(MainData.all_energy.max_demand_Billing1.hour),
+            ByteBCD2HEX(MainData.all_energy.max_demand_Billing1.minute),
+            ByteBCD2HEX(MainData.all_energy.max_demand_Billing1.second));
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint(" ");
+}
+
+static void lcd_page_LIST2_B2_MD(void) // B2最大需量（上两个月当月）
+{
+    sprintf(lcd_displaybuf, "%.1f", MainData.all_energy.max_demand_Billing2.MD / 1000);
+    MainData.all_energy.B2_MD.MD = 0;
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kw");
+}
+
+static void lcd_page_LIST2_B2_MD_DATA(void) // B2最大需量日期（上两个月当月）
+{
+    sprintf(lcd_displaybuf, "%02d.%02d.%02d", ByteBCD2HEX(MainData.all_energy.max_demand_Billing2.year),
+            ByteBCD2HEX(MainData.all_energy.max_demand_Billing2.month),
+            ByteBCD2HEX(MainData.all_energy.max_demand_Billing2.day));
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint(" ");
+}
+
+static void lcd_page_LIST2_B2_MD_TIME(void) // B2最大需量时间（上两个月当月）
+{
+    sprintf(lcd_displaybuf, "%02d:%02d:%02d", ByteBCD2HEX(MainData.all_energy.max_demand_Billing2.hour),
+            ByteBCD2HEX(MainData.all_energy.max_demand_Billing2.minute),
+            ByteBCD2HEX(MainData.all_energy.max_demand_Billing2.second));
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint(" ");
+}
+
+static void lcd_page_LIST3_B1_POSI(void) // Billing 1历史1月有功（上一个月当月）
+{
+    sprintf(lcd_displaybuf, "%.1f", MainData.energy_total_energy_B1ToB12[0]);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kwh");
+}
+
+static void lcd_page_LIST3_B2_POSI(void) // Billing 2历史2月有功（上两个月当月）
+{
+    sprintf(lcd_displaybuf, "%.1f", MainData.energy_total_energy_B1ToB12[1]);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kwh");
+}
+
+static void lcd_page_LIST3_B3_POSI(void) // Billing 3历史3月有功（上三个月当月）
+{
+    sprintf(lcd_displaybuf, "%.1f", MainData.energy_total_energy_B1ToB12[2]);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kwh");
+}
+
+static void lcd_page_LIST3_B4_POSI(void) // Billing 4历史4月有功（上四个月当月）
+{
+    sprintf(lcd_displaybuf, "%.1f", MainData.energy_total_energy_B1ToB12[3]);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kwh");
+}
+
+static void lcd_page_LIST3_B5_POSI(void) // Billing 5历史5月有功（上五个月当月）
+{
+    sprintf(lcd_displaybuf, "%.1f", MainData.energy_total_energy_B1ToB12[4]);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kwh");
+}
+
+static void lcd_page_LIST3_B6_POSI(void) // Billing 6历史6月有功（上六个月当月）
+{
+    sprintf(lcd_displaybuf, "%.1f", MainData.energy_total_energy_B1ToB12[5]);
+    Down_Character_Reload_up(lcd_displaybuf);
+    Down_Character_Reload_down(LCD_PAGE_COLLECTIONS[Menu_Index].coding);
+    Down_Character_Reload_uint("kwh");
+}
+
+
+

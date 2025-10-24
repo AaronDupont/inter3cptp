@@ -1,0 +1,291 @@
+/**文件名称：■flash_MainData.c
+****摘    要：■
+****作	  者：■孙壮
+****联系方式：■1xx xxxx xxxx
+****更新记录：
+******************************************************************************************************/
+#include "main.h"
+
+flash_MainData_t flash_MainData;
+
+
+
+
+/*****************************************************************************************************
+函数名称：	uint8_t	DataLayer_operation(maindata_rw_t rw,DataLayer_operation_t operation)
+函数功能：	数据层顶层写入
+输入参数：	数据标识，数组指针
+返回参数：	0/1    成功/失败
+******************************************************************************************************/
+int offset_read = 0;
+
+
+uint8_t	FLASH_DataLayer_operation(flash_maindata_rw_t rw, FLASH_DataLayer_operation_t FLASH_operation)
+{
+    uint8_t buf[DATALAYER_EEPROM_BYTES];
+    uint32_t addr;
+    uint32_t num;
+    uint8_t ret;
+
+    memset(buf, 0, DATALAYER_EEPROM_BYTES);
+
+    switch (rw)
+    {
+        case flash_MAINDATA_READ:
+
+            switch(FLASH_operation)
+            {
+                // 读取最近五次的credit token
+                case  flash_DATALAYER_OPERATION_sts_credit_token_his:
+
+                    // 在堆上申请空间保存历史token
+                    if( HEAP_USE_FLAG == 0  )
+                    {
+                        if((malloc_heap_data(FLASH_STS_CREDIT_HIS_TOKEN_SIZE) == 0))
+                        {
+                            HEAP_USE_FLAG = 1; // 申请heap内存标记 置1
+                            addr = FLASH_STS_CREDIT_HIS_TOKEN_ADDR;
+                            num  = FLASH_STS_CREDIT_HIS_TOKEN_SIZE;
+                            FlashMem_Read(heap_buffer, addr, num, 15);
+                        }
+                    }
+
+                    break;
+
+                // 读取最近5次的 kwh信用 充值
+                case flash_DATALAYER_OPERATION_sts_kwh_credit_his:
+                    if( HEAP_USE_FLAG == 0  )
+                    {
+                        if((malloc_heap_data(FLASH_STS_CREDIT_HIS_TOKEN_SIZE) == 0))
+                        {
+                            HEAP_USE_FLAG = 1; // 申请heap内存标记 置1
+                            addr = FLASH_STS_CREDIT_DATA_HIS_ADDR;
+                            num  = FLASH_STS_CREDIT_DATA_HIS_SIZE;
+                            FlashMem_Read(heap_buffer, addr, num, 15);
+                        }
+                    }
+
+                    break;
+
+                // 读取 存储的技术令牌
+                case flash_DATALAYER_OPERATION_sts_tech_token_his:
+
+                    // 在堆上申请空间保存历史token
+                    if( HEAP_USE_FLAG == 0  )
+                    {
+                        if((malloc_heap_data(FLASH_STS_TECH_HIS_TOKEN_SIZE) == 0))
+                        {
+                            HEAP_USE_FLAG = 1; // 申请heap内存标记 置1
+                            addr = FLASH_STS_TECH_HIS_TOKEN_ADDR;
+                            num  = FLASH_STS_TECH_HIS_TOKEN_SIZE;
+                            FlashMem_Read(heap_buffer, addr, num, 15);
+                        }
+                    }
+
+                    break;
+
+
+                // 读取最后篡改时间
+                case flash_DATALAYER_OPERATION_final_tampering_time:
+                    if( HEAP_USE_FLAG == 0  )
+                    {
+                        if((malloc_heap_data(FLASH_METER_FINAL_TAMPER_TIME_SIZE) == 0))
+                        {
+                            HEAP_USE_FLAG = 1; // 申请heap内存标记 置1
+                            addr = FLASH_METER_FINAL_TAMPER_TIME_ADDR;
+                            num =  FLASH_METER_FINAL_TAMPER_TIME_SIZE;
+                            FlashMem_Read(heap_buffer, addr, num, 15);
+                        }
+                    }
+
+                    break;
+
+
+                // 读取历史的过载跳闸时间
+                case flash_DATALAYER_OPERATION_overload_trip_time_his:
+                    if( HEAP_USE_FLAG == 0  )
+                    {
+                        if((malloc_heap_data(FLASH_METER_OVERLOAD_TRIP_TIME_HIS_SIZE) == 0))
+                        {
+                            HEAP_USE_FLAG = 1; // 申请heap内存标记 置1
+                            addr = FLASH_METER_OVERLOAD_TRIP_TIME_HIS_ADDR;
+                            num =  FLASH_METER_OVERLOAD_TRIP_TIME_HIS_SIZE;
+                            FlashMem_Read(heap_buffer, addr, num, 15);
+                        }
+                    }
+
+                    break;
+
+
+
+                // 读取最新的电源went out时间
+                case flash_DATALAYER_OPERATION_power_source_wentout_time:
+                    if( HEAP_USE_FLAG == 0  )
+                    {
+                        if((malloc_heap_data(FLASH_METER_POWER_SOURCE_WENTOUT_TIME_SIZE) == 0))
+                        {
+                            HEAP_USE_FLAG = 1; // 申请heap内存标记 置1
+                            addr = FLASH_METER_POWER_SOURCE_WENTOUT_TIME_ADDR;
+                            num =  FLASH_METER_POWER_SOURCE_WENTOUT_TIME_SIZE;
+                            FlashMem_Read(heap_buffer, addr, num, 15);
+                        }
+                    }
+
+                    break;
+
+
+                // 读取历史的终端关闭时间
+                case flash_DATALAYER_OPERATION_terminal_close_time_his:
+                    if( HEAP_USE_FLAG == 0  )
+                    {
+                        if((malloc_heap_data(FLASH_METER_TERMINAL_CLOSE_TIME_HIS_SIZE) == 0))
+                        {
+                            HEAP_USE_FLAG = 1; // 申请heap内存标记 置1
+                            addr = FLASH_METER_TERMINAL_CLOSE_TIME_HIS_ADDR;
+                            num =  FLASH_METER_TERMINAL_CLOSE_TIME_HIS_SIZE;
+                            FlashMem_Read(heap_buffer, addr, num, 15);
+                        }
+                    }
+
+                    break;
+
+                // 读取上次表盖开盖时间
+                case flash_DATALAYER_OPERATION_last_meter_cover_open_time:
+                    if( HEAP_USE_FLAG == 0  )
+                    {
+                        if((malloc_heap_data(FLASH_METER_LAST_METER_COVER_OPEN_TIME_SIZE) == 0))
+                        {
+                            HEAP_USE_FLAG = 1; // 申请heap内存标记 置1
+                            addr = FLASH_METER_LAST_METER_COVER_OPEN_TIME_ADDR;
+                            num =  FLASH_METER_LAST_METER_COVER_OPEN_TIME_SIZE;
+                            FlashMem_Read(heap_buffer, addr, num, 15);
+                        }
+                    }
+
+                    break;
+
+
+                // 读取本月最大功率时间
+                case flash_DATALAYER_OPERATION_max_power_this_mon_time:
+                    if( HEAP_USE_FLAG == 0  )
+                    {
+                        if((malloc_heap_data(FLASH_METER_LAST_METER_COVER_OPEN_TIME_SIZE) == 0))
+                        {
+                            HEAP_USE_FLAG = 1; // 申请heap内存标记 置1
+                            addr = FLASH_METER_MAX_POWER_THIS_MONTH_TIME_ADDR;
+                            num = FLASH_METER_MAX_POWER_THIS_MONTH_TIME_SIZE;
+                            FlashMem_Read(heap_buffer, addr, num, 15);
+                        }
+                    }
+
+                    break;
+
+
+                default:
+                    break;
+            }
+
+            break;
+
+        case flash_MAINDATA_WRITE:
+
+            switch(FLASH_operation)
+            {
+                // 信用令牌存储
+                case  flash_DATALAYER_OPERATION_sts_credit_token_his:
+                    // 根据最近一次的token个数, 计算写入的起始地址
+                    addr = FLASH_STS_CREDIT_HIS_TOKEN_ADDR +  20 * ((EEPROM_STS_TOKEN_DATA.credit_token_total_num ) % 5) ;
+                    num = 20;
+                    flash_Write( sts_token, addr, num  );   // 写入最新的credit_token
+                    break;
+
+                // 存储最新的kwh信用
+                case flash_DATALAYER_OPERATION_sts_kwh_credit_his:
+                    // 根据最近一次的token个数, 计算写入的起始地址
+                    addr = FLASH_STS_CREDIT_DATA_HIS_ADDR +  4 * ((EEPROM_STS_TOKEN_DATA.credit_token_total_num) % 5) ;
+                    num = 4;
+                    floatToBytes(charge_credit, buf );  // float 数据转化成4个字节存储
+                    flash_Write( buf, addr, num  );   // 写入最新的 kwh credit
+                    break;
+
+
+                // 存储历史的技术令牌
+                case flash_DATALAYER_OPERATION_sts_tech_token_his:
+                    // 根据最近一次的token个数, 计算写入的起始地址
+                    addr = FLASH_STS_TECH_HIS_TOKEN_ADDR +  20 * ((EEPROM_STS_TOKEN_DATA.technical_token_num ) % 3) ;
+                    num = 20;
+                    flash_Write( sts_token, addr, num  );   // 写入最新的credit_token
+                    break;
+
+
+                // 保存最后篡改时间
+                case flash_DATALAYER_OPERATION_final_tampering_time:
+                    addr = FLASH_METER_FINAL_TAMPER_TIME_ADDR;
+                    num =  FLASH_METER_FINAL_TAMPER_TIME_SIZE;
+
+                    memcpy( buf, (uint8_t *)&MainData.mytmstruct.tm_sec, FLASH_METER_FINAL_TAMPER_TIME_SIZE);
+                    flash_Write(buf, addr, num);
+                    break;
+
+
+                // 保存最近一次的过载跳闸时间
+                case flash_DATALAYER_OPERATION_overload_trip_time_his:
+                    // 根据总的过载跳闸次数, 计算写入的起始地址
+                    addr = FLASH_METER_OVERLOAD_TRIP_TIME_HIS_ADDR +  24 * ((EEPROM_STS_EVENT_DATA.overload_trips ) % 2) ;
+                    num = 24;
+                    flash_Write( (uint8_t *)&MainData.mytmstruct.tm_sec, addr, num  );   // 写入最新的credit_token
+                    break;
+
+                // 保存电源went out时间
+                case flash_DATALAYER_OPERATION_power_source_wentout_time:
+                    addr = FLASH_METER_POWER_SOURCE_WENTOUT_TIME_ADDR;
+                    num = FLASH_METER_POWER_SOURCE_WENTOUT_TIME_SIZE;
+                    memcpy( buf, (uint8_t *)&MainData.mytmstruct.tm_sec, FLASH_METER_POWER_SOURCE_WENTOUT_TIME_SIZE);
+                    flash_Write(buf, addr, num);
+                    break;
+
+                // 保存终端关闭时间
+                case flash_DATALAYER_OPERATION_terminal_close_time_his:
+                    // 根据总的过载跳闸次数, 计算写入的起始地址
+                    addr = FLASH_METER_TERMINAL_CLOSE_TIME_HIS_ADDR +  24 * ((EEPROM_STS_EVENT_DATA.termincal_close_num ) % 2) ;
+                    num = 24;
+                    flash_Write( (uint8_t *)&MainData.mytmstruct.tm_sec, addr, num  );   // 写入最新的credit_token
+                    break;
+
+                // 保存最后一次表盖开盖时间
+                case flash_DATALAYER_OPERATION_last_meter_cover_open_time:
+                    addr = FLASH_METER_LAST_METER_COVER_OPEN_TIME_ADDR;
+                    num = FLASH_METER_LAST_METER_COVER_OPEN_TIME_SIZE;
+                    memcpy( buf, (uint8_t *)&MainData.mytmstruct.tm_sec, FLASH_METER_LAST_METER_COVER_OPEN_TIME_SIZE);
+                    flash_Write(buf, addr, num);
+                    break;
+
+                // 保存本月本月最大功率时间
+                case flash_DATALAYER_OPERATION_max_power_this_mon_time:
+                    addr = FLASH_METER_MAX_POWER_THIS_MONTH_TIME_ADDR;
+                    num  = FLASH_METER_MAX_POWER_THIS_MONTH_TIME_SIZE;
+                    memcpy(buf, (uint8_t *)&MainData.mytmstruct.tm_sec, FLASH_METER_MAX_POWER_THIS_MONTH_TIME_SIZE);
+                    flash_Write(buf, addr, num);
+                    break;
+
+
+                default:
+                    break;
+            }
+
+            break;
+
+        default:
+            ret = 1;
+            break;
+    }
+
+    return ret;
+}
+
+
+
+
+
+
+

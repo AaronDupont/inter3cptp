@@ -1,0 +1,25 @@
+#ifndef __ADC_H
+#define __ADC_H
+#include "v_stdio.h"
+
+#include "lcd.h"
+/* ADC channel 8 input IOE5 */
+#define ADC_CHANNEL8_GPIO GPIOE
+#define ADC_CHANNEL8_Pin  GPIO_Pin_5
+
+void adc_init(void);
+void ADC_collect(void);
+void GetBat(void);
+void Get_volt(void);
+
+
+
+extern float bat2_vdd ;
+extern float bat3_vdd ;
+
+
+
+extern uint8_t battery_voltage[5];
+
+extern float bat3_vdd;
+#endif
