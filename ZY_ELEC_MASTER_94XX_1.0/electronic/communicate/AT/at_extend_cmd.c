@@ -1621,9 +1621,9 @@ static at_result_t at_icoef_setup(const char *args)
 	}
 	
 	// 参数有效性检查
-	if (coef < 0.1 || coef > 10.0)
+	if (coef < 0.1 || coef > 30.0)
 	{
-		at_server_printfln("Error: Coefficient out of range (0.1 ~ 10.0)");
+		at_server_printfln("Error: Coefficient out of range (0.1 ~ 30.0)");
 		return AT_RESULT_FAILE;
 	}
 	
