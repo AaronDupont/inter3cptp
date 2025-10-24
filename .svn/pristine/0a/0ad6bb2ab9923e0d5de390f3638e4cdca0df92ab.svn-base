@@ -1,0 +1,114 @@
+/*****************************************************************************************************
+****公司名称：■无锡中仪智能科技有限公司
+****文件名称：■adc.c
+****摘    要：■电池电压采集模块
+******************************************************************************************************/
+#include "main.h"
+float bat2_vdd = 0;
+float bat3_vdd = 0;
+
+uint8_t battery_voltage[5];
+void GetBat(void)
+{
+    int16_t adc_data = 0;
+    ADCInitType ADC_InitStruct;
+
+    /* ADC initialization */
+    ADC_DeInit();
+    ADC_InitStruct.TrigMode = ADC_TRIGMODE_MANUAL;
+    ADC_InitStruct.ConvMode = ADC_CONVMODE_SINGLECHANNEL;
+    ADC_InitStruct.Channel = ADC_CHANNEL2;
+    ADC_InitStruct.ClockDivider = ADC_CLKDIV_4;
+    ADC_InitStruct.ClockSource = ADC_CLKSRC_RCH;
+    ADC_Init(&ADC_InitStruct);
+
+    ADC_CAPDivisionCmd(ENABLE);
+
+    /* Enable ADC */
+    ADC_Cmd(ENABLE);
+    /* Starts a manual ADC conversion */
+    ADC_StartManual();
+
+    /* Waiting Manual ADC conversion done */
+    ADC_WaitForManual();
+    adc_data = (int16_t)ADC_GetADCConversionValue(ADC_CHANNEL2);
+
+    /* ADC resource release */
+    ADC_DeInit();
+
+    /* Calculate the voltage of channel BATRTC */
+    ADC_CalculateVoltage(ADC_3V_BAT2_CAPDIV, adc_data, &bat2_vdd);
+    bat2_vdd *= 1.038;
+	
+	sprintf((char *)battery_voltage, "%.3f", bat2_vdd);
+
+
+//    sprintf((char *)battery_voltage, "%.3f", bat2_vdd);
+    //uart0_SendBuf(battery_voltage,5);
+    //log_print(0X05,"%.2f",bat2_vdd);
+}
+
+void Get_volt(void)
+{
+    int16_t adc__volt_data = 0;
+    ADCInitType ADC_InitStruct;
+
+    /* ADC initialization */
+    ADC_DeInit();
+    ADC_InitStruct.TrigMode = ADC_TRIGMODE_MANUAL;
+    ADC_InitStruct.ConvMode = ADC_CONVMODE_SINGLECHANNEL;
+    ADC_InitStruct.Channel = ADC_CHANNEL8;
+    ADC_InitStruct.ClockDivider = ADC_CLKDIV_4;
+    ADC_InitStruct.ClockSource = ADC_CLKSRC_RCH;
+    ADC_Init(&ADC_InitStruct);
+
+    ADC_CAPDivisionCmd(ENABLE);
+
+    /* Enable ADC */
+    ADC_Cmd(ENABLE);
+    /* Starts a manual ADC conversion */
+    ADC_StartManual();
+
+    /* Waiting Manual ADC conversion done */
+    ADC_WaitForManual();
+    adc__volt_data = (int16_t)ADC_GetADCConversionValue(ADC_CHANNEL8);
+    //log_print(0X05,"%d",adc__volt_data);
+    /* ADC resource release */
+    ADC_DeInit();
+
+    /* Calculate the voltage of channel BATRTC */
+    ADC_CalculateVoltage(ADC_3V_BAT2_CAPDIV, adc__volt_data, &bat3_vdd);
+    bat3_vdd *= 1.038;
+    //log_print(0X05,"%.2f",bat3_vdd);
+	log_print(LL_ALL, "vdd = %.2f",bat3_vdd);
+
+}
+
+
+
+void ADC_collect(void)
+{
+
+
+    if(uw_Delay_adc_1ms == 0)
+    {
+        uw_Delay_adc_1ms = 1000;
+        GetBat();
+
+        if(bat2_vdd < 2.6)
+        {
+            EM_SPECIAL.undervoltage = 1;
+        }
+        else
+        {
+            EM_SPECIAL.undervoltage = 0;
+        }
+    }
+}
+
+
+
+
+
+
+

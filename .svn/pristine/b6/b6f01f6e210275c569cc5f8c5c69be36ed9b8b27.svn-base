@@ -1,0 +1,1413 @@
+/****摘    要：■定时器模块
+******************************************************************************************************/
+#include "timer.h"
+/**********************************************************************
+**函数原型:	void timer_init(void)
+**函数作用:	定时器初始化
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+
+#include "main.h"
+#include "datalayer.h"
+#include "ele62056_21.h"
+// 存储数据到 EEPROM
+void billing_store_data_write_to_eeprom(uint8_t num, uint8_t *data, uint8_t data_len, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    uint16_t eeprom_address = eeprom_base_addr + (num - 1) * subregion_size;
+    DataLayer_storage_write(eeprom_address, data, data_len);
+
+}
+
+void delete_first_billing_data()
+{
+    fun_t billing_function_map[] =
+    {
+        {{0x30, 0x30, 0x30, 0xB8, 0x30, 0x30, 0x30, 0x30, 0x30, 0xB1, 0x30, 0x30, 0x30, 0x30, 0xC6, 0xC6, 0x30, 0xB2, 0x30, 0x30, 0x30, 0x30}, date_time_function},
+        {{0x30, 0x30, 0x30, 0xB4, 0x30, 0xB1, 0x30, 0x30, 0x30, 0xB1, 0x30, 0x36, 0x30, 0x30, 0xC6, 0xC6, 0x30, 0xB2, 0x30, 0x30, 0x30, 0x30}, max_demand_function},
+        {{0x30, 0x30, 0x30, 0x33, 0x30, 0xB1, 0x30, 0x30, 0x30, 0xB1, 0x30, 0xB8, 0x30, 0x30, 0xC6, 0xC6, 0x30, 0xB2, 0x30, 0x30, 0x30, 0x30}, energy_data_function},
+        {{0x30, 0x30, 0x30, 0x33, 0x30, 0xB1, 0x30, 0x30, 0x30, 0xB1, 0x30, 0xB8, 0x30, 0xB1, 0xC6, 0xC6, 0x30, 0xB2, 0x30, 0x30, 0x30, 0x30}, energy_data1_function},
+        {{0x30, 0x30, 0x30, 0x33, 0x30, 0xB1, 0x30, 0x30, 0x30, 0xB1, 0x30, 0xB8, 0x30, 0xB2, 0xC6, 0xC6, 0x30, 0xB2, 0x30, 0x30, 0x30, 0x30}, energy_data2_function},
+        {{0x30, 0x30, 0x30, 0x33, 0x30, 0xB1, 0x30, 0x30, 0x30, 0xB1, 0x30, 0xB8, 0x30, 0x33, 0xC6, 0xC6, 0x30, 0xB2, 0x30, 0x30, 0x30, 0x30}, energy_data3_function},
+        {{0x30, 0x30, 0x30, 0x33, 0x30, 0xB1, 0x30, 0x30, 0x30, 0xB1, 0x30, 0xB8, 0x30, 0xB4, 0xC6, 0xC6, 0x30, 0xB2, 0x30, 0x30, 0x30, 0x30}, energy_data4_function},
+        {{0x30, 0x30, 0x30, 0x33, 0x30, 0xB1, 0x30, 0x30, 0x30, 0xB2, 0x30, 0xB8, 0x30, 0xB4, 0xC6, 0xC6, 0x30, 0xB2, 0x30, 0x30, 0x30, 0x30}, other_data_function},
+
+
+
+
+    };
+    //防止索引正常累加，数据出现错误
+    uint16_t nonZeroCount1 = countNonZeroElements1(MainData.end_of_billing_data_t.end_of_billing_data, 960, 0x00);
+
+    if(nonZeroCount1 > 881)
+    {
+        MainData.end_of_billing_data_t.data_len = 880;
+    }
+    else
+    {
+        //uint16_t nonZeroCount1 = countNonZeroElements1(MainData.end_of_billing_data_t.end_of_billing_data, 880, 0x00);
+        MainData.end_of_billing_data_t.data_len = nonZeroCount1 - 80;
+    }
+
+
+
+    // 删除第一条数据
+    for (uint16_t i = 0; i < nonZeroCount1 - 80; i++)
+    {
+
+        MainData.end_of_billing_data_t.end_of_billing_data[i] = MainData.end_of_billing_data_t.end_of_billing_data[i + 80];
+    }
+
+
+    size = 0;
+
+    //......................................数据的全部存储.......................................................................
+    for (int i = 0; i < 8; i++)  //遍历映射
+    {
+        if (memcmp(billing_function_map[i].coding, billing_function_map[i].coding, sizeof(billing_function_map[i].coding)) == 0)
+        {
+            billing_function_map[i].function();
+
+        }
+    }
+
+//												uint8_t	a[2] ={0x12,0x12};
+//												uart0_SendBuf(billing_configure_data,80);
+//												uart0_SendBuf(a,2);
+//							uint16_t nonZeroCount1 = countNonZeroElements1(MainData.end_of_billing_data_t.end_of_billing_data, 880, 0x00);
+//							if(MainData.end_of_billing_data_t.data_len>881)
+//							{
+//								 MainData.end_of_billing_data_t.data_len=880;
+//							}
+//							else
+//							{
+//									uint16_t nonZeroCount1 = countNonZeroElements1(MainData.end_of_billing_data_t.end_of_billing_data, 880, 0x00);
+//									MainData.end_of_billing_data_t.data_len = nonZeroCount1;
+//							}
+    for(uint8_t i = 0; i < 80; i ++, MainData.end_of_billing_data_t.data_len++)
+    {
+        MainData.end_of_billing_data_t.end_of_billing_data[MainData.end_of_billing_data_t.data_len] = billing_configure_data[i];
+    }
+
+    //uart0_SendBuf(MainData.end_of_billing_data_t.end_of_billing_data,160);
+    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_end_of_billing_data);
+    //outputVariableData3(billing_configure_data, size);
+    memset(billing_configure_data, 0, sizeof(billing_configure_data) / sizeof(billing_configure_data[0]));
+}
+
+void timer_init(TMR_TypeDef *time_name, uint32_t ClockSource, uint32_t EXTGT, uint32_t Period, uint32_t IRQn_en)
+{
+    TMR_InitType TMR_InitStruct;
+    IRQn_Type	interrupt_IRQn;
+
+    if(time_name == TMR0)
+    {
+        interrupt_IRQn = TMR0_IRQn;
+    }
+    else if(time_name == TMR1)
+    {
+        interrupt_IRQn = TMR1_IRQn;
+    }
+    else if(time_name == TMR2)
+    {
+        interrupt_IRQn = TMR2_IRQn;
+    }
+    else if(time_name == TMR3)
+    {
+        interrupt_IRQn = TMR3_IRQn;
+    }
+
+    TMR_DeInit(time_name);
+    TMR_InitStruct.ClockSource = ClockSource;
+    TMR_InitStruct.EXTGT = EXTGT;
+    TMR_InitStruct.Period = Period;
+    TMR_Init(time_name, &TMR_InitStruct);
+    /* Enable Timer0 interrupt */
+    TMR_INTConfig(time_name, ENABLE);
+		if(time_name == TMR2){
+				CORTEX_SetPriority_ClearPending_EnableIRQ(interrupt_IRQn, 0);
+		}else{
+				CORTEX_SetPriority_ClearPending_EnableIRQ(interrupt_IRQn, 1);
+		}
+    
+    /* Enable Timer0 */
+    TMR_Cmd(time_name, ENABLE);
+}
+
+
+
+
+
+void timers_init(uint8_t num)
+{
+    if (num == 0)
+    {
+        timer_init(TMR0, TMR_CLKSRC_INTERNAL, TMR_EXTGT_DISABLE, TIMER_LOAD, ENABLE);
+				//timer_init(TMR2, TMR_CLKSRC_INTERNAL, TMR_EXTGT_DISABLE, TIMER2_LOAD, ENABLE);
+    }
+    else if (num == 1)
+    {
+        timer_init(TMR0, TMR_CLKSRC_INTERNAL, TMR_EXTGT_DISABLE, LOW_TIMER_LOAD, ENABLE);
+				//timer_init(TMR2, TMR_CLKSRC_INTERNAL, TMR_EXTGT_DISABLE, LOW_TIMER_LOAD, ENABLE);
+    }
+
+
+}
+/**********************************************************************
+**函数原型:	void TMR0_IRQHandler(void)
+**函数作用:	定时器0中断
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void TMR0_IRQHandler(void)
+{
+    if (TMR_GetINTStatus(TMR0))
+    {
+        TMR_ClearINTStatus(TMR0);
+        g_mtimer_info.ticks();
+    }
+}
+
+
+//void TMR1_IRQHandler(void)
+//{
+//  if (TMR_GetINTStatus(TMR1))
+//  {
+//		//em_process();
+//    TMR_ClearINTStatus(TMR1);
+//  }
+//}
+//void TMR2_IRQHandler(void)
+//{
+//  if (TMR_GetINTStatus(TMR2))
+//  {
+//		//em_process();
+//    TMR_ClearINTStatus(TMR2);
+//  }
+//}
+//void TMR3_IRQHandler(void)
+//{
+//  if (TMR_GetINTStatus(TMR3))
+//  {
+//    TMR_ClearINTStatus(TMR3);
+//  }
+//}
+/**********************************************************************
+**函数原型:	void Delay_ms(uint32_t times)
+**函数作用:	定时器延时
+**入口参数:	uint32_t times     ms级别
+**出口参数:	无
+**备    注:
+************************************************************************/
+void Delay_ms(uint32_t times)
+{
+    TMR1->RELOAD = times * CLK_GetPCLKFreq() / 1000 - 1;
+    TMR1->VALUE = TMR1->RELOAD;
+    TMR1->INT = TMR_INT_INT;
+    TMR1->CTRL = TMR_CTRL_EN;
+
+    while((TMR1->INT & TMR_INT_INT) == 0);
+
+    TMR1->CTRL = 0;
+    TMR1->INT = TMR_INT_INT;
+}
+
+
+
+// 电表时间
+void billing_date_time_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    transfer_time_2_str();
+    uint8_t maxdemand_date_time_data[24] = {tm_year[0], tm_year[1], tm_year[2], tm_year[3], tm_month[0], tm_month[1], tm_day[0], tm_day[1],
+                                            0x30, 0xB1, tm_hour[0], tm_hour[1], tm_minute[0], tm_minute[1], tm_sec[0], tm_sec[1],
+                                            0x30, 0x30, 0x30, 0x31, 0xB7, 0xB8, 0x30, 0x30
+                                           };
+
+    for (uint8_t n = 0; n < 24; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = maxdemand_date_time_data[n];
+    }
+
+    // 确保数据长度匹配
+    if (*billing_data_size == 24)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 24);
+}
+
+
+//正向最大需量
+void positive_active_max_demand_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_FORWORD_ACTIVE_POWER, &maximum_demand_power_data);
+    int positive_active_max_demand_int = maximum_demand_power_data.total_power.MD;
+    uint8_t positive_active_max_demand_data[8];
+    char hex_string[9];  // 用于存放十六进制字符串，最大长度为8个字符加'\0'
+
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", positive_active_max_demand_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        positive_active_max_demand_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = positive_active_max_demand_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+}
+
+//正向最大需量时间
+void positive_active_max_demand_time_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_FORWORD_ACTIVE_POWER, &maximum_demand_power_data);
+    max_demand_transfer_time(maximum_demand_power_data.total_power.year, maximum_demand_power_data.total_power.month,
+                             maximum_demand_power_data.total_power.day, maximum_demand_power_data.total_power.hour,
+                             maximum_demand_power_data.total_power.minute, maximum_demand_power_data.total_power.second);
+    uint8_t positive_active_maxdemand_date_time_data[24] = {maxdemand_year[0], maxdemand_year[1], maxdemand_year[2], maxdemand_year[3], maxdemand_month[0], maxdemand_month[1], maxdemand_day[0], maxdemand_day[1],
+                                                            0x30, 0xB1, maxdemand_hour[0], maxdemand_hour[1], maxdemand_minute[0], maxdemand_minute[1], maxdemand_sec[0], maxdemand_sec[1],
+                                                            0x30, 0x30, 0x30, 0x31, 0xB7, 0xB8, 0x30, 0x30
+                                                           };
+
+    for (uint8_t n = 0; n < 24; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = positive_active_maxdemand_date_time_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 24)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 24);
+}
+
+// T1正向最大需量
+void positive_active_max_demand_T1_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_FORWORD_ACTIVE_POWER, &maximum_demand_power_data);
+    int positive_active_T1_max_demand_int = maximum_demand_power_data.total_power_r1.MD; // 示例数据
+    uint8_t positive_active_T1_max_demand_data[8];
+    char hex_string[9];  // 用于存放十六进制字符串，最大长度为8个字符加'\0'
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", positive_active_T1_max_demand_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        positive_active_T1_max_demand_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = positive_active_T1_max_demand_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+}
+
+// T1正向最大需量时间
+void positive_active_max_demand_time_T1_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_FORWORD_ACTIVE_POWER, &maximum_demand_power_data);
+    max_demand_transfer_time(maximum_demand_power_data.total_power_r1.year, maximum_demand_power_data.total_power_r1.month,
+                             maximum_demand_power_data.total_power_r1.day, maximum_demand_power_data.total_power_r1.hour,
+                             maximum_demand_power_data.total_power_r1.minute, maximum_demand_power_data.total_power_r1.second);
+    uint8_t positive_active_T1_maxdemand_date_time_data[24] = {maxdemand_year[0], maxdemand_year[1], maxdemand_year[2], maxdemand_year[3], maxdemand_month[0], maxdemand_month[1], maxdemand_day[0], maxdemand_day[1],
+                                                               0x30, 0xB1, maxdemand_hour[0], maxdemand_hour[1], maxdemand_minute[0], maxdemand_minute[1], maxdemand_sec[0], maxdemand_sec[1],
+                                                               0x30, 0x30, 0x30, 0x31, 0xB7, 0xB8, 0x30, 0x30
+                                                              };
+
+    for (uint8_t n = 0; n < 24; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = positive_active_T1_maxdemand_date_time_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 24)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 24);
+}
+
+// T2正向最大需量
+void positive_active_max_demand_T2_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_FORWORD_ACTIVE_POWER, &maximum_demand_power_data);
+    int positive_active_T2_max_demand_int = maximum_demand_power_data.total_power_r2.MD;; // 示例数据
+    uint8_t positive_active_T2_max_demand_data[8];
+    char hex_string[9];  // 用于存放十六进制字符串，最大长度为8个字符加'\0'
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", positive_active_T2_max_demand_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        positive_active_T2_max_demand_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = positive_active_T2_max_demand_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+}
+
+// T2正向最大需量时间
+void positive_active_max_demand_time_T2_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_FORWORD_ACTIVE_POWER, &maximum_demand_power_data);
+    max_demand_transfer_time(maximum_demand_power_data.total_power_r2.year, maximum_demand_power_data.total_power_r2.month,
+                             maximum_demand_power_data.total_power_r2.day, maximum_demand_power_data.total_power_r2.hour,
+                             maximum_demand_power_data.total_power_r2.minute, maximum_demand_power_data.total_power_r2.second);
+    uint8_t positive_active_T2_maxdemand_date_time_data[24] = {maxdemand_year[0], maxdemand_year[1], maxdemand_year[2], maxdemand_year[3], maxdemand_month[0], maxdemand_month[1], maxdemand_day[0], maxdemand_day[1],
+                                                               0x30, 0xB1, maxdemand_hour[0], maxdemand_hour[1], maxdemand_minute[0], maxdemand_minute[1], maxdemand_sec[0], maxdemand_sec[1],
+                                                               0x30, 0x30, 0x30, 0x31, 0xB7, 0xB8, 0x30, 0x30
+                                                              };
+
+    for (uint8_t n = 0; n < 24; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = positive_active_T2_maxdemand_date_time_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 24)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 24);
+}
+
+
+// T3正向最大需量
+void positive_active_max_demand_T3_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_FORWORD_ACTIVE_POWER, &maximum_demand_power_data);
+    int positive_active_T3_max_demand_int = maximum_demand_power_data.total_power_r3.MD; // 示例数据
+    uint8_t positive_active_T3_max_demand_data[8];
+    char hex_string[9];  // 用于存放十六进制字符串，最大长度为8个字符加'\0'
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", positive_active_T3_max_demand_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        positive_active_T3_max_demand_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = positive_active_T3_max_demand_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+}
+
+// T3正向最大需量时间
+void positive_active_max_demand_time_T3_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_FORWORD_ACTIVE_POWER, &maximum_demand_power_data);
+    max_demand_transfer_time(maximum_demand_power_data.total_power_r3.year, maximum_demand_power_data.total_power_r3.month,
+                             maximum_demand_power_data.total_power_r3.day, maximum_demand_power_data.total_power_r3.hour,
+                             maximum_demand_power_data.total_power_r3.minute, maximum_demand_power_data.total_power_r3.second);
+    uint8_t positive_active_T3_maxdemand_date_time_data[24] = {maxdemand_year[0], maxdemand_year[1], maxdemand_year[2], maxdemand_year[3], maxdemand_month[0], maxdemand_month[1], maxdemand_day[0], maxdemand_day[1],
+                                                               0x30, 0xB1, maxdemand_hour[0], maxdemand_hour[1], maxdemand_minute[0], maxdemand_minute[1], maxdemand_sec[0], maxdemand_sec[1],
+                                                               0x30, 0x30, 0x30, 0x31, 0xB7, 0xB8, 0x30, 0x30
+                                                              };
+
+    for (uint8_t n = 0; n < 24; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = positive_active_T3_maxdemand_date_time_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 24)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 24);
+}
+
+
+// T4正向最大需量
+void positive_active_max_demand_T4_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_FORWORD_ACTIVE_POWER, &maximum_demand_power_data);
+    int positive_active_T4_max_demand_int = maximum_demand_power_data.total_power_r4.MD; // 示例数据
+    uint8_t positive_active_T4_max_demand_data[8];
+    char hex_string[9];  // 用于存放十六进制字符串，最大长度为8个字符加'\0'
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", positive_active_T4_max_demand_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        positive_active_T4_max_demand_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = positive_active_T4_max_demand_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+}
+
+// T4正向最大需量时间
+void positive_active_max_demand_time_T4_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_FORWORD_ACTIVE_POWER, &maximum_demand_power_data);
+    max_demand_transfer_time(maximum_demand_power_data.total_power_r4.year, maximum_demand_power_data.total_power_r4.month,
+                             maximum_demand_power_data.total_power_r4.day, maximum_demand_power_data.total_power_r4.hour,
+                             maximum_demand_power_data.total_power_r4.minute, maximum_demand_power_data.total_power_r4.second);
+    uint8_t positive_active_T4_maxdemand_date_time_data[24] = {maxdemand_year[0], maxdemand_year[1], maxdemand_year[2], maxdemand_year[3], maxdemand_month[0], maxdemand_month[1], maxdemand_day[0], maxdemand_day[1],
+                                                               0x30, 0xB1, maxdemand_hour[0], maxdemand_hour[1], maxdemand_minute[0], maxdemand_minute[1], maxdemand_sec[0], maxdemand_sec[1],
+                                                               0x30, 0x30, 0x30, 0x31, 0xB7, 0xB8, 0x30, 0x30
+                                                              };
+
+    for (uint8_t n = 0; n < 24; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = positive_active_T4_maxdemand_date_time_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 24)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 24);
+}
+
+// 反向最大需量
+void opositive_active_max_demand_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_REVERSE_ACTIVE_POWER, &maximum_demand_power_data);
+    int opositive_active_max_demand_int = maximum_demand_power_data.total_power.MD ;
+    uint8_t opositive_active_max_demand_data[8];
+    char hex_string[9];  // 用于存放十六进制字符串，最大长度为8个字符加'\0'
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", opositive_active_max_demand_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        opositive_active_max_demand_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = opositive_active_max_demand_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+}
+
+// 反向最大需量时间
+void opositive_active_max_demand_time_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_REVERSE_ACTIVE_POWER, &maximum_demand_power_data);
+    max_demand_transfer_time(maximum_demand_power_data.total_power.year, maximum_demand_power_data.total_power.month,
+                             maximum_demand_power_data.total_power.day, maximum_demand_power_data.total_power.hour,
+                             maximum_demand_power_data.total_power.minute, maximum_demand_power_data.total_power.second);
+
+    uint8_t opositive_active_maxdemand_date_time_data[24] = {maxdemand_year[0], maxdemand_year[1], maxdemand_year[2], maxdemand_year[3], maxdemand_month[0], maxdemand_month[1], maxdemand_day[0], maxdemand_day[1],
+                                                             0x30, 0xB1, maxdemand_hour[0], maxdemand_hour[1], maxdemand_minute[0], maxdemand_minute[1], maxdemand_sec[0], maxdemand_sec[1],
+                                                             0x30, 0x30, 0x30, 0x31, 0xB7, 0xB8, 0x30, 0x30
+                                                            };
+
+    for (uint8_t n = 0; n < 24; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = opositive_active_maxdemand_date_time_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 24)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 24);
+}
+
+
+
+// T1反向最大需量
+void opositive_active_max_demand_T1_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_REVERSE_ACTIVE_POWER, &maximum_demand_power_data);
+    int opositive_active_T1_max_demand_int = maximum_demand_power_data.total_power_r1.MD;
+    uint8_t opositive_active_T1_max_demand_data[8];
+    char hex_string[9];  // 用于存放十六进制字符串，最大长度为8个字符加'\0'
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", opositive_active_T1_max_demand_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        opositive_active_T1_max_demand_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = opositive_active_T1_max_demand_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+}
+
+// T1反向最大需量时间
+void opositive_active_max_demand_time_T1_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_REVERSE_ACTIVE_POWER, &maximum_demand_power_data);
+    max_demand_transfer_time(maximum_demand_power_data.total_power_r1.year, maximum_demand_power_data.total_power_r1.month,
+                             maximum_demand_power_data.total_power_r1.day, maximum_demand_power_data.total_power_r1.hour,
+                             maximum_demand_power_data.total_power_r1.minute, maximum_demand_power_data.total_power_r1.second);
+
+    uint8_t opositive_active_T1_maxdemand_date_time_data[24] = {maxdemand_year[0], maxdemand_year[1], maxdemand_year[2], maxdemand_year[3], maxdemand_month[0], maxdemand_month[1], maxdemand_day[0], maxdemand_day[1],
+                                                                0x30, 0xB1, maxdemand_hour[0], maxdemand_hour[1], maxdemand_minute[0], maxdemand_minute[1], maxdemand_sec[0], maxdemand_sec[1],
+                                                                0x30, 0x30, 0x30, 0x31, 0xB7, 0xB8, 0x30, 0x30
+                                                               };
+
+    for (uint8_t n = 0; n < 24; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = opositive_active_T1_maxdemand_date_time_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 24)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 24);
+}
+
+// T2反向最大需量
+void opositive_active_max_demand_T2_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_REVERSE_ACTIVE_POWER, &maximum_demand_power_data);
+    int opositive_active_T2_max_demand_int = maximum_demand_power_data.total_power_r2.MD;
+    uint8_t opositive_active_T2_max_demand_data[8];
+    char hex_string[9];  // 用于存放十六进制字符串，最大长度为8个字符加'\0'
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", opositive_active_T2_max_demand_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        opositive_active_T2_max_demand_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = opositive_active_T2_max_demand_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+}
+
+// T2反向最大需量时间
+void opositive_active_max_demand_time_T2_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_REVERSE_ACTIVE_POWER, &maximum_demand_power_data);
+    max_demand_transfer_time(maximum_demand_power_data.total_power_r2.year, maximum_demand_power_data.total_power_r2.month,
+                             maximum_demand_power_data.total_power_r2.day, maximum_demand_power_data.total_power_r2.hour,
+                             maximum_demand_power_data.total_power_r2.minute, maximum_demand_power_data.total_power_r2.second);
+
+    uint8_t opositive_active_T2_maxdemand_date_time_data[24] = {maxdemand_year[0], maxdemand_year[1], maxdemand_year[2], maxdemand_year[3], maxdemand_month[0], maxdemand_month[1], maxdemand_day[0], maxdemand_day[1],
+                                                                0x30, 0xB1, maxdemand_hour[0], maxdemand_hour[1], maxdemand_minute[0], maxdemand_minute[1], maxdemand_sec[0], maxdemand_sec[1],
+                                                                0x30, 0x30, 0x30, 0x31, 0xB7, 0xB8, 0x30, 0x30
+                                                               };
+
+    for (uint8_t n = 0; n < 24; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = opositive_active_T2_maxdemand_date_time_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 24)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 24);
+}
+
+
+
+// T3反向最大需量
+void opositive_active_max_demand_T3_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_REVERSE_ACTIVE_POWER, &maximum_demand_power_data);
+    int opositive_active_T3_max_demand_int = maximum_demand_power_data.total_power_r3.MD;
+    uint8_t opositive_active_T3_max_demand_data[8];
+    char hex_string[9];  // 用于存放十六进制字符串，最大长度为8个字符加'\0'
+
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", opositive_active_T3_max_demand_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        opositive_active_T3_max_demand_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = opositive_active_T3_max_demand_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+}
+
+// T3反向最大需量时间
+void opositive_active_max_demand_time_T3_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_REVERSE_ACTIVE_POWER, &maximum_demand_power_data);
+    max_demand_transfer_time(maximum_demand_power_data.total_power_r3.year, maximum_demand_power_data.total_power_r3.month,
+                             maximum_demand_power_data.total_power_r3.day, maximum_demand_power_data.total_power_r3.hour,
+                             maximum_demand_power_data.total_power_r3.minute, maximum_demand_power_data.total_power_r3.second);
+
+    uint8_t opositive_active_T3_maxdemand_date_time_data[24] = {maxdemand_year[0], maxdemand_year[1], maxdemand_year[2], maxdemand_year[3], maxdemand_month[0], maxdemand_month[1], maxdemand_day[0], maxdemand_day[1],
+                                                                0x30, 0xB1, maxdemand_hour[0], maxdemand_hour[1], maxdemand_minute[0], maxdemand_minute[1], maxdemand_sec[0], maxdemand_sec[1],
+                                                                0x30, 0x30, 0x30, 0x31, 0xB7, 0xB8, 0x30, 0x30
+                                                               };
+
+    for (uint8_t n = 0; n < 24; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = opositive_active_T3_maxdemand_date_time_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 24)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 24);
+}
+
+
+
+
+// T4反向最大需量
+void opositive_active_max_demand_T4_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_REVERSE_ACTIVE_POWER, &maximum_demand_power_data);
+    int opositive_active_T4_max_demand_int = maximum_demand_power_data.total_power_r4.MD;
+    uint8_t opositive_active_T4_max_demand_data[8];
+    char hex_string[9];  // 用于存放十六进制字符串，最大长度为8个字符加'\0'
+
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", opositive_active_T4_max_demand_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        opositive_active_T4_max_demand_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = opositive_active_T4_max_demand_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+}
+
+// T4反向最大需量时间
+void opositive_active_max_demand_time_T4_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+
+    MAXIMUM_POWER_ALL_AND_4RATE_T  maximum_demand_power_data = {0};	// 读取结构体
+    DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_REVERSE_ACTIVE_POWER, &maximum_demand_power_data);
+    max_demand_transfer_time(maximum_demand_power_data.total_power_r4.year, maximum_demand_power_data.total_power_r4.month,
+                             maximum_demand_power_data.total_power_r4.day, maximum_demand_power_data.total_power_r4.hour,
+                             maximum_demand_power_data.total_power_r4.minute, maximum_demand_power_data.total_power_r4.second);
+
+    uint8_t opositive_active_T4_maxdemand_date_time_data[24] = {maxdemand_year[0], maxdemand_year[1], maxdemand_year[2], maxdemand_year[3], maxdemand_month[0], maxdemand_month[1], maxdemand_day[0], maxdemand_day[1],
+                                                                0x30, 0xB1, maxdemand_hour[0], maxdemand_hour[1], maxdemand_minute[0], maxdemand_minute[1], maxdemand_sec[0], maxdemand_sec[1],
+                                                                0x30, 0x30, 0x30, 0x31, 0xB7, 0xB8, 0x30, 0x30
+                                                               };
+
+    for (uint8_t n = 0; n < 24; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size] = opositive_active_T4_maxdemand_date_time_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 24)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 24);
+}
+
+// 正向有功
+void positive_active_energy_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    uint8_t positive_active_energy_data[8];
+    char hex_string[9];
+    int positive_active_energy_int = EM_DATA.total_power_active_for_a * 10;
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", positive_active_energy_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        positive_active_energy_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size]  = positive_active_energy_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+}
+
+// T1正向有功
+void positive_active_energy_T1_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    uint8_t positive_active_energy_data[8];
+    char hex_string[9];
+    int positive_active_energy_int = EM_DATA.total_power_for_active_a_t1 * 10;
+
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", positive_active_energy_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        positive_active_energy_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size]  = positive_active_energy_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+
+
+}
+
+// T2正向有功
+void positive_active_energy_T2_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    uint8_t positive_active_energy_data[8];
+    char hex_string[9];
+    int positive_active_energy_int = EM_DATA.total_power_for_active_a_t2 * 10;
+
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", positive_active_energy_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        positive_active_energy_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size]  = positive_active_energy_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+
+
+}
+
+// T3正向有功
+void positive_active_energy_T3_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    uint8_t positive_active_energy_data[8];
+    char hex_string[9];
+    int positive_active_energy_int = EM_DATA.total_power_for_active_a_t3 * 10;
+
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", positive_active_energy_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        positive_active_energy_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size]  = positive_active_energy_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+
+
+}
+
+// T4正向有功
+void positive_active_energy_T4_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    uint8_t positive_active_energy_data[8];
+    char hex_string[9];
+    int positive_active_energy_int = EM_DATA.total_power_for_active_a_t4 * 10;
+
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", positive_active_energy_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        positive_active_energy_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size]  = positive_active_energy_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+
+
+}
+
+
+// 反向有功
+void opositive_active_energy_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    uint8_t positive_active_energy_data[8];
+    char hex_string[9];
+    int positive_active_energy_int = EM_DATA.total_power_active_reve * 10;
+
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", positive_active_energy_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        positive_active_energy_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size]  = positive_active_energy_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+
+
+}
+
+// T1反向有功
+void opositive_active_energy_T1_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    uint8_t positive_active_energy_data[8];
+    char hex_string[9];
+    int positive_active_energy_int = EM_DATA.total_power_for_active_b_t1 * 10;
+
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", positive_active_energy_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        positive_active_energy_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size]  = positive_active_energy_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+
+
+}
+
+// T2反向有功
+void opositive_active_energy_T2_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    uint8_t positive_active_energy_data[8];
+    char hex_string[9];
+    int positive_active_energy_int = EM_DATA.total_power_for_active_b_t2 * 10;
+
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", positive_active_energy_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        positive_active_energy_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size]  = positive_active_energy_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+
+}
+
+// T3反向有功
+void opositive_active_energy_T3_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    //........................................1.8.0.energy...........................................
+    uint8_t positive_active_energy_data[8];
+    char hex_string[9];
+    int positive_active_energy_int = EM_DATA.total_power_for_active_b_t3 * 10;
+
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", positive_active_energy_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        positive_active_energy_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size]  = positive_active_energy_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+
+
+}
+
+// T4反向有功
+void opositive_active_energy_T4_function(billing_data_t *billing_store_data_t, uint8_t *billing_data_size, uint8_t month, uint16_t eeprom_base_addr, uint16_t subregion_size)
+{
+    uint8_t positive_active_energy_data[8];
+    char hex_string[9];
+    int positive_active_energy_int = EM_DATA.total_power_for_active_b_t4 * 10;
+
+    // 将整数转换为十六进制字符串
+    sprintf(hex_string, "%08X", positive_active_energy_int);
+
+    // 将十六进制字符串转换为字节数组
+    for (uint8_t i = 0, j = 0; i < 8; i++, j++)
+    {
+        positive_active_energy_data[j] = hex_string[i] - '0' + 0x30;  // 将ASCII码转换为对应的十六进制字节
+    }
+
+    for (uint8_t n = 0; n < 8; n++, (*billing_data_size)++)
+    {
+        billing_store_data_t->billing_data[*billing_data_size]  = positive_active_energy_data[n];
+    }
+
+    //uart0_SendBuf(billing_store_data_t->billing_data,24);
+    // 确保数据长度匹配
+    if (*billing_data_size == 8)
+    {
+        billing_store_data_write_to_eeprom(month, billing_store_data_t->billing_data, *billing_data_size, eeprom_base_addr, subregion_size);
+    }
+
+    memset(billing_store_data_t->billing_data, 0, 8);
+}
+
+
+void billing_data_storage(void)
+{
+//    BillingFunction_t billing_function_map[] = {{{0x01}, billing_date_time_function, 16000, 24},
+//												{{0x02}, positive_active_max_demand_function, 16288, 8},
+//												{{0x03}, positive_active_max_demand_time_function, 16384, 24},
+//												{{0x04}, positive_active_max_demand_T1_function, 16672, 8},
+//												{{0x05}, positive_active_max_demand_time_T1_function, 16768, 24},
+//												{{0x06}, positive_active_max_demand_T2_function, 17056, 8},
+//												{{0x07}, positive_active_max_demand_time_T2_function, 17152, 24},
+//												{{0x08}, positive_active_max_demand_T3_function, 17440, 8},
+//												{{0x09}, positive_active_max_demand_time_T3_function, 17536, 24},
+//												{{0x10}, positive_active_max_demand_T4_function, 17824, 8},
+//												{{0x11}, positive_active_max_demand_time_T4_function, 17920, 24},
+//
+//												{{0x12}, opositive_active_max_demand_function, 18208, 8},
+//												{{0x13}, opositive_active_max_demand_time_function, 18304, 24},
+//												{{0x14}, opositive_active_max_demand_T1_function, 18592, 8},
+//												{{0x15}, opositive_active_max_demand_time_T1_function, 18688, 24},
+//												{{0x16}, opositive_active_max_demand_T2_function, 18976, 8},
+//												{{0x17}, opositive_active_max_demand_time_T2_function, 19072, 24},
+//												{{0x18}, opositive_active_max_demand_T3_function, 19360, 8},
+//												{{0x19}, opositive_active_max_demand_time_T3_function, 19456, 24},
+//												{{0x20}, opositive_active_max_demand_T4_function, 19744, 8},
+//												{{0x21}, opositive_active_max_demand_time_T4_function, 19840, 24},//最大需量
+//
+//												//正反相及各费率有功
+//												{{0x22}, positive_active_energy_function, 20128, 8},
+//												{{0x23}, positive_active_energy_T1_function, 20224, 8},
+//												{{0x24}, positive_active_energy_T2_function, 20320, 8},
+//												{{0x25}, positive_active_energy_T3_function, 20416, 8},
+//												{{0x26}, positive_active_energy_T4_function, 20512, 8},
+//												{{0x27}, opositive_active_energy_function, 20608, 8},
+//												{{0x28}, opositive_active_energy_T1_function, 20704, 8},
+//												{{0x29}, opositive_active_energy_T2_function, 20800, 8},
+//												{{0x30}, opositive_active_energy_T3_function, 20896, 8},
+//												{{0x31}, opositive_active_energy_T4_function, 20992, 8},
+//
+//    };
+    BillingFunction_t billing_function_map[] = {{{0x01}, billing_date_time_function, BILLING_DATA_TIME_ADD, 24},
+        {{0x02}, positive_active_max_demand_function, POSITIVE_MAX_DEMAND_ADD, 8},
+        {{0x03}, positive_active_max_demand_time_function, POSITIVE_MAX_DEMAND_TIME_ADD, 24},
+        {{0x04}, positive_active_max_demand_T1_function, POSITIVE_MAX_DEMAND_T1_ADD, 8},
+        {{0x05}, positive_active_max_demand_time_T1_function, POSITIVE_MAX_DEMAND_T1_TIME_ADD, 24},
+        {{0x06}, positive_active_max_demand_T2_function, POSITIVE_MAX_DEMAND_T2_ADD, 8},
+        {{0x07}, positive_active_max_demand_time_T2_function, POSITIVE_MAX_DEMAND_T2_TIME_ADD, 24},
+        {{0x08}, positive_active_max_demand_T3_function, POSITIVE_MAX_DEMAND_T3_ADD, 8},
+        {{0x09}, positive_active_max_demand_time_T3_function, POSITIVE_MAX_DEMAND_T3_TIME_ADD, 24},
+        {{0x10}, positive_active_max_demand_T4_function, POSITIVE_MAX_DEMAND_T4_ADD, 8},
+        {{0x11}, positive_active_max_demand_time_T4_function, POSITIVE_MAX_DEMAND_T4_TIME_ADD, 24},
+
+        {{0x12}, opositive_active_max_demand_function, OPPOSITIVE_MAX_DEMAND_ADD, 8},
+        {{0x13}, opositive_active_max_demand_time_function, OPPOSITIVE_MAX_DEMAND_TIME_ADD, 24},
+        {{0x14}, opositive_active_max_demand_T1_function, OPPOSITIVE_MAX_DEMAND_T1_ADD, 8},
+        {{0x15}, opositive_active_max_demand_time_T1_function, OPPOSITIVE_MAX_DEMAND_T1_TIME_ADD, 24},
+        {{0x16}, opositive_active_max_demand_T2_function, OPPOSITIVE_MAX_DEMAND_T2_ADD, 8},
+        {{0x17}, opositive_active_max_demand_time_T2_function, OPPOSITIVE_MAX_DEMAND_T2_TIME_ADD, 24},
+        {{0x18}, opositive_active_max_demand_T3_function, OPPOSITIVE_MAX_DEMAND_T3_ADD, 8},
+        {{0x19}, opositive_active_max_demand_time_T3_function, OPPOSITIVE_MAX_DEMAND_T3_TIME_ADD, 24},
+        {{0x20}, opositive_active_max_demand_T4_function, OPPOSITIVE_MAX_DEMAND_T4_ADD, 8},
+        {{0x21}, opositive_active_max_demand_time_T4_function, OPPOSITIVE_MAX_DEMAND_T4_TIME_ADD, 24},//最大需量
+
+        //正反相及各费率有功
+        {{0x22}, positive_active_energy_function, POSITIVE_ENERGY_ADD, 8},
+        {{0x23}, positive_active_energy_T1_function, POSITIVE_ENERGY_T1_ADD, 8},
+        {{0x24}, positive_active_energy_T2_function, POSITIVE_ENERGY_T2_ADD, 8},
+        {{0x25}, positive_active_energy_T3_function, POSITIVE_ENERGY_T3_ADD, 8},
+        {{0x26}, positive_active_energy_T4_function, POSITIVE_ENERGY_T4_ADD, 8},
+        {{0x27}, opositive_active_energy_function, OPPOSITIVE_ENERGY_ADD, 8},
+        {{0x28}, opositive_active_energy_T1_function, OPPOSITIVE_ENERGY_T1_ADD, 8},
+        {{0x29}, opositive_active_energy_T2_function, OPPOSITIVE_ENERGY_T2_ADD, 8},
+        {{0x30}, opositive_active_energy_T3_function, OPPOSITIVE_ENERGY_T3_ADD, 8},
+        {{0x31}, opositive_active_energy_T4_function, OPPOSITIVE_ENERGY_T4_ADD, 8},
+
+    };
+
+
+
+
+
+
+    DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_billing_index); //读出索引值
+
+    if(MainData.billing_index.billing_month_index >= 12)
+    {
+        // 如果条数是50 ， index恢复0 ， sum = 51
+        MainData.billing_index.billing_month_index = 0;
+        MainData.billing_index.billing_month_total_index = 13;
+    }
+
+    // 加之前， index + 1
+    MainData.billing_index.billing_month_index++;
+
+    if(MainData.billing_index.billing_month_total_index < 13)
+    {
+        // 如果没满， 总条数 + 1 ， 满了不执行
+//							  uint8_t B[2] = {0X55,0x55};
+//                uart0_SendBuf(B,2);
+        MainData.billing_index.billing_month_total_index++;
+    }
+
+
+
+    // 遍历每个数据项并存储数据
+    for (size_t i = 0; i < sizeof(billing_function_map) / sizeof(billing_function_map[0]); i++)
+    {
+        WDT_Clear();
+        BillingFunction_t *func = &billing_function_map[i];
+
+        // 分配缓冲区
+        billing_data_t billing_store_data_t;
+        uint8_t billing_data_size = 0;
+
+        // 调用相应函数生成数据，并传入当前月份和其他必要参数  //当前月
+        WDT_Clear();
+        func->billing_function(&billing_store_data_t, &billing_data_size, MainData.billing_index.billing_month_index, func->eeprom_offset, func->subregion_size);
+        WDT_Clear();
+    }
+
+    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_billing_index); //存储长度
+
+
+}
+
+// Billing功能项数据储存
+void data_of_billing_storage(void)
+{
+    billing_data_storage();
+}
+
+
+// Billing结算周期处理
+void BillingTimeCheck(void)
+{
+    // 到了Billing结算周期
+    if ((rTime.Date == MainData.end_of_billing_period_time.DayofTime[0]) 			// 到Billing结算周期的日
+            && (rTime.Hours == MainData.end_of_billing_period_time.DayofTime[1]) 	// 到Billing结算周期的时
+            && (rTime.Minutes == 0)													// 到Billing结算周期的分
+            && (rTime.Seconds == 0)) 												// 到Billing结算周期的秒
+    {
+        uw_Delay_billing_1ms = 500;
+        METER_BILLING_FLAG = 1;
+    }
+
+    if ((uw_Delay_billing_1ms == 0) && (METER_BILLING_FLAG == 1))
+    {
+        METER_BILLING_FLAG = 0;
+        data_of_billing_storage();
+        Billing_EnergyAndDemandSave();	//储存Billing周期需要的数据
+
+    }
+
+}
+
+// Billing项初始配置
+void BillingConfigInit(void)
+{
+    // 默认Billing结算时间  每个月1日0点
+    MainData.end_of_billing_period_time.DayofTime[0] = 1;
+    MainData.end_of_billing_period_time.DayofTime[1] = 0;
+    uint8_t end_of_billing_period[24] = {0x46, 0x46, 0x46, 0x46, 0x46, 0x46,
+                                         0x30, 0x31, 0x46, 0x46, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x31, 0x30, 0x30, 0x30, 0x30
+                                        };
+    memcpy(&MainData.end_of_billing.end_of_billing_data, end_of_billing_period, 24);
+    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_end_of_billing);
+    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_end_of_billing_period_time);
+
+
+
+    // 默认费率参数[三个费率 T1:7	T2:17	T3:22]
+    uint8_t calendar_setting_day[38] = {0x30, 0x31, //标识
+                                        0x30, 0x37, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x31,	// 前两个字节转换成Ascii码 0 7  	0x07是7点
+                                        0x31, 0x31, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x32,	// 前两个字节转换成Ascii码 1 1  	0x11是17点
+                                        0x31, 0x36, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x33 	// 前两个字节转换成Ascii码 1 6  	0x16是22点
+                                       };
+    memcpy(&MainData.calendar_setting.calendar_setting_day, &calendar_setting_day[0], sizeof(calendar_setting_day));
+    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_calendar_setting);
+
+    // 默认Billing结算功能项目
+    uint8_t billing_configure_data[110] = {0x30, 0x30, 0x30, 0xB8, 0x30, 0x30, 0x30, 0x30, 0x30, 0xB1, 0x30, 0x30, 0x30, 0x30, 0xC6, 0xC6, 0x30, 0xB2, 0x30, 0x30, 0x30, 0x30,
+                                           0x30, 0x30, 0x30, 0xB4, 0x30, 0xB1, 0x30, 0x30, 0x30, 0xB1, 0x30, 0x36, 0x30, 0x30, 0xC6, 0xC6, 0x30, 0xB2, 0x30, 0x30, 0x30, 0x30,	// 最大需量
+                                           0x30, 0x30, 0x30, 0xB4, 0x30, 0xB1, 0x30, 0x30, 0x30, 0xB1, 0x30, 0x36, 0x30, 0x30, 0xC6, 0xC6, 0x30, 0x35, 0x30, 0x30, 0x30, 0x30,	// 最大需量时间
+                                           0x30, 0x30, 0x30, 0x33, 0x30, 0xB1, 0x30, 0x30, 0x30, 0xB1, 0x30, 0xB8, 0x30, 0x30, 0xC6, 0xC6, 0x30, 0xB2, 0x30, 0x30, 0x30, 0x30,	// 正向总功
+                                           0x30, 0x30, 0x30, 0x33, 0x30, 0xB1, 0x30, 0x30, 0x30, 0xB2, 0x30, 0xB8, 0x30, 0x30, 0xC6, 0xC6, 0x30, 0xB2, 0x30, 0x30, 0x30, 0x30	// 反向总功
+                                          };
+    memcpy(&MainData.billing_configure.billing_configure_data, billing_configure_data, sizeof(billing_configure_data));
+    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_Billing_configure);
+
+    // 默认表号 	
+    uint8_t MeterID[12] = {0x31, 0x30, 0x31, 0x36, 0x30, 0x30, 0x30, 0x31, 0x32, 0x30, 0x32, 0x34};	// 2025 05260001
+//	uint8_t MeterID[12] = {0x30,0x35, 0x32, 0x36, 0x30, 0x30, 0x30, 0x32, 0x32, 0x30, 0x32, 0x35};	// 2025 05260002
+    memcpy(&MainData.meter_info.meter_num, MeterID, sizeof(MainData.meter_info.meter_num));
+    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_METER_INFO);
+
+    // 初始密码 12345678
+    uint8_t secret_setting_init[8] = {0xB1, 0xB2, 0x33, 0xB4, 0x35, 0x36, 0xB7, 0xB8};
+    memcpy(&MainData.password_setting.password, &secret_setting_init[0], 8);
+    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_SECRET_SETTING);
+
+    //demand configure 最大需量检测时间  15分钟 1次
+    uint8_t demad_register_init[2] = {0xB1, 0x35};
+    memcpy(&MainData.demad_register.period_data, &demad_register_init[0], 2);
+    uint8_t number_register_init[2] = {0xB1, 0x00};
+    memcpy(&MainData.demad_register.number_of_period_data, &number_register_init[0], 2);
+    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_DEMAND_REGISTER);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

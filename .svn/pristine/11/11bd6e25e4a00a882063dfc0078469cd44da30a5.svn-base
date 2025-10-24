@@ -1,0 +1,378 @@
+#ifndef __ele62056_21_H
+#define __ele62056_21_H
+#include "v_stdio.h"
+
+/*****************************************************************************
+** \brief	电表协议组成数据
+*****************************************************************************/
+extern uint8_t count;
+extern uint8_t single_flag;
+extern uint8_t double_flag;
+
+
+extern uint8_t max_demand_tm_year[4];  // 用于存储 ASCII 码的数组
+extern uint8_t max_demand_tm_month[2];  
+extern uint8_t max_demand_tm_day[2];  
+extern uint8_t max_demand_tm_hour[2];  
+extern uint8_t max_demand_tm_minute[2];  
+extern uint8_t max_demand_tm_sec[2];  
+
+
+extern uint8_t date_time_data[24];
+extern uint8_t billing_configure_data[200];
+extern uint16_t size;
+
+extern uint8_t Max_demand_register[12];
+extern uint8_t Energy_Register[13];
+extern uint8_t Energy_Register1[13];
+extern uint8_t Energy_Register2[13];
+extern uint8_t Energy_Register3[13];
+extern uint8_t Energy_Register4[13];
+
+extern int Dec_Obs[7];
+extern int Dec_Obs_End[1]; 
+
+
+
+
+#define Number_of_MAX_cycles 10
+
+#define at_log_printf5(...)                  log_print5(log_status.level,__VA_ARGS__)
+#define DLMS62056_USART_REC_LEN                                  200          //定义最大接收字节数 200
+
+#define START_BYTE1 0xFF
+#define START_BYTE2 0x82
+#define FIXED_DATA_LENGTH 20
+#define START_VARIABLE_DATA 0x28
+#define END_BYTE3 0xA9
+#define END_BYTE2 0x03
+#define END_BYTE1 0x84
+
+#define TIMEOUT_COUNT 6000 // 设置超时计数阈值
+
+#define DLMS_DEVICE_NAME  			"DDZDZY01"
+#define DLMS_HARDWARE_VERSION  		"V1.00.00"
+#define DLMS_FIREWARE_VERSION  		"V1.00.00"
+
+
+
+typedef enum
+{
+	DLMS62056_PROCESS_NULL = 0,
+	DLMS62056_LINK_OK,
+} DLMS62056_process_t;
+
+extern DLMS62056_process_t DLMS62056_process;
+
+
+typedef enum
+{
+	   DLMS62056_demand_NULL = 0,
+	   DLMS62056_demand_next,
+	
+} DLMS62056_demand_register_t;
+extern DLMS62056_demand_register_t DLMS62056_demand_register;
+
+
+typedef enum
+{
+	   DLMS62056_calendar_name = 0,
+	   DLMS62056_calendar_season,
+	   DLMS62056_calendar_week,
+	   DLMS62056_calendar_day,
+	   DLMS62056_calendar_end,
+
+} DLMS62056_calendar_t;
+extern DLMS62056_calendar_t DLMS62056_calendar;
+
+
+typedef enum
+{
+	LINK_STA0 = 0,
+	LINK_STA1,
+} LINK_STA_t;
+extern LINK_STA_t LINK_STA;
+
+
+typedef struct
+{
+	uint8_t len;
+	uint8_t end;
+  uint8_t buf[255];
+}DLMS62056_rx_t;
+
+extern DLMS62056_rx_t DLMS62056_rx;
+
+
+
+
+typedef struct
+{
+	uint8_t program_mode;  //编程模式
+	uint8_t header1;    //帧头1
+	uint8_t password_rank[2]; // 密码等级
+	uint8_t header2;     // 帧头2
+	uint8_t data_len; // 数据长度
+	uint8_t control_code[18];
+	uint8_t read[2]; //读
+	uint8_t data[20]; // 数据内容
+	uint8_t end[2];//结束
+
+} DLMS62056_data_read_t;
+
+extern DLMS62056_data_read_t DLMS62056_data_read;
+
+extern uint8_t DLMS62056_data_rxflag;
+
+
+
+typedef struct
+{
+	uint8_t header1;
+	
+	uint8_t write[2]; //功能码
+	uint8_t control_code[18]; //功能码
+
+	uint8_t data[100]; // 数据内容
+	uint8_t end;
+
+} DLMS62056_data_write_t;
+
+
+typedef struct
+{
+	uint8_t password[8]; // 密码
+
+} password_write_t;
+
+extern password_write_t password_write;
+
+
+
+
+
+typedef enum
+{
+	season_select1 = 0x01,
+	season_select2 = 0x02,
+	season_select3 = 0x03,
+} season_select_t;
+extern season_select_t season_select;
+
+
+typedef enum
+{
+	week_select1 = 0,
+	week_select2,
+	week_select3,
+} week_select_t;
+extern week_select_t week_select;
+
+
+typedef enum
+{
+	day_select1 = 0,
+	day_select2,
+	day_select3,
+	day_select4,
+	day_select5,
+	day_select6,
+	day_select7,
+} day_select_t;
+extern day_select_t day_select;
+
+
+//定义枚举类型表示不同的费率
+typedef enum  {
+		T1_Rate,  // 8:25到10:04 费率T2
+		T2_Rate,  // 10:04到23:09 费率T1
+		T3_Rate,  // 23:09到8:25 费率T1
+	  T4_Rate,  // 8:25到10:04 费率T2
+		T5_Rate,  // 10:04到23:09 费率T1
+		T6_Rate,  // 23:09到8:25 费率T1
+	  T7_Rate,  // 23:09到8:25 费率T1
+}Rate_t;
+extern Rate_t Rate;
+
+
+
+typedef struct
+{
+    uint8_t coding[22];                 // 功能码
+    void (*function)(void);      // 函数
+} fun_t;
+
+
+
+typedef struct
+{
+    uint8_t coding[22];                 // 功能码
+    void (*store_function1)(void);      // 函数
+} store_fun_t1;
+
+
+typedef struct
+{
+    uint8_t coding[22];                 // 功能码
+    void (*store_function2)(void);      // 函数
+} store_fun_t2;
+
+typedef struct
+{
+    uint8_t coding[22];                 // 功能码
+    void (*store_function3)(void);      // 函数
+} store_fun_t3;
+
+
+typedef struct
+{
+    uint8_t coding[22];                 // 功能码
+    void (*store_function4)(void);      // 函数
+} store_fun_t4;
+
+
+typedef struct
+{
+    uint8_t coding[22];                 // 功能码
+    void (*store_function5)(void);      // 函数
+} store_fun_t5;
+
+
+
+
+typedef struct
+{
+    uint8_t coding[22];                 // 功能码
+    void (*store_function6)(void);      // 函数
+} store_fun_t6;
+
+
+typedef struct
+{
+    uint8_t coding[22];                 // 功能码
+    void (*store_function7)(void);      // 函数
+} store_fun_t7;
+
+typedef struct
+{
+    uint8_t coding[22];                 // 功能码
+    void (*store_function8)(void);      // 函数
+} store_fun_t8;
+
+typedef struct
+{
+    uint8_t coding[22];                 // 功能码
+    void (*store_function9)(void);      // 函数
+} store_fun_t9;
+
+typedef struct
+{
+    uint8_t coding[22];                 // 功能码
+    void (*store_function10)(void);      // 函数
+} store_fun_t10;
+
+typedef struct
+{
+    uint8_t coding[22];                 // 功能码
+    void (*store_function11)(void);      // 函数
+} store_fun_t11;
+
+typedef struct
+{
+    uint8_t coding[22];                 // 功能码
+    void (*store_function12)(void);      // 函数
+} store_fun_t12;
+
+
+
+typedef struct
+{
+	uint8_t len;
+	uint8_t end;
+  uint8_t buf[255];
+}dlt62056_secrect_rx_t;	
+extern dlt62056_secrect_rx_t dlt62056_secrect_rx;
+
+
+
+typedef struct
+{
+	uint8_t header1;//帧头
+	
+	uint8_t mater_num[6]; // 标号
+	uint8_t header2;//帧头
+	
+	uint8_t control_code; // 功能长度
+
+	uint8_t data_len; // 数据长度
+
+	uint8_t data[20]; // 数据内容
+	
+
+	uint8_t add8_num; //校验码
+	
+	uint8_t end;//帧尾
+
+} dlt62056_secrect_data_t;
+
+extern dlt62056_secrect_data_t dlt62056_secrect_data;
+
+
+
+
+
+void dlms62056_secrect_clear(void);
+
+void DLMS62056_SECRECT_PROCESS(void);
+void DLMS62056_rx_clear(void);
+
+uint8_t tra_or(uint8_t *buff1,uint8_t len);
+void  DLMS62056_REV(uint8_t data);
+void  DLMS62056_LINK_REV(uint8_t data);
+void  DLMS62056_DATA_REV(uint8_t data);
+void  DLMS62056_PROCESS(void);
+void buffer_to_data_DLMS62056(void);
+uint8_t DLMS62056_request(void);
+uint8_t DLMS62056_mode(void);
+void DLMS62056_DATA_analysis(void);
+void DLMS62056_init(void);
+uint8_t countElementsBetweenValues(uint8_t array[], uint8_t startValue, uint8_t endValue, uint8_t arraySize);
+void request_response(void);
+void mode_response(void);
+void adk_62056_analysis1(uint8_t *buff1);
+void adk_62056_analysis2(uint8_t *buff2);
+void DLMS62056_write_response(void);
+void calendar_setting_extractElements(uint8_t uart_buf1[], uint8_t source[], uint8_t size, uint8_t numElements);
+int str_to_hex(const uint8_t * _str, uint8_t * hex_str);
+void outputVariableData(uint8_t *data, uint8_t length);
+void outputVariableData1(uint8_t *data, uint8_t length);
+void outputVariableData2(uint8_t *data, uint8_t length); 
+void outputVariableData3(uint8_t *data, uint8_t length);
+uint8_t countNonZeroElements(uint8_t arr[], uint16_t size, uint8_t stopValue);
+uint16_t countNonZeroElements1(uint8_t arr[], uint16_t size, uint8_t stopValue);
+extern void replaceElements(uint8_t array[], uint8_t size, uint8_t oldValue, uint8_t newValue);
+
+void date_time_function(void);
+void max_demand_function(void);
+void energy_data_function(void);
+void energy_data1_function(void);
+void energy_data2_function(void);
+void energy_data3_function(void);
+void energy_data4_function(void);
+void other_data_function(void);
+uint8_t DLMS62056_mode_send(void);
+void up_check(void);
+void buffer_to_dlms62056_secrect(void);
+
+void DLMS62056_secrect_process(uint8_t data);
+
+uint64_t HEX_ToBinary_ToAscii_strtol_TOHEX_ToBCD(uint8_t hex1, uint8_t hex2);
+void pwd_check_and_write_response(void);
+void DLMS62056_token_fail_response(void);
+
+
+
+#endif 
+
+
+

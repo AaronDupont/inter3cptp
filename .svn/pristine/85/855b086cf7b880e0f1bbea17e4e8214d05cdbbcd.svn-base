@@ -1,0 +1,249 @@
+/**
+ * @file    main.c
+ * @author  HS.
+ * @version V1.0.0
+ * @date    2023-7-13
+ * @brief   Main program .
+ ******************************************************************************/
+
+#include "main.h"
+
+// 相关变量
+INT32UBIT meter_status; // 电表状态位
+
+/**********************************************************************
+**函数原型:	void wdt_init(void)
+**函数作用:	看门狗初始化
+**入口参数:	无
+**出口参数:	无
+**备    注: 无
+************************************************************************/
+void wdt_init(void)
+{
+    WDT_Clear();
+    WDT_SetPeriod(WDT_2_SECS);
+    WDT_Enable();
+}
+
+/**********************************************************************
+**函数原型:	void err_check(void)
+**函数作用:	故障定时上报
+**入口参数:	无
+**出口参数:	无
+**备    注: 无
+************************************************************************/
+void err_check(void)
+{
+    if(MainData.em_err.ul != MainData.energy_em_err.ERR[MainData.energy_em_err.ERR_num])
+    {
+        if(MainData.energy_em_err.ERR_num  >= 4)
+        {
+            MainData.energy_em_err.ERR_num = 0;
+        }
+        else
+        {
+            MainData.energy_em_err.ERR_num++;
+        }
+
+        MainData.energy_em_err.ERR[MainData.energy_em_err.ERR_num] = MainData.em_err.ul;
+        memcpy(&MainData.energy_em_err.ERR_time[MainData.energy_em_err.ERR_num], &rTime, sizeof(rTime));
+        DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_EM_ERR_REPORT); //写入epprom
+    }
+}
+
+/********************************************************************************************************
+//Name: Loopwork
+//Function:主循环while(1)中正常上电工作,有关时间的循环处理操作
+//Input:    nothing
+//Output:   nothing
+//Note:
+********************************************************************************************************/
+void Loopwork(void)
+{
+    g_mtimer_info.loop(); // 定时任务的时间循环处理
+    rtc_time_update();//rtc更新
+
+    if (METER_LOWPOWER_FLAG == 0)
+    {
+        // 220v供电才能运行,不然低功耗状态下切屏卡顿
+        transfer_time_2_str();	// 实时时间bcd码转化成字符串
+    }
+}
+
+
+static mtimer_handle_t key_time;
+static mtimer_handle_t uncap_time;
+static mtimer_handle_t matrixkey_time;
+
+// 创建软件定时器事件
+void creat_multi_timer_init(void)
+{
+    g_mtimer_info.creat(&key_time, key_scan, 10, 10);
+    g_mtimer_info.creat(&uncap_time, uncap_scan, 100, 100);
+    g_mtimer_info.creat(&matrixkey_time, MatrixKey_button_release, 20, 20);
+}
+
+/********************************************************************************************************
+//Name: meter_status_handle_work
+//Function: 主循环while(1)中正常上电工作,有关电表状态的循环处理操作
+//Input:    nothing
+//Output:   nothing
+//Note:
+********************************************************************************************************/
+void meter_status_handle_work(void)
+{
+    handle_token_resolve_flag();			// 根据token解析结束之后的标记, 执行动作
+    cur_credit_eqZero_relayproc(); 			// credit为0 时, 关阀
+    sts_token_handle(sts_token); 			// 处理输入的token bcd
+}
+
+// STS功能是否打开 显示对应屏幕内容
+void menu_process_check(void)
+{
+    if (METER_STS_MODE_FLAG == 0)
+    {
+        menu_process();
+        memset(&scan_token, 0, sizeof(scan_token));
+    }
+    else
+    {
+        STS_menu_process();
+    }
+}
+
+/**********************************************************************
+**函数原型:	void main(void)
+**函数作用:	主函数
+**入口参数:	无
+**出口参数:	无
+**备    注: 大循环
+************************************************************************/
+int main()
+{
+    /************************  硬件初始化  *******************************/
+    uw_Delay_screen_scroll_1ms = 8000;
+    mcu_init(0);
+    /************************  通讯协议初始化  *******************************/
+    at_server_init();
+    DLT645_init();
+    log_print(LL_ALL, "MCU init ok\r\n");
+
+    /************************  定时器任务创建  *******************************/
+    creat_multi_timer_init();
+
+    uw_Delay_sleep_1ms = 3000;  //上电三秒后允许进入低功耗
+    uw_Delay_tariff_setting_wait_1ms = 0; //费率设置延时时间
+
+    // eeprom清除后,写入初始化默认值
+    if (epprom_err == 1)
+    {
+        // Billing相关参数
+        BillingConfigInit();
+        // STS 相关参数
+        sts_config_data_set();
+
+        MainData.current_credit = 10.00;
+        DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_sts_curr_credit);
+		Delay_ms(50);
+        DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_sts_curr_credit);
+    }
+
+    // 主循环
+    while (1)
+    {
+        // 涉及时间相关的操作
+        Loopwork();
+        WDT_Clear();
+
+        ADC_collect();  //电池采集
+        QUIT_LOW_POWER_PROCESS();  //低功耗处理
+        enter_low_power_proc();   // 进入低功耗模式
+        low_power_up_terminal_event_proc();	// 低功耗唤醒之后, 上盖和终端盖的事件处理
+
+        // 屏幕显示模块
+        menu_process_check();
+
+        if( SLEEP_STATUS == 0  && METER_TEMP_WAKE_UP_FLAG == 0 && METER_ONLY_BAT_INIT_FLAG == 0) // 非睡眠模式 且 非临时唤醒 且 非电池供电
+        {
+            // 初始化其他eeprom数据
+            meter_eeprom_other_data_init();
+
+            em_process();	//计量采集
+            err_check();   //错误监控
+
+            //协议解析
+            dtl645checkmeter_analysis();//645校表解析
+            DLMS62056_PROCESS();//62056协议
+            at_server_parse();//红外串口AT解析
+
+            // Billing结算周期处理
+            BillingTimeCheck();
+            // 上电事件保存
+            datalayer_event_handler();
+
+            // 校表流程发送初始化电表指令后,清除开盖记录
+            CheckMeter_KeyInit();
+
+            // STS相关流程
+            meter_status_handle_work();
+        }
+    }
+}
+
+
+// 初始化其他eeprom的数据
+static uint8_t ReadFlag = 0;
+void  meter_eeprom_other_data_init(void)
+{
+    // 没读完日志并且不是电池供电
+    // 一次进来读一个事件的日志
+    if(METER_EEPROM_OTHER_DATA_INIT_FLAG == 0 && METER_ONLY_BAT_INIT_FLAG == 0)
+    {
+		// 读上下电日志
+        if (ReadFlag == 0)
+        {
+            DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_standard_evevt_log);
+            ReadFlag ++;
+        }
+		// 读开关盖日志
+        else if (ReadFlag == 1)
+        {
+            DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_cover_close);
+            ReadFlag ++;
+        }
+		// 读电能质量日志
+        else if (ReadFlag == 2)
+        {
+            DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_power_quality);
+            ReadFlag ++;
+            
+        }
+		// 读Billing结算项
+		else if (ReadFlag == 3)
+		{
+			DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_Billing_configure);
+			ReadFlag ++;
+			
+		}	
+		// 读修改最大需量检测周期日志
+		else if (ReadFlag == 4)
+		{
+			DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_max_demad_data);
+			ReadFlag = 0;
+			METER_EEPROM_OTHER_DATA_INIT_FLAG = 1;
+		}
+        else
+        {
+            ReadFlag = 0;
+            METER_EEPROM_OTHER_DATA_INIT_FLAG = 0;
+        }
+    }
+}
+
+
+
+
+
+
+
+

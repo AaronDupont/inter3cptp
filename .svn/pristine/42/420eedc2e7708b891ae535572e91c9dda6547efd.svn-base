@@ -1,0 +1,168 @@
+#ifndef __FLASH_DATALAYER_H
+#define __FLASH_DATALAYER_H
+#include "eeprom.h"
+#include <stddef.h>
+#include "gxobjects.h"
+
+/*****************************************************************************
+** \brief	DEBUG 妯″紡
+*****************************************************************************/
+#define MAINDATA_DEBUG
+
+/*****************************************************************************
+** \brief	log 鎵撳嵃鍑芥暟
+*****************************************************************************/
+//#ifdef MAINDATA_DEBUG
+//#define maindata_log_printf(...)  \
+//	{                             	\
+//		pc_printf("[MAINDATA] "); 	\
+//		pc_printf(__VA_ARGS__);   	\
+//		pc_printf("\r\n");        	\
+//	}
+//#endif
+
+/*****************************************************************************
+** \brief	甯搁噺澹版槑
+*****************************************************************************/
+// clang-format off
+#define	EEPROM_KEYWORD				0X1F	//密钥关键字
+
+
+
+#define	FLASH_START_ADDR  0			//flash 起始地址
+
+#define	FLASH_STS_START_ADDR  0x5E0E80		//flash sts电表数据 起始地址
+
+
+
+/*****************flash 相关数据占用大小的宏定义***********************/
+// 这里的起始地址是自己定义一个稍微大点的地址, 往后存储, 存储大小可控
+#define FLASH_STS_CREDIT_HIS_TOKEN_ADDR	  FLASH_STS_START_ADDR   // credit token addr
+#define FLASH_STS_CREDIT_HIS_TOKEN_SIZE   100 
+
+#define FLASH_STS_CREDIT_DATA_HIS_ADDR			FLASH_STS_CREDIT_HIS_TOKEN_ADDR + FLASH_STS_CREDIT_HIS_TOKEN_SIZE		// 历史credit 数据的地址
+#define FLASH_STS_CREDIT_DATA_HIS_SIZE			20
+
+
+#define FLASH_STS_TECH_HIS_TOKEN_ADDR	  FLASH_STS_CREDIT_DATA_HIS_ADDR + FLASH_STS_CREDIT_DATA_HIS_SIZE   // 最近三次技术令牌
+#define FLASH_STS_TECH_HIS_TOKEN_SIZE   60
+
+
+#define FLASH_METER_FINAL_TAMPER_TIME_ADDR	  FLASH_STS_TECH_HIS_TOKEN_ADDR + FLASH_STS_TECH_HIS_TOKEN_SIZE   // 最新的篡改时间
+#define FLASH_METER_FINAL_TAMPER_TIME_SIZE    24
+
+
+
+#define FLASH_METER_OVERLOAD_TRIP_TIME_HIS_ADDR	  FLASH_METER_FINAL_TAMPER_TIME_ADDR + FLASH_METER_FINAL_TAMPER_TIME_SIZE   // 历史过载跳闸时间
+#define FLASH_METER_OVERLOAD_TRIP_TIME_HIS_SIZE    48
+
+
+
+#define FLASH_METER_POWER_SOURCE_WENTOUT_TIME_ADDR	  FLASH_METER_OVERLOAD_TRIP_TIME_HIS_ADDR + FLASH_METER_OVERLOAD_TRIP_TIME_HIS_SIZE   // 电源时间
+#define FLASH_METER_POWER_SOURCE_WENTOUT_TIME_SIZE    24
+
+
+
+#define FLASH_METER_TERMINAL_CLOSE_TIME_HIS_ADDR	  FLASH_METER_POWER_SOURCE_WENTOUT_TIME_ADDR + FLASH_METER_POWER_SOURCE_WENTOUT_TIME_SIZE   // 历史终端关闭时间
+#define FLASH_METER_TERMINAL_CLOSE_TIME_HIS_SIZE    48
+
+#define FLASH_METER_LAST_METER_COVER_OPEN_TIME_ADDR	  FLASH_METER_TERMINAL_CLOSE_TIME_HIS_ADDR + FLASH_METER_TERMINAL_CLOSE_TIME_HIS_SIZE   // 电源时间
+#define FLASH_METER_LAST_METER_COVER_OPEN_TIME_SIZE    24
+
+
+
+
+#define FLASH_METER_MAX_POWER_THIS_MONTH_TIME_ADDR	  FLASH_METER_LAST_METER_COVER_OPEN_TIME_ADDR + FLASH_METER_LAST_METER_COVER_OPEN_TIME_SIZE   // 本月最大功率时间
+#define FLASH_METER_MAX_POWER_THIS_MONTH_TIME_SIZE    24
+
+
+
+
+
+/*****************************************************************************
+** \brief	指令执行枚举
+*****************************************************************************/
+typedef enum
+{
+	flash_DATALAYER_OPERATION_Billing_configure = 0,
+	flash_DATALAYER_load_profile,
+
+		
+
+	
+	// 需要堆内存开辟空间读取的操作
+	flash_DATALAYER_OPERATION_sts_credit_token_his,	// 历史信用token, 每一个token 20字节
+	flash_DATALAYER_OPERATION_sts_kwh_credit_his, 	// 历史 kwh信用充值数据 
+	flash_DATALAYER_OPERATION_sts_tech_token_his,	// 历史技术token, 每一个token 20字节
+	flash_DATALAYER_OPERATION_final_tampering_time, // 最终篡改时间
+	flash_DATALAYER_OPERATION_overload_trip_time_his,	// 历史过载跳闸时间存储
+
+	flash_DATALAYER_OPERATION_power_source_wentout_time, // 上次电源wentout时间
+	flash_DATALAYER_OPERATION_terminal_close_time_his,		// 终端关闭时间
+	flash_DATALAYER_OPERATION_last_meter_cover_open_time, // 最后一次开盖时间
+	flash_DATALAYER_OPERATION_max_power_this_mon_time, // 本月最大功率时间
+	
+	
+	
+	flash_DATALAYER_OPERATION_END
+}FLASH_DataLayer_operation_t;
+
+
+typedef enum
+{
+	flash_MAINDATA_READ,
+	flash_MAINDATA_WRITE,
+} flash_maindata_rw_t;
+
+
+
+
+/*****************************************************************************
+** \brief	变量声明
+*****************************************************************************/
+typedef struct 
+{
+		uint8_t data_write[88];
+}flash_load_profile_write_tt;
+
+
+typedef struct 
+{
+	
+		uint8_t data_read[88];
+
+}flash_load_profile_read_tt;
+
+
+typedef struct 
+{
+	  uint8_t billing_configure_data[200];
+	  uint8_t capture_period[8];  	
+}flash_billing_configure_t;
+
+
+
+typedef  struct
+{
+	uint8_t	MainData_flash_start;						
+
+	flash_billing_configure_t flash_billing_configure; //计费设置
+	flash_load_profile_write_tt  flash_load_profile_write;  //load profile
+	flash_load_profile_read_tt  flash_load_profile_read;  //load profile
+	
+	uint8_t	MainData_flash_end;	
+	
+}flash_MainData_t;
+
+
+extern flash_MainData_t flash_MainData;
+
+
+/*****************************************************************************
+** \brief	函数声明
+*****************************************************************************/
+
+
+uint8_t	FLASH_DataLayer_operation(flash_maindata_rw_t rw,FLASH_DataLayer_operation_t FLASH_operation);
+
+#endif
