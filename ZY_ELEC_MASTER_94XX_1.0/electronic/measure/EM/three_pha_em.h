@@ -180,7 +180,7 @@ extern uint8_t current_reversal_end_flag;
 //#define SysCtrl_ValueC   0x2C854000
 //#define SysCtrl_ValueD   0x2C854000
 
-#define BPFPARA_ValueDef   0x806764B6   //BPFPARA寄存器值默认值
+#define BPFPARA_ValueDef   0x846764B6   //BPFPARA寄存器值默认值
 
 
 
