@@ -350,12 +350,12 @@ void em_ctrl_set()
     em_config.intput_Ia = ((float_t)transformer_parameter * (resistor_parameter*2)) / 1000;
     // em_config.intput_Ib = ((float_t)transformer_parameter * (2 + 2)) / 1000;           // 0.008
 
-    em_config.ratio_volt = (em_config.intput_v * 1 * 919495302) / rated_voltage;
+    em_config.ratio_volt = (em_config.intput_v * 1 * 919495302)*4 / rated_voltage;
     em_config.ratio_IA = (em_config.intput_Ia * 16 * 919495302) / (float_t)rated_current;
 
     // em_config.ratio_IB = (em_config.intput_Ib * 4 * 825272641) / (float_t)rated_current ;
 
-    em_config.ratio_PA = (em_config.intput_v * em_config.intput_Ia * 16 * 1 * 709441000) / (float_t)(rated_voltage * rated_current);
+    em_config.ratio_PA = (em_config.intput_v * em_config.intput_Ia * 16 * 1 * 709441000) *4 / (float_t)(rated_voltage * rated_current);
 
     // em_config.ratio_PB = (em_config.intput_v * em_config.intput_Ib * 8 * 4 * 634300460) / (float_t)(rated_voltage * rated_current);
 
@@ -1800,6 +1800,8 @@ void currentDirection(float am_average, float active_factor, float reactive_fact
     //log_print2(0X05,"Dir: %.2f,%.2f,%d,%d,%d,%d\r\n",am_average,em_register.A_phase_power.am_diretct,em_register.B_phase_power.am_diretct,em_register.C_phase_power.am_diretct,Phyadd);
 }
 
+float testF = 0.0;
+
 /**********************************************************************
 **函数原型:	void em_process(void)
 **函数作用:	电能模块采集函数
@@ -1907,8 +1909,8 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
             EM_VALUE.A_Phase_parameter.Qa = (float_t)em_register.A_phase_power.reactive_power_A / (float_t)em_config.ratio_PA*em_config.voltage_coefficient*em_config.current_coefficient;  //无功功率
             EM_VALUE.A_Phase_parameter.real_Qa = (float_t)em_register.A_phase_power.real_reactive_power_A / (float_t)em_config.ratio_PA*em_config.current_coefficient*em_config.voltage_coefficient;  //A相功率
 
-            float frequency_curr = 0.00390625 * 4800 * ((float_t)em_register.A_phase_power.t8baud_A / (float_t)em_register.A_phase_power.frequency_A); //A相频率
-
+            float frequency_curr = 0.00390625 * 4800 * ((float_t)em_register.A_phase_power.t8baud_A / (float_t)em_register.A_phase_power.frequency_A)/5.0; //A相频率 //调增了BPFPARA_ValueDef值之后频率变为原有的5倍，这里除以5
+						testF = frequency_curr;
             if(frequency_curr != 0)
             {
                 EM_VALUE.A_Phase_parameter.a_frequency = (float)round(frequency_curr);
@@ -2097,7 +2099,7 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
             EM_VALUE.B_Phase_parameter.Qb = (float_t)em_register.B_phase_power.reactive_power_B / (float_t)em_config.ratio_PA*em_config.current_coefficient*em_config.voltage_coefficient;  //B相电压
             EM_VALUE.B_Phase_parameter.real_Qb = (float_t)em_register.B_phase_power.real_reactive_power_B / (float_t)em_config.ratio_PA*em_config.current_coefficient*em_config.voltage_coefficient;  //B相功率
 
-            float frequency_curr = 0.00390625 * 4800 * ((float_t)em_register.B_phase_power.t8baud_B / (float_t)em_register.B_phase_power.frequency_B); //B相频率
+            float frequency_curr = 0.00390625 * 4800 * ((float_t)em_register.B_phase_power.t8baud_B / (float_t)em_register.B_phase_power.frequency_B)/5.0; //B相频率
 
             if(frequency_curr != 0)
             {
@@ -2282,7 +2284,7 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
             EM_VALUE.C_Phase_parameter.Qc = (float_t)em_register.C_phase_power.reactive_power_C / (float_t)em_config.ratio_PA*em_config.voltage_coefficient*em_config.current_coefficient;  //C相电压
             EM_VALUE.C_Phase_parameter.real_Qc = (float_t)em_register.C_phase_power.real_reactive_power_C / (float_t)em_config.ratio_PA*em_config.current_coefficient*em_config.voltage_coefficient;  //C相功率
             //EM_VALUE.A_Phase_parameter.a_frequency = 0.00390625*4800*((float_t)em_register.C_phase_power.t8baud_C / (float_t)em_register.C_phase_power.frequency_C); //C相频率
-            float frequency_curr = 0.00390625 * 4800 * ((float_t)em_register.C_phase_power.t8baud_C / (float_t)em_register.C_phase_power.frequency_C); //C相频率
+            float frequency_curr = 0.00390625 * 4800 * ((float_t)em_register.C_phase_power.t8baud_C / (float_t)em_register.C_phase_power.frequency_C)/5.0; //C相频率
 
             if(frequency_curr != 0)
             {
