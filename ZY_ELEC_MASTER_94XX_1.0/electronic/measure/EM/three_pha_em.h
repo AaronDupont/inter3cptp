@@ -36,7 +36,7 @@ extern uint8_t current_reversal_end_flag;
 #define rated_voltage  220  //220V
 /*****************   60A     ************************/
 #define start_current   0.01 
-#define rated_current   10 
+#define rated_current   1.5 
 #define manganin_resistance   250   //锰铜阻值 250  微欧 
 #define transformer_parameter  1    //互感器参数 1ma   
 #define resistor_parameter  5.1    //电阻参数 5  
@@ -169,10 +169,10 @@ extern uint8_t current_reversal_end_flag;
 //31 27 23 19 15 11 7 3
 // SysCtrl寄存器配置（系统控制寄存器0x0180）
 
-#define SysCtrl_ValueA   0x2C454000   // GU=0(×4), GIA=00(×32)
-#define SysCtrl_ValueB   0x2C454000   // GU=0(×4), GIA=00(×32)
-#define SysCtrl_ValueC   0x2C454000   // GU=0(×4), GIA=00(×32)
-#define SysCtrl_ValueD   0x2C454000   // GU=0(×4), GIA=00(×32)
+#define SysCtrl_ValueA   0x2C854000   // GU=0(×4), GIA=00(×32)
+#define SysCtrl_ValueB   0x2C854000   // GU=0(×4), GIA=00(×32)
+#define SysCtrl_ValueC   0x2C854000   // GU=0(×4), GIA=00(×32)
+#define SysCtrl_ValueD   0x2C854000   // GU=0(×4), GIA=00(×32)
 
 // 旧配置(不匹配,已废弃): 硬件×4增益，但代码用×32系数
 //#define SysCtrl_ValueA   0x2C854000   // GU=1(×1), GIA=10(×4) ← 错误配置
@@ -180,7 +180,7 @@ extern uint8_t current_reversal_end_flag;
 //#define SysCtrl_ValueC   0x2C854000
 //#define SysCtrl_ValueD   0x2C854000
 
-#define BPFPARA_ValueDef   0x846764B6   //BPFPARA寄存器值默认值
+#define BPFPARA_ValueDef   0x806764B6   //BPFPARA寄存器值默认值
 
 
 

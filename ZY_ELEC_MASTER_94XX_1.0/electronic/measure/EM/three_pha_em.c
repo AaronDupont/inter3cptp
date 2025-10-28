@@ -350,18 +350,18 @@ void em_ctrl_set()
     em_config.intput_Ia = ((float_t)transformer_parameter * (resistor_parameter*2)) / 1000;
     // em_config.intput_Ib = ((float_t)transformer_parameter * (2 + 2)) / 1000;           // 0.008
 
-    em_config.ratio_volt = (em_config.intput_v * 1 * 919495302)*4 / rated_voltage;
-    em_config.ratio_IA = (em_config.intput_Ia * 16 * 919495302) / (float_t)rated_current;
+    em_config.ratio_volt = (em_config.intput_v * 1 * 919495302)/ rated_voltage;
+    em_config.ratio_IA = (em_config.intput_Ia * 4 * 919495302) / (float_t)rated_current;
 
     // em_config.ratio_IB = (em_config.intput_Ib * 4 * 825272641) / (float_t)rated_current ;
 
-    em_config.ratio_PA = (em_config.intput_v * em_config.intput_Ia * 16 * 1 * 709441000) *4 / (float_t)(rated_voltage * rated_current);
+    em_config.ratio_PA = (em_config.intput_v * em_config.intput_Ia * 4 * 1 * 709441000)/ (float_t)(rated_voltage * rated_current);
 
     // em_config.ratio_PB = (em_config.intput_v * em_config.intput_Ib * 8 * 4 * 634300460) / (float_t)(rated_voltage * rated_current);
 
-    em_config.start_threshold = ((1800000) / ((Pulse_constant) * (start_current / rated_current) * rated_voltage * rated_current * 16)) * 2048;
+    em_config.start_threshold = ((1800000) / ((Pulse_constant) * (start_current / rated_current) * rated_voltage * rated_current * 4)) * 2048;
 
-    em_config.Pulse_threshold = ((em_config.intput_v * em_config.intput_Ia * 32 * 1 * 634300460) / (float_t)(rated_voltage * rated_current) / (float_t)(Pulse_constant * 16384)) * 2048 * 1800000 ; //67983992  //74732126 
+    em_config.Pulse_threshold = ((em_config.intput_v * em_config.intput_Ia * 4 * 1 * 634300460) / (float_t)(rated_voltage * rated_current) / (float_t)(Pulse_constant * 16384)) * 2048 * 1800000 ; //67983992  //74732126 
 
 
 
@@ -1399,7 +1399,7 @@ void measure_para_init(void)
 	/* 参数：rated_voltage=220V, rated_current=10A, transformer_parameter=1mA, 
 	   resistor_parameter=5.1Ω, Pulse_constant=1200 
 	   根据 em_ctrl_set() 中的公式计算，使用当前参数配置的值 */
-	em_config.Pulse_threshold = 2034592138;  // 旧参数值（已注释）
+	em_config.Pulse_threshold = 554286051; // 旧参数值（已注释）
 	
 	// 使用 em_ctrl_set() 中已经计算好的值，不再硬编码覆盖
 	// 如果需要手动设置，请根据实际参数重新计算
