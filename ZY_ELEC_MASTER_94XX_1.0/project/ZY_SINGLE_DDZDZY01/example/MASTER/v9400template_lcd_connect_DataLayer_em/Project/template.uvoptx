@@ -152,9 +152,57 @@
         <Bp>
           <Number>0</Number>
           <Type>0</Type>
+          <LineNumber>2291</LineNumber>
+          <EnabledFlag>0</EnabledFlag>
+          <Address>23080</Address>
+          <ByteObject>0</ByteObject>
+          <HtxType>0</HtxType>
+          <ManyObjects>0</ManyObjects>
+          <SizeOfObject>0</SizeOfObject>
+          <BreakByAccess>0</BreakByAccess>
+          <BreakIfRCount>1</BreakIfRCount>
+          <Filename>..\..\..\..\..\..\electronic\measure\EM\three_pha_em.c</Filename>
+          <ExecCommand></ExecCommand>
+          <Expression>\\template\../../../../../../electronic/measure/EM/three_pha_em.c\2291</Expression>
+        </Bp>
+        <Bp>
+          <Number>1</Number>
+          <Type>0</Type>
+          <LineNumber>2106</LineNumber>
+          <EnabledFlag>0</EnabledFlag>
+          <Address>21956</Address>
+          <ByteObject>0</ByteObject>
+          <HtxType>0</HtxType>
+          <ManyObjects>0</ManyObjects>
+          <SizeOfObject>0</SizeOfObject>
+          <BreakByAccess>0</BreakByAccess>
+          <BreakIfRCount>1</BreakIfRCount>
+          <Filename>..\..\..\..\..\..\electronic\measure\EM\three_pha_em.c</Filename>
+          <ExecCommand></ExecCommand>
+          <Expression>\\template\../../../../../../electronic/measure/EM/three_pha_em.c\2106</Expression>
+        </Bp>
+        <Bp>
+          <Number>2</Number>
+          <Type>0</Type>
+          <LineNumber>2254</LineNumber>
+          <EnabledFlag>0</EnabledFlag>
+          <Address>127662</Address>
+          <ByteObject>0</ByteObject>
+          <HtxType>0</HtxType>
+          <ManyObjects>0</ManyObjects>
+          <SizeOfObject>0</SizeOfObject>
+          <BreakByAccess>0</BreakByAccess>
+          <BreakIfRCount>1</BreakIfRCount>
+          <Filename>..\..\..\..\..\..\electronic\protocol\ele62056_21\flash.c</Filename>
+          <ExecCommand></ExecCommand>
+          <Expression>\\template\../../../../../../electronic/protocol/ele62056_21/flash.c\2254</Expression>
+        </Bp>
+        <Bp>
+          <Number>3</Number>
+          <Type>0</Type>
           <LineNumber>1209</LineNumber>
           <EnabledFlag>0</EnabledFlag>
-          <Address>187086</Address>
+          <Address>187358</Address>
           <ByteObject>0</ByteObject>
           <HtxType>0</HtxType>
           <ManyObjects>0</ManyObjects>
@@ -166,11 +214,11 @@
           <Expression>\\template\../../../../../../electronic/protocol/645/checkmater/checkmater.c\1209</Expression>
         </Bp>
         <Bp>
-          <Number>1</Number>
+          <Number>4</Number>
           <Type>0</Type>
           <LineNumber>1141</LineNumber>
           <EnabledFlag>0</EnabledFlag>
-          <Address>186718</Address>
+          <Address>186990</Address>
           <ByteObject>0</ByteObject>
           <HtxType>0</HtxType>
           <ManyObjects>0</ManyObjects>
@@ -182,11 +230,11 @@
           <Expression>\\template\../../../../../../electronic/protocol/645/checkmater/checkmater.c\1141</Expression>
         </Bp>
         <Bp>
-          <Number>2</Number>
+          <Number>5</Number>
           <Type>0</Type>
           <LineNumber>1208</LineNumber>
           <EnabledFlag>0</EnabledFlag>
-          <Address>187072</Address>
+          <Address>187344</Address>
           <ByteObject>0</ByteObject>
           <HtxType>0</HtxType>
           <ManyObjects>0</ManyObjects>
@@ -198,11 +246,11 @@
           <Expression>\\template\../../../../../../electronic/protocol/645/checkmater/checkmater.c\1208</Expression>
         </Bp>
         <Bp>
-          <Number>3</Number>
+          <Number>6</Number>
           <Type>0</Type>
           <LineNumber>1210</LineNumber>
           <EnabledFlag>0</EnabledFlag>
-          <Address>187098</Address>
+          <Address>187370</Address>
           <ByteObject>0</ByteObject>
           <HtxType>0</HtxType>
           <ManyObjects>0</ManyObjects>
@@ -214,11 +262,11 @@
           <Expression>\\template\../../../../../../electronic/protocol/645/checkmater/checkmater.c\1210</Expression>
         </Bp>
         <Bp>
-          <Number>4</Number>
+          <Number>7</Number>
           <Type>0</Type>
           <LineNumber>8512</LineNumber>
-          <EnabledFlag>1</EnabledFlag>
-          <Address>120604</Address>
+          <EnabledFlag>0</EnabledFlag>
+          <Address>120864</Address>
           <ByteObject>0</ByteObject>
           <HtxType>0</HtxType>
           <ManyObjects>0</ManyObjects>
@@ -230,11 +278,11 @@
           <Expression>\\template\../../../../../../electronic/lcd/LCD/menu.c\8512</Expression>
         </Bp>
         <Bp>
-          <Number>5</Number>
+          <Number>8</Number>
           <Type>0</Type>
           <LineNumber>8524</LineNumber>
-          <EnabledFlag>1</EnabledFlag>
-          <Address>119440</Address>
+          <EnabledFlag>0</EnabledFlag>
+          <Address>119696</Address>
           <ByteObject>0</ByteObject>
           <HtxType>0</HtxType>
           <ManyObjects>0</ManyObjects>
@@ -246,11 +294,11 @@
           <Expression>\\template\../../../../../../electronic/lcd/LCD/menu.c\8524</Expression>
         </Bp>
         <Bp>
-          <Number>6</Number>
+          <Number>9</Number>
           <Type>0</Type>
           <LineNumber>6045</LineNumber>
-          <EnabledFlag>1</EnabledFlag>
-          <Address>90796</Address>
+          <EnabledFlag>0</EnabledFlag>
+          <Address>91052</Address>
           <ByteObject>0</ByteObject>
           <HtxType>0</HtxType>
           <ManyObjects>0</ManyObjects>
@@ -260,6 +308,22 @@
           <Filename>..\..\..\..\..\..\electronic\lcd\LCD\menu.c</Filename>
           <ExecCommand></ExecCommand>
           <Expression>\\template\../../../../../../electronic/lcd/LCD/menu.c\6045</Expression>
+        </Bp>
+        <Bp>
+          <Number>10</Number>
+          <Type>0</Type>
+          <LineNumber>1916</LineNumber>
+          <EnabledFlag>1</EnabledFlag>
+          <Address>20816</Address>
+          <ByteObject>0</ByteObject>
+          <HtxType>0</HtxType>
+          <ManyObjects>0</ManyObjects>
+          <SizeOfObject>0</SizeOfObject>
+          <BreakByAccess>0</BreakByAccess>
+          <BreakIfRCount>1</BreakIfRCount>
+          <Filename>..\..\..\..\..\..\electronic\measure\EM\three_pha_em.c</Filename>
+          <ExecCommand></ExecCommand>
+          <Expression>\\\../../../../../../electronic/measure/EM/three_pha_em.c\1916</Expression>
         </Bp>
       </Breakpoint>
       <WatchWindow1>
@@ -432,6 +496,36 @@
           <count>33</count>
           <WinNumber>1</WinNumber>
           <ItemText>Menu_page</ItemText>
+        </Ww>
+        <Ww>
+          <count>34</count>
+          <WinNumber>1</WinNumber>
+          <ItemText>a_frequency</ItemText>
+        </Ww>
+        <Ww>
+          <count>35</count>
+          <WinNumber>1</WinNumber>
+          <ItemText>b_frequency</ItemText>
+        </Ww>
+        <Ww>
+          <count>36</count>
+          <WinNumber>1</WinNumber>
+          <ItemText>c_frequency</ItemText>
+        </Ww>
+        <Ww>
+          <count>37</count>
+          <WinNumber>1</WinNumber>
+          <ItemText>frequency_curr</ItemText>
+        </Ww>
+        <Ww>
+          <count>38</count>
+          <WinNumber>1</WinNumber>
+          <ItemText>testF</ItemText>
+        </Ww>
+        <Ww>
+          <count>39</count>
+          <WinNumber>1</WinNumber>
+          <ItemText>MainData.em_value</ItemText>
         </Ww>
       </WatchWindow1>
       <WatchWindow2>
