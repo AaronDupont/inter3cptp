@@ -9,6 +9,7 @@
 ////uint8_t relay_last_state = 0;
 ////uint8_t relay_detec_sta = 0;
 ////uint8_t LED_JDQZS_sta = 0;
+extern volatile uint16_t gui_alert_report_Event;
 /**********************************************************************
 **函数原型:	void relay_init(void)
 **函数作用:	继电器初始化
@@ -71,7 +72,8 @@ void relay_off(void)
 void relay_state_init(void)
 {
 	if(RELAY_STATE) 
-		relay_on();
+		relay_on(),
+	  gui_alert_report_Event |= FLAG_ALERT_POWER_ON;//
 	else	
 		relay_off();
 }

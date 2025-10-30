@@ -1320,6 +1320,8 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 ////}
 ////AT_CMD_EXPORT("AT+BALANCE", NULL, NULL, at_balance_query, NULL, NULL);
 
+
+
 /*****************************************************************************************************
 函数名称：	AT_CMD_EXPORT("AT+TRANS", "=<buf>", NULL, NULL, at_trans_setup, NULL);
 函数功能：	扩展指令-AT+TRANS
@@ -1677,3 +1679,52 @@ static at_result_t at_pcoef_setup(const char *args)
 }
 AT_CMD_EXPORT("AT+PCOEF", "=<coefficient>", NULL, at_pcoef_query, at_pcoef_setup, NULL);
 
+/*****************************************************************************************************
+函数名称：        AT_CMD_EXPORT("AT+TIME", "=<year>-<mon>-<day> <hour>:<minu>:<sec>", NULL, NULL, at_time_setup, NULL);
+函数功能：        扩展指令-AT+TIME
+******************************************************************************************************/
+static at_result_t at_time_setup(const char *args)
+{
+    int i;
+                RTC_TimeTypeDef Time_Struct;
+                int time_int[6] = {0};
+    i = at_req_parse_args(args, "=%d-%d-%d %d:%d:%d"
+                                                                                                        , &time_int[0]
+                          , &time_int[1]
+                          , &time_int[2]
+                          , &time_int[3]
+                          , &time_int[4]
+                          , &time_int[5]);
+
+                at_server_printfln("set time1=%02d-%02d-%02d %02d:%02d:%02d" , time_int[0]
+                                                                                        ,time_int[1]
+                                                                                        ,time_int[2]
+                                                                                        ,time_int[3]
+                                                                                        ,time_int[4]
+                                                                                        ,time_int[5] );
+         
+    if (i != 6) {
+        return AT_RESULT_PARSE_FAILE;
+    }
+                
+
+        Time_Struct.Year    =  (time_int[0]);
+        Time_Struct.Month   =  (time_int[1]);
+        Time_Struct.Date    =  (time_int[2]);
+        Time_Struct.Hours   =  (time_int[3]);
+        Time_Struct.Minutes =  (time_int[4]);
+        Time_Struct.Seconds =  (time_int[5]);
+        RTC_SetTime(&Time_Struct);
+
+//        at_server_printfln("set time2=%02x-%02x-%02x %02x:%02x:%02x",hex_to_bcd(time_int[0])
+//                                                                                        ,hex_to_bcd(time_int[1])
+//                                                                                        ,hex_to_bcd(time_int[2])
+//                                                                                        ,hex_to_bcd(time_int[3])
+//                                                                                        ,hex_to_bcd(time_int[4])
+//                                                                                        ,hex_to_bcd(time_int[5]) );
+//                
+
+    return AT_RESULT_OK;
+}
+
+AT_CMD_EXPORT("AT+TIME", "=<year-mon-day hour:minu:sec>", NULL, NULL, at_time_setup, NULL);

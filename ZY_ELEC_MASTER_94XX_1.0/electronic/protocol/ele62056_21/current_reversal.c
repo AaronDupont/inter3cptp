@@ -18,6 +18,7 @@ void current_reversal_detection(void)
         current_reversal_start();
 		EM_SPECIAL.current_reversal = 1;
         METER_REVERSE_IAB_FLAG = 1;
+        gui_alert_report_Event |= FLAG_ALERT_REVERSE;//上报反向电流事件标志位
     }
 
     // 功率因数大于0, 正常

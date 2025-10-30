@@ -1582,6 +1582,7 @@ void bypass_detection(void)
 
             DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_power_quality);
             METER_BYPASS_DETECTION_FLAG = 1;
+            gui_alert_report_event |= FLAG_ALERT_BYPASS;//上报旁路事件标志位
         }
     }
     else

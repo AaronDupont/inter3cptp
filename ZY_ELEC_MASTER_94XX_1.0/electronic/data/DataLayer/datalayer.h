@@ -56,8 +56,13 @@
 #define POWER_COEF_ADDR                      CURRENT_COEF_ADDR + CURRENT_COEF_SIZE
 #define POWER_COEF_SIZE                      sizeof(float)
 
-
-
+// AT 报警事件上报
+#define FLAG_ALERT_METER_COVER_OPEN 0x01 
+#define FLAG_ALERT_TERMINAL_COVER_OPEN 0x02
+#define FLAG_ALERT_REVERSE    0x04
+#define FLAG_ALERT_POWER_ON 0x08
+#define FLAG_ALERT_TIME_SET 0x10
+#define FLAG_ALERT_BYPASS 0x20
 
 extern	int offset_read;
 
