@@ -493,7 +493,6 @@ void uncap_scan(void)
         //LCD_UP_OPEN_FLAG = 1;	// lcd 上盖打开屏幕显示标志
         lcd_top_open_flag = 1; // lcd 上盖打开屏幕显示标志
         top_isopen = 1;//记录顶盖状态
-			  
 
         /*  上盖事件保存  */
         if (KEY_UPCOVER_OPEN_FLAG == 0 && METER_IIC_INIT_FLAG == 1)   // 上表盖打开标记为0 , 进行一次保存
@@ -501,7 +500,9 @@ void uncap_scan(void)
             KEY_UPCOVER_OPEN_FLAG = 1;	//  一直打开的情况, 只保存一次
             top_first_cover_open(); ///首次打开时间记录
             top_cover_open_event(); // 每次终端开盖记录保存
-						gui_alert_report_Event |= FLAG_ALERT_POWER_ON;
+
+            gui_alert_report_Event |= FLAG_ALERT_METER_COVER_OPEN;
+
         }
     }
     else     //按下按钮
@@ -531,8 +532,6 @@ void uncap_scan(void)
         terminal_isopen = 1;// 记录尾盖状态
         clear_wait = 0;			//取消等待
         btn_cover_1ms = 0;  //取消检测
-			  
-
 
         /*  上盖事件保存  */
         if (KEY_TERMINALCOVER_OPEN_FLAG == 0 && METER_IIC_INIT_FLAG == 1)   // 上表盖打开标记为0 , 进行一次保存
@@ -540,7 +539,9 @@ void uncap_scan(void)
             KEY_TERMINALCOVER_OPEN_FLAG = 1;	//  一直打开的情况, 只保存一次
             terminal_first_cover_open(); ///首次打开时间记录
             terminal_cover_open_event(); // 每次终端开盖记录保存
-						gui_alert_report_Event |= FLAG_ALERT_TERMINAL_COVER_OPEN;
+
+            gui_alert_report_Event |= FLAG_ALERT_TERMINAL_COVER_OPEN;
+
         }
     }
     else     //按下按钮
