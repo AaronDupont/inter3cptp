@@ -25,6 +25,7 @@
 #include "debug.h"
 #include "three_pha_em.h"
 #include "datalayer.h"
+#include "metertools.h"
 
 
 
@@ -1716,13 +1717,13 @@ static at_result_t at_time_setup(const char *args)
         Time_Struct.Seconds =  (time_int[5]);
         RTC_SetTime(&Time_Struct);
 
-//        at_server_printfln("set time2=%02x-%02x-%02x %02x:%02x:%02x",hex_to_bcd(time_int[0])
-//                                                                                        ,hex_to_bcd(time_int[1])
-//                                                                                        ,hex_to_bcd(time_int[2])
-//                                                                                        ,hex_to_bcd(time_int[3])
-//                                                                                        ,hex_to_bcd(time_int[4])
-//                                                                                        ,hex_to_bcd(time_int[5]) );
-//                
+        at_server_printfln("set time2=%02x-%02x-%02x %02x:%02x:%02x",hex_to_bcd(time_int[0])
+                                                                                        ,hex_to_bcd(time_int[1])
+                                                                                        ,hex_to_bcd(time_int[2])
+                                                                                        ,hex_to_bcd(time_int[3])
+                                                                                        ,hex_to_bcd(time_int[4])
+                                                                                        ,hex_to_bcd(time_int[5]) );
+                
 
     return AT_RESULT_OK;
 }

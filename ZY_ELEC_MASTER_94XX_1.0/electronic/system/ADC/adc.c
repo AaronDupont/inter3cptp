@@ -52,7 +52,7 @@ void ADC_collect(void)
 						if(bat_low > 10){//满10次
 							EM_SPECIAL.undervoltage = 1;
 							battery_icon_flag = 1;
-                            gui_alert_report_Event |= FLAG_ALERT_POWER_ON;//上报掉电事件标志位
+							
 						}
             
         }else{//正常

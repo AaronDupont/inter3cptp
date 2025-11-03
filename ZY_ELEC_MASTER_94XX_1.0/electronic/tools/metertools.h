@@ -51,4 +51,5 @@ void getPageData(void *data, int pageIndex, PageConfig config, void **newData, i
 void time_update_storage(void);
 uint8_t add_even_parity(uint8_t data);
 uint8_t trans_data_bit8(uint8_t data);
+uint32_t hex_to_bcd(uint16_t hex);
 #endif

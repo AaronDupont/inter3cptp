@@ -72,8 +72,9 @@ void relay_off(void)
 void relay_state_init(void)
 {
 	if(RELAY_STATE) 
-		relay_on(),
-	  gui_alert_report_Event |= FLAG_ALERT_POWER_ON;//
+	{ 
+		relay_on();
+	}//
 	else	
 		relay_off();
 }
