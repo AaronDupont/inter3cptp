@@ -1531,6 +1531,7 @@ void bypass_detection(void)
         //....................power quality........................................
         if (METER_BYPASS_DETECTION_FLAG == 0)   // 旁路开始
         {
+            gui_alert_report_Event |= FLAG_ALERT_BYPASS;
             EM_SPECIAL.bypass = 1;	//LCD旁路图标标志位
             transfer_time_2_str();	// 实时时间bcd码转化成字符串
 
@@ -1582,7 +1583,6 @@ void bypass_detection(void)
 
             DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_power_quality);
             METER_BYPASS_DETECTION_FLAG = 1;
-            gui_alert_report_event |= FLAG_ALERT_BYPASS;//上报旁路事件标志位
         }
     }
     else
@@ -1591,6 +1591,7 @@ void bypass_detection(void)
 
         if (METER_BYPASS_DETECTION_FLAG == 1)  // 旁路结束
         {
+            gui_alert_report_Event &= ~FLAG_ALERT_BYPASS;
             EM_SPECIAL.bypass = 0;//LCD旁路图标标志位
             transfer_time_2_str();	// 实时时间bcd码转化成字符串
 

@@ -5,6 +5,7 @@ uint16_t bypass_conut = 0;
 
 uint8_t bypass_over_flag = 0;
 uint8_t bypass_start_flag = 1;
+extern volatile uint16_t gui_alert_report_Event;
 
 
 //ÅÔÂ·ÊÂ¼þ´æ´¢
@@ -148,6 +149,7 @@ void bypass_detection(void)
             bypass_over_flag = 1;
 
             bypass_start_flag = 0;
+            gui_alert_report_Event |= FLAG_ALERT_BYPASS;
 
         }
 
@@ -165,7 +167,7 @@ void bypass_detection(void)
             bypass_detection_flag = 0;
             bypass_over_flag = 0;
             bypass_start_flag = 1;
-
+            gui_alert_report_Event &= ~FLAG_ALERT_BYPASS;
         }
 
 

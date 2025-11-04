@@ -23,6 +23,7 @@ LINK_STA_t LINK_STA = LINK_STA0; //建立连接状态
 int load_profile_remain_items = 0; //load_profile写入前的个数
 uint8_t first_scroll_flag = 0; //第一屏滚动屏幕设置标志
 uint8_t first_manual_flag = 0; //第二屏非滚动屏幕设置标志
+extern volatile uint16_t gui_alert_report_Event;
 
 
 
@@ -6180,6 +6181,7 @@ void clock_write(void)
             DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_CLOCK);
             rtc_write_chage();
             clock_change_flag = 1;
+            gui_alert_report_Event |= FLAG_ALERT_TIME_SET;  //时钟设置事件上报  
             //memset(&password_write.password,0,sizeof(password_write.password));	//清除密码
             //uart0_SendBuf(MainData.demad_register.period_data,2);
             DLMS62056_write_response();

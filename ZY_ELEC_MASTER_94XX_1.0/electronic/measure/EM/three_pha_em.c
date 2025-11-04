@@ -27,6 +27,7 @@ uint8_t three_phase_angle_flag;//UI角标志位
 uint8_t flgEtPara_InitA = 0; //A相
 uint8_t flgEtPara_InitB = 0; //B相
 uint8_t flgEtPara_InitC = 0; //C相
+extern volatile uint16_t gui_alert_report_Event;
 
 int calendar_setting(uint8_t * data)
 {
@@ -179,6 +180,7 @@ void current_reversal_detection(void)
             current_reversal_start();
             current_reversal_start_flag = 0;
             current_reversal_end_flag = 1;
+            gui_alert_report_Event |= FLAG_ALERT_REVERSE;
         }
 
 
@@ -195,6 +197,7 @@ void current_reversal_detection(void)
             current_reversal_over();
             current_reversal_start_flag = 1;
             current_reversal_end_flag = 0;
+            gui_alert_report_Event &= ~FLAG_ALERT_REVERSE;
         }
 
     }
