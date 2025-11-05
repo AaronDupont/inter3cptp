@@ -1433,7 +1433,7 @@ static at_result_t at_readmeter_query(void)
 	at_log_printf("AT+CURRENT=C,%.4f", EM_VALUE.C_Phase_parameter.Ic);
 	at_log_printf("AT+TOTELPOWER=%.2f", total_power);
 	//at_log_printf("AT+ALARM=%d", top_isopen);Delay_ms(20);
-	at_log_printf("At+ALARM=%d", getAlarmBin(MainData.em_special.undervoltage,MainData.relay_state,top_isopen,terminal_isopen,current_reversal_end_flag,bypass_detection_flag));Delay_ms(20);
+//	at_log_printf("At+ALARM=%d", getAlarmBin(MainData.em_special.undervoltage,MainData.relay_state,top_isopen,terminal_isopen,current_reversal_end_flag,bypass_detection_flag));Delay_ms(20);
 	
 	at_log_printf1("AT+VOLT=A,%.2f", EM_VALUE.A_Phase_parameter.Va);Delay_ms(20);
 	at_log_printf1("AT+VOLT=B,%.2f", EM_VALUE.B_Phase_parameter.Vb);Delay_ms(20);
@@ -1442,7 +1442,7 @@ static at_result_t at_readmeter_query(void)
 	at_log_printf1("AT+CURRENT=B,%.4f", EM_VALUE.B_Phase_parameter.Ib);Delay_ms(20);
 	at_log_printf1("AT+CURRENT=C,%.4f", EM_VALUE.C_Phase_parameter.Ic);Delay_ms(20);
 	at_log_printf1("AT+TOTELPOWER=%.2f", total_power);Delay_ms(20);
-	at_log_printf1("AT+ALARM=%d", getAlarmBin(MainData.em_special.undervoltage,MainData.relay_state,top_isopen,terminal_isopen,current_reversal_end_flag,bypass_detection_flag));Delay_ms(20);
+	//at_log_printf1("AT+ALARM=%d", getAlarmBin(MainData.em_special.undervoltage,MainData.relay_state,top_isopen,terminal_isopen,current_reversal_end_flag,bypass_detection_flag));Delay_ms(20);
 
 	return AT_RESULT_OK;                              
 }
@@ -1681,6 +1681,37 @@ static at_result_t at_pcoef_setup(const char *args)
 AT_CMD_EXPORT("AT+PCOEF", "=<coefficient>", NULL, at_pcoef_query, at_pcoef_setup, NULL);
 
 /*****************************************************************************************************
+函数名称：	void myrtc_dec_to_bcd(void)
+函数功能：	RTC时钟十进制转BCD码
+输入参数：	uint8_t data		十进制数
+返回参数：	BCD码
+******************************************************************************************************/
+uint8_t myrtc_dec_to_bcd(uint8_t data)
+{
+	uint8_t temp;
+
+	temp = ((data / 10) << 4) + (data % 10);
+
+	return temp;
+}
+
+/*****************************************************************************************************
+函数名称：	void myrtc_bcd_to_dec(void)
+函数功能：	RTC时钟BCD码转十进制
+输入参数：	uint8_t data		BCD码
+返回参数：	十进制数
+******************************************************************************************************/
+uint8_t myrtc_bcd_to_dec(uint8_t data)
+{
+	uint8_t temp;
+
+	temp = (((data >> 4) & 0x0F) * 10) + (data & 0x0F);
+
+	return temp;
+}
+
+
+/*****************************************************************************************************
 函数名称：        AT_CMD_EXPORT("AT+TIME", "=<year>-<mon>-<day> <hour>:<minu>:<sec>", NULL, NULL, at_time_setup, NULL);
 函数功能：        扩展指令-AT+TIME
 ******************************************************************************************************/
@@ -1729,3 +1760,67 @@ static at_result_t at_time_setup(const char *args)
 }
 
 AT_CMD_EXPORT("AT+TIME", "=<year-mon-day hour:minu:sec>", NULL, NULL, at_time_setup, NULL);
+
+///*****************************************************************************************************
+//函数名称：        AT_CMD_EXPORT("AT+TIME", "=<year>-<mon>-<day> <hour>:<minu>:<sec>", NULL, NULL, at_time_setup, NULL);
+//函数功能：        扩展指令-AT+testtime
+//******************************************************************************************************/
+//static at_result_t at_test_time_query(void)
+//{
+//	RTC_TimeTypeDef Time_Struct;
+//	RTC_GetTime(&Time_Struct);
+//	at_server_printfln("+time:%02d-%02d-%02d %02d:%02d:%02d", bbb(Time_Struct.Year-2000), bbb(Time_Struct.Month)
+//	, bbb(Time_Struct.Date), bbb(Time_Struct.Hours), bbb(Time_Struct.Minutes), bbb(Time_Struct.Seconds));
+//	return AT_RESULT_OK;
+//}
+
+//static at_result_t at_test_time_setup(const char *args)
+//{
+//    int i;
+//                RTC_TimeTypeDef Time_Struct;
+//                int time_int[6] = {0};
+//    i = at_req_parse_args(args, "=%d-%d-%d %d:%d:%d"
+//                          , &time_int[0]
+//                          , &time_int[1]
+//                          , &time_int[2]
+//                          , &time_int[3]
+//                          , &time_int[4]
+//                          , &time_int[5]);
+
+//                at_server_printfln("set time1=%02d-%02d-%02d %02d:%02d:%02d" , time_int[0]
+//																																						,time_int[1]
+//																																						,time_int[2]
+//																																						,time_int[3]
+//																																						,time_int[4]
+//																																					  ,time_int[5] );
+//         
+//    if (i != 6) {
+//        return AT_RESULT_PARSE_FAILE;
+//    }
+//                
+
+//        Time_Struct.Year    =  (time_int[0]);
+//        Time_Struct.Month   =  (time_int[1]);
+//        Time_Struct.Date    =  (time_int[2]);
+//        Time_Struct.Hours   =  (time_int[3]);
+//        Time_Struct.Minutes =  (time_int[4]);
+//        Time_Struct.Seconds =  (time_int[5]);
+//        RTC_SetTime(&Time_Struct);
+
+//        at_server_printfln("set time2=%02x-%02x-%02x %02x:%02x:%02x",hex_to_bcd(time_int[0])
+//                                                                                        ,hex_to_bcd(time_int[1])
+//                                                                                        ,hex_to_bcd(time_int[2])
+//                                                                                        ,hex_to_bcd(time_int[3])
+//                                                                                        ,hex_to_bcd(time_int[4])
+//                                                                                        ,hex_to_bcd(time_int[5]) );
+//                
+
+//    return AT_RESULT_OK;
+//}
+
+//AT_CMD_EXPORT("AT+TESTSETTIME", "=<year-mon-day hour:minu:sec>", NULL, at_test_time_query, at_test_time_setup, NULL);
+
+
+
+
+
