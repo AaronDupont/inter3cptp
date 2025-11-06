@@ -1746,8 +1746,7 @@ static at_result_t at_time_setup(const char *args)
         Time_Struct.Hours   =  (time_int[3]);
         Time_Struct.Minutes =  (time_int[4]);
         Time_Struct.Seconds =  (time_int[5]);
-        RTC_SetTime(&Time_Struct);
-
+        //RTC_SetTime(&Time_Struct);
         at_server_printfln("set time2=%02x-%02x-%02x %02x:%02x:%02x",hex_to_bcd(time_int[0])
                                                                                         ,hex_to_bcd(time_int[1])
                                                                                         ,hex_to_bcd(time_int[2])
@@ -1759,12 +1758,12 @@ static at_result_t at_time_setup(const char *args)
     return AT_RESULT_OK;
 }
 
-AT_CMD_EXPORT("AT+TIME", "=<year-mon-day hour:minu:sec>", NULL, NULL, at_time_setup, NULL);
+AT_CMD_EXPORT("AT+XiaTIME", "=<year-mon-day hour:minu:sec>", NULL, NULL, at_time_setup, NULL);
 
-///*****************************************************************************************************
-//函数名称：        AT_CMD_EXPORT("AT+TIME", "=<year>-<mon>-<day> <hour>:<minu>:<sec>", NULL, NULL, at_time_setup, NULL);
-//函数功能：        扩展指令-AT+testtime
-//******************************************************************************************************/
+/////*****************************************************************************************************
+////函数名称：        AT_CMD_EXPORT("AT+TIME", "=<year>-<mon>-<day> <hour>:<minu>:<sec>", NULL, NULL, at_time_setup, NULL);
+////函数功能：        扩展指令-AT+testtime
+////******************************************************************************************************/
 //static at_result_t at_test_time_query(void)
 //{
 //	RTC_TimeTypeDef Time_Struct;
@@ -1806,6 +1805,7 @@ AT_CMD_EXPORT("AT+TIME", "=<year-mon-day hour:minu:sec>", NULL, NULL, at_time_se
 //        Time_Struct.Minutes =  (time_int[4]);
 //        Time_Struct.Seconds =  (time_int[5]);
 //        RTC_SetTime(&Time_Struct);
+//		
 
 //        at_server_printfln("set time2=%02x-%02x-%02x %02x:%02x:%02x",hex_to_bcd(time_int[0])
 //                                                                                        ,hex_to_bcd(time_int[1])
@@ -1822,5 +1822,137 @@ AT_CMD_EXPORT("AT+TIME", "=<year-mon-day hour:minu:sec>", NULL, NULL, at_time_se
 
 
 
+void RTC_Time_Set_Test(	uint32_t init_year,
+								uint32_t init_month,
+								uint32_t init_date,
+								uint32_t init_utc_hour,
+								uint32_t init_minute,
+								uint32_t init_second) 
+{
+    // 1. 初始化当前时间（十进制，非BCD，基于UTC时区）
+    uint32_t curr_year    = init_year;
+    uint32_t curr_month   = init_month;
+    uint32_t curr_date    = init_date;
+    uint32_t curr_utc_h   = init_utc_hour;
+    uint32_t curr_min     = init_minute;
+    uint32_t curr_sec     = init_second;
+        // ② 处理“分→时”进位（分钟≥60则进1小时，分钟取余）
+        if (curr_min >= 60) {
+            curr_min -= 60;  // 分钟归零（如65→5）
+            curr_utc_h += 1; // 小时+1
+        }
+
+        // ③ 处理“时→日”进位（UTC小时≥24则进1天，小时取余）
+        if (curr_utc_h >= 24) {
+            curr_utc_h -= 24; // 小时归零（如25→1）
+            curr_date += 1;   // 日期+1
+        }
+
+        // ④ 处理“日→月”进位（需先判断当月最大天数）
+        // 辅助：获取当月最大天数（考虑闰年2月）
+        uint32_t max_day = 31; // 默认大月（1/3/5/7/8/10/12）
+        if (curr_month == 4 || curr_month == 6 || curr_month == 9 || curr_month == 11) {
+            max_day = 30; // 小月（4/6/9/11）
+        } else if (curr_month == 2) {
+            // 闰年判断：能被4整除且不能被100整除，或能被400整除
+            if ((curr_year % 4 == 0 && curr_year % 100 != 0) || (curr_year % 400 == 0)) {
+                max_day = 29; // 闰年2月
+            } else {
+                max_day = 28; // 平年2月
+            }
+        }
+
+        // 日期超过当月最大天数，进1月，日期归零
+        if (curr_date > max_day) {
+            curr_date -= max_day; // 日期归零（如32→1，29→1（平年2月））
+            curr_month += 1;      // 月份+1
+        }
+
+        // ⑤ 处理“月→年”进位（月份≥13则进1年，月份取余）
+        if (curr_month >= 13) {
+            curr_month -= 12; // 月份归零（如13→1）
+            curr_year += 1;   // 年份+1
+        }
+
+        /************************** 第二步：UTC时间转+8时区 **************************/
+        uint32_t gmt8_h = curr_utc_h + 8; // UTC+8小时
+        uint32_t gmt8_date = curr_date;   // +8时区日期（初始与UTC一致）
+        uint32_t gmt8_month = curr_month; // +8时区月份
+        uint32_t gmt8_year = curr_year;   // +8时区年份
+
+        // 处理+8时区“时→日”进位（如UTC 16→16+8=24→0时，日期+1）
+        if (gmt8_h >= 24) 
+		{
+            gmt8_h -= 24;      // 小时归零（24→0，25→1）
+            gmt8_date += 1;    // 日期+1
+
+            // 重新计算+8时区日期对应的当月最大天数（避免跨月）
+            uint32_t gmt8_max_day = 31;
+            if (gmt8_month == 4 || gmt8_month == 6 || gmt8_month == 9 || gmt8_month == 11) {
+                gmt8_max_day = 30;
+            } else if (gmt8_month == 2) {
+                if ((gmt8_year % 4 == 0 && gmt8_year % 100 != 0) || (gmt8_year % 400 == 0)) {
+                    gmt8_max_day = 29;
+                } else {
+                    gmt8_max_day = 28;
+                }
+            }
+
+            // +8时区日期进位（如12月31日→1月1日）
+            if (gmt8_date > gmt8_max_day) {
+                gmt8_date -= gmt8_max_day;
+                gmt8_month += 1;
+                if (gmt8_month >= 13) {
+                    gmt8_month -= 12;
+                    gmt8_year += 1;
+                }
+            }
+        }
+
+        /************************** 第三步：十进制转BCD码并设置RTC **************************/
+        // 年：4位BCD（如2024→0x2024）
+        rTime.Year = hex_to_bcd(gmt8_year);
+        // 月：2位BCD（如1→0x01，12→0x12）
+        rTime.Month = hex_to_bcd(gmt8_month);
+        // 日：2位BCD（如5→0x05，31→0x31）
+        rTime.Date = hex_to_bcd(gmt8_date);
+        // 时（+8时区）：2位BCD（如8→0x08，23→0x23）
+        rTime.Hours = hex_to_bcd(gmt8_h);
+        // 分：2位BCD（如5→0x05，59→0x59）
+        rTime.Minutes = hex_to_bcd(curr_min);
+        // 秒：2位BCD（固定初始秒值，若需自增可补充逻辑）
+        rTime.Seconds = hex_to_bcd(curr_sec);
+
+        // 设置RTC时间（RTC_INACCURATE：非精确模式，按实际需求调整）
+        RTC_SetTime(&rTime);
+        // 读取RTC时间（验证设置结果，可选）
+        RTC_GetTime(&rTime);
+				
+				log_print2(LL_ALL,
+				"%02d-%02d-%02d  %02d:%02d:%02d",
+				rTime.Year - 2000, 
+				rTime.Month, 
+				rTime.Date,
+				rTime.Hours, 
+				rTime.Minutes, 
+				rTime.Seconds);
+}
+
+
+// 改表内时间
+static at_result_t meter_time_set(const char *args)
+{
+        int i;
+        uint32_t init_year, init_month, init_date, init_utc_hour, init_minute, init_second;
+        i = at_req_parse_args(args , "=%d-%d-%d %d:%d:%d", &init_year, &init_month, &init_date, &init_utc_hour, &init_minute, &init_second);
+        if ((i != 6))
+        return AT_RESULT_PARSE_FAILE;
+        
+
+        RTC_Time_Set_Test(init_year, init_month, init_date, init_utc_hour, init_minute, init_second);
+        
+        return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+TIME", "=<year-mon-day hour:minu:sec>", NULL, NULL, meter_time_set, NULL)
 
 
