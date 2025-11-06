@@ -1527,32 +1527,32 @@ AT_CMD_EXPORT("AT+TEST", "=<n>", NULL, NULL, at_test_setup, NULL)
 
 // 测试指令不开放
 ///* 余量指令 */
-//static at_result_t at_balance_setup(const char *args)
-//{
-//	int i;
-//	float recv_balance = 0.0f;
-//	i = at_req_parse_args(args, "=%f", &recv_balance);
+static at_result_t at_balance_setup(const char *args)
+{
+	int i;
+	float recv_balance = 0.0f;
+	i = at_req_parse_args(args, "=%f", &recv_balance);
 
-//	if (i != 1)
-//		return AT_RESULT_PARSE_FAILE;
+	if (i != 1)
+		return AT_RESULT_PARSE_FAILE;
 
-//	if(recv_balance > 9999999.99)
-//	{
-//		MainData.balance = 9999999.99;
-//	}
-//	else
-//	{
-//		MainData.balance = recv_balance;
-//	}
+	if(recv_balance > 9999999.99)
+	{
+		MainData.balance = 9999999.99;
+	}
+	else
+	{
+		MainData.balance = recv_balance;
+	}
 
-//	DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_BALANCE);
-//	
-//	at_server_printfln("AT+BALANCE=%.2f",MainData.balance);
-//	return AT_RESULT_OK;
-//	
-//	
-//}
-//AT_CMD_EXPORT("AT+BALANCE", "=<n>", NULL, NULL, at_balance_setup, NULL)
+	DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_BALANCE);
+	
+	at_server_printfln("AT+BALANCE=%.2f",MainData.balance);
+	return AT_RESULT_OK;
+	
+	
+}
+AT_CMD_EXPORT("AT+BALANCE", "=<n>", NULL, NULL, at_balance_setup, NULL)
 
 
 /*****************************************************************************************************
