@@ -1893,18 +1893,18 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
                 EM_VALUE.A_Phase_parameter.Pa = zero_Pa*em_config.current_coefficient*em_config.voltage_coefficient;//A相功率
                 EM_VALUE.A_Phase_parameter.Ia = zero_Ia * em_config.current_coefficient; //A相电流
                 EM_VALUE.A_Phase_parameter.Va = zero_Va * em_config.voltage_coefficient; //A相电压
-                em_register.A_phase_power.active_power_A = zero_data.active_power;
-                em_register.A_phase_power.am_average_A = zero_data.current;
-                em_register.A_phase_power.volt_average_A = zero_data.voltage;
+                em_register.A_phase_power.active_power_A = zero_data.active_power * em_config.current_coefficient*em_config.voltage_coefficient;
+                em_register.A_phase_power.am_average_A = zero_data.current * em_config.current_coefficient;;
+                em_register.A_phase_power.volt_average_A = zero_data.voltage * em_config.voltage_coefficient;
             }
             else
             {
                 EM_VALUE.A_Phase_parameter.Pa = zero_Pa*em_config.current_coefficient*em_config.voltage_coefficient;//A相功率
                 EM_VALUE.A_Phase_parameter.Ia = zero_Ia * em_config.current_coefficient; //A相电流
                 EM_VALUE.A_Phase_parameter.Va = zero_Va * em_config.voltage_coefficient; //A相电压
-                em_register.A_phase_power.active_power_A = active_power_A;
-                em_register.A_phase_power.am_average_A = am_average_A;
-                em_register.A_phase_power.volt_average_A = volt_average_A;
+                em_register.A_phase_power.active_power_A = active_power_A *em_config.current_coefficient*em_config.voltage_coefficient;
+                em_register.A_phase_power.am_average_A = am_average_A * em_config.current_coefficient;
+                em_register.A_phase_power.volt_average_A = volt_average_A * em_config.voltage_coefficient;
             }
 
 
@@ -2082,9 +2082,9 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
                 EM_VALUE.B_Phase_parameter.Ib = (float_t)zero_data.current * em_config.current_coefficient; //B相电流
                 EM_VALUE.B_Phase_parameter.Vb = (float_t)zero_data.voltage * em_config.voltage_coefficient; //B相电压
                 EM_VALUE.B_Phase_parameter.Pb = (float_t)zero_data.power * em_config.current_coefficient*em_config.voltage_coefficient;  //B相功率
-                em_register.B_phase_power.active_power_B = zero_data.active_power;
-                em_register.B_phase_power.am_average_B = zero_data.current;
-                em_register.B_phase_power.volt_average_B = zero_data.voltage;
+                em_register.B_phase_power.active_power_B = zero_data.active_power*em_config.current_coefficient*em_config.voltage_coefficient;;
+                em_register.B_phase_power.am_average_B = zero_data.current*em_config.current_coefficient;
+                em_register.B_phase_power.volt_average_B = zero_data.voltage*em_config.voltage_coefficient;;
             }
             else
             {
@@ -2092,9 +2092,9 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
                 EM_VALUE.B_Phase_parameter.Vb = zero_Vb * em_config.voltage_coefficient; //B相电压
                 EM_VALUE.B_Phase_parameter.Pb = zero_Pb * em_config.current_coefficient*em_config.voltage_coefficient;  //B相功率
 
-                em_register.B_phase_power.active_power_B = active_power_B;
-                em_register.B_phase_power.am_average_B = am_average_B;
-                em_register.B_phase_power.volt_average_B = volt_average_B;
+                em_register.B_phase_power.active_power_B = active_power_B*em_config.current_coefficient*em_config.voltage_coefficient;;
+                em_register.B_phase_power.am_average_B = am_average_B*em_config.current_coefficient;
+                em_register.B_phase_power.volt_average_B = volt_average_B*em_config.voltage_coefficient;;
             }
 
 
@@ -2268,18 +2268,18 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
                 EM_VALUE.C_Phase_parameter.Vc = (float_t)zero_data.voltage * em_config.voltage_coefficient; //C相电压
                 EM_VALUE.C_Phase_parameter.Pc = (float_t)zero_data.power * em_config.current_coefficient*em_config.voltage_coefficient;  //C相功率
 
-                em_register.C_phase_power.active_power_C = zero_data.active_power;
-                em_register.C_phase_power.am_average_C = zero_data.current;
-                em_register.C_phase_power.volt_average_C = zero_data.voltage;
+                em_register.C_phase_power.active_power_C = zero_data.active_power*em_config.current_coefficient*em_config.voltage_coefficient;;
+                em_register.C_phase_power.am_average_C = zero_data.current*em_config.current_coefficient;
+                em_register.C_phase_power.volt_average_C = zero_data.voltage*em_config.voltage_coefficient;;
             }
             else
             {
                 EM_VALUE.C_Phase_parameter.Ic = zero_Ic * em_config.current_coefficient; //C相电流
                 EM_VALUE.C_Phase_parameter.Vc = zero_Vc * em_config.voltage_coefficient; //C相电压
                 EM_VALUE.C_Phase_parameter.Pc = zero_Pc * em_config.current_coefficient*em_config.voltage_coefficient;  //C相功率
-                em_register.C_phase_power.active_power_C = active_power_C;
-                em_register.C_phase_power.am_average_C = am_average_C;
-                em_register.C_phase_power.volt_average_C = volt_average_C;
+                em_register.C_phase_power.active_power_C = active_power_C*em_config.current_coefficient*em_config.voltage_coefficient;;
+                em_register.C_phase_power.am_average_C = am_average_C*em_config.current_coefficient;
+                em_register.C_phase_power.volt_average_C = volt_average_C*em_config.voltage_coefficient;;
             }
 
 
