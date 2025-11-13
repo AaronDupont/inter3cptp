@@ -1074,7 +1074,9 @@ void three_phase_power_correct(void)  //ADK自动校表1.0	100%
 void A_phase_power_angle_correct(void) //A相功率角差校正
 {
     EM_CHECK.A_phase_error_correct.a_angular_deviation &= ~0x000001ff  ;
+	log_print2(LL_ALL, "PA:%.2f", EM_VALUE.A_Phase_parameter.Pa);
     EM_VALUE.A_Phase_parameter.a_angular_deviation_err = em_error_compute(EM_VALUE.Rated_Pn, EM_VALUE.A_Phase_parameter.Pa);
+	log_print2(LL_ALL, "ErrA:%.2f", EM_VALUE.A_Phase_parameter.a_angular_deviation_err );
 
     if(EM_VALUE.A_Phase_parameter.a_angular_deviation_err >= 0)
     {
@@ -1094,8 +1096,9 @@ void A_phase_power_angle_correct(void) //A相功率角差校正
 void B_phase_power_angle_correct(void) //B相功率角差校正
 {
     EM_CHECK.B_phase_error_correct.b_angular_deviation &= ~0x000001ff  ;
+	log_print2(LL_ALL, "PB:%.2f", EM_VALUE.B_Phase_parameter.Pb);
     EM_VALUE.B_Phase_parameter.b_angular_deviation_err = em_error_compute(EM_VALUE.Rated_Pn, EM_VALUE.B_Phase_parameter.Pb);
-
+log_print2(LL_ALL, "ErrB:%.2f", EM_VALUE.B_Phase_parameter.b_angular_deviation_err );
     if(EM_VALUE.B_Phase_parameter.b_angular_deviation_err >= 0)
     {
 //        EM_CHECK.B_phase_error_correct.b_angular_deviation |= (int32_t)round(EM_VALUE.B_Phase_parameter.b_angular_deviation_err * 1505.5) & 0x000001ff;
@@ -1115,8 +1118,9 @@ void C_phase_power_angle_correct(void)  //C相功率角差校正
     //log_print2(0X05,"EM_VALUE.Rated_Pn:  %.3f",EM_VALUE.Rated_Pn);
     //log_print2(0X05,"EM_VALUE.Pc:  %.3f",EM_VALUE.C_Phase_parameter.Pc);
     EM_CHECK.C_phase_error_correct.c_angular_deviation &= ~0x000001ff;
+	log_print2(LL_ALL, "PC:%.2f", EM_VALUE.C_Phase_parameter.Pc);
     EM_VALUE.C_Phase_parameter.c_angular_deviation_err = em_error_compute(EM_VALUE.Rated_Pn, EM_VALUE.C_Phase_parameter.Pc);
-
+log_print2(LL_ALL, "ErrC:%.2f", EM_VALUE.C_Phase_parameter.c_angular_deviation_err );
     if(EM_VALUE.C_Phase_parameter.c_angular_deviation_err >= 0)
     {
 //        EM_CHECK.C_phase_error_correct.c_angular_deviation |= (int32_t)round(EM_VALUE.C_Phase_parameter.c_angular_deviation_err * 1505.5) & 0x000001ff;
@@ -1140,10 +1144,11 @@ void three_phase_power_angle_correct(void) //三相功率角差校正
 		
         EM_VALUE.Rated_Pn = (float_t)ul_bx_bcd_to_dec(bcd_buf, 4, 1);// / 1000; //额定功率
 		
+			log_print2(LL_ALL, "PnBefor:%.2f", EM_VALUE.Rated_Pn);
 		
 		if (EM_VALUE.Rated_Pn == 550000)
 			EM_VALUE.Rated_Pn = EM_VALUE.Rated_Pn  / 1000;
-		else if (EM_VALUE.Rated_Pn == 165000)
+		else if (EM_VALUE.Rated_Pn == 16500)
 			EM_VALUE.Rated_Pn  = EM_VALUE.Rated_Pn / 1000;
 		
 		
