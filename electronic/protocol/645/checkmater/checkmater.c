@@ -1148,7 +1148,7 @@ void three_phase_power_angle_correct(void) //三相功率角差校正
 		
 		if (EM_VALUE.Rated_Pn == 550000)
 			EM_VALUE.Rated_Pn = EM_VALUE.Rated_Pn  / 1000;
-		else if (EM_VALUE.Rated_Pn == 16500)
+		else if (EM_VALUE.Rated_Pn == 165000)
 			EM_VALUE.Rated_Pn  = EM_VALUE.Rated_Pn / 1000;
 		
 		
