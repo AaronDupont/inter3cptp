@@ -76,7 +76,8 @@
 #define EEPROM_CMD_WRITE		0xA0			//写操作
 #define EEPROM_CMD_READ			0xA1			//读操作
 
-#define EEPROM_RESET			0x12345679 //修改其他值，复位EEPROM 
+#define EEPROM_RESET			0x12345680 //修改其他值，复位EEPROM 
+//#define EEPROM_RESET			0x12345679 //修改其他值，复位EEPROM 
 
 //0x56789BA4 - 叙利亚三相电表生产20250116
 // clang-format on

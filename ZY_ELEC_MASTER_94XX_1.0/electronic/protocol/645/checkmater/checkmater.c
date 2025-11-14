@@ -594,7 +594,10 @@ void dtl645checkmeter_analysis()
                         three_phase_volt_correct(); //三相电压比差校正
                         three_phase_current_correct();  //三相电流比差校正
                         three_phase_power_correct();  //三相功率比差校正
+											
                         DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_EM_CHECK); //比差值写入epprom
+											
+											
                         DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_EM_CHECK); //比差值读出epprom)
                         UpdateRaccoonPara();
                         adk_checkmater_response(0, control_code);
@@ -605,6 +608,8 @@ void dtl645checkmeter_analysis()
                         three_phase_power_angle_correct(); //三相功率角差校正
                         DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_EM_CHECK); //角差值写入epprom
                         DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_EM_CHECK); //比差值读出epprom
+											
+											log_print2(0X05,"%04X", EM_CHECK.C_phase_error_correct.c_angular_deviation);
                         UpdateRaccoonPara();
                         //em_Set_checksum();	  // 校验值计算写入
                         adk_checkmater_response(0, control_code);
@@ -1094,7 +1099,7 @@ void A_phase_power_angle_correct(void) //A相功率角差校正
 }
 
 void B_phase_power_angle_correct(void) //B相功率角差校正
-{
+{ 
     EM_CHECK.B_phase_error_correct.b_angular_deviation &= ~0x000001ff  ;
 	log_print2(LL_ALL, "PB:%.2f", EM_VALUE.B_Phase_parameter.Pb);
     EM_VALUE.B_Phase_parameter.b_angular_deviation_err = em_error_compute(EM_VALUE.Rated_Pn, EM_VALUE.B_Phase_parameter.Pb);
