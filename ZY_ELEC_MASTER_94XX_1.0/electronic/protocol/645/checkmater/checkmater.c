@@ -606,10 +606,16 @@ void dtl645checkmeter_analysis()
                     else if(checkmater_dlt645.data[0] == 0x34 && checkmater_dlt645.data[1] == 0x33 && checkmater_dlt645.data[2] == 0x85 && checkmater_dlt645.data[3] == 0x82)
                     {
                         three_phase_power_angle_correct(); //三相功率角差校正
+											Delay_ms(100);
+											//log_print2(LL_ALL ,"before%d", EM_CHECK.A_phase_error_correct.a_angular_deviation);
+											//log_print2(LL_ALL ,"before%d", EM_CHECK.B_phase_error_correct.b_angular_deviation);
+											//log_print2(LL_ALL ,"before%d", EM_CHECK.C_phase_error_correct.c_angular_deviation);
                         DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_EM_CHECK); //角差值写入epprom
-                        DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_EM_CHECK); //比差值读出epprom
+                        DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_EM_CHECK); //比差值读出eppromo
+											//log_print2(LL_ALL ,"after%d", EM_CHECK.A_phase_error_correct.a_angular_deviation);
+											//log_print2(LL_ALL ,"after%d", EM_CHECK.B_phase_error_correct.b_angular_deviation);
+											//log_print2(LL_ALL ,"after%d", EM_CHECK.C_phase_error_correct.c_angular_deviation);
 											
-											log_print2(0X05,"%04X", EM_CHECK.C_phase_error_correct.c_angular_deviation);
                         UpdateRaccoonPara();
                         //em_Set_checksum();	  // 校验值计算写入
                         adk_checkmater_response(0, control_code);
@@ -841,9 +847,12 @@ void three_phase_checkmater_init(void)
     EM_CHECK.A_phase_error_correct.Pa_activepower = 0;
     EM_CHECK.B_phase_error_correct.Pb_activepower = 0;
     EM_CHECK.C_phase_error_correct.Pc_activepower = 0;
-    EM_CHECK.A_phase_error_correct.a_angular_deviation |=  0xffffe00;
-    EM_CHECK.B_phase_error_correct.b_angular_deviation |=  0xffffe00;
-    EM_CHECK.C_phase_error_correct.c_angular_deviation |=  0xffffe00;
+//    EM_CHECK.A_phase_error_correct.a_angular_deviation |=  0xffffe00;
+//    EM_CHECK.B_phase_error_correct.b_angular_deviation |=  0xffffe00;
+//    EM_CHECK.C_phase_error_correct.c_angular_deviation |=  0xffffe00;
+		EM_CHECK.A_phase_error_correct.a_angular_deviation 	=  0;
+    EM_CHECK.B_phase_error_correct.b_angular_deviation  =  0;
+    EM_CHECK.C_phase_error_correct.c_angular_deviation  =  0;
     EM_CHECK.A_phase_error_correct.Pa_activepower_small = 0;
     EM_CHECK.B_phase_error_correct.Pb_activepower_small = 0;
     EM_CHECK.C_phase_error_correct.Pc_activepower_small = 0;
@@ -1066,7 +1075,7 @@ void three_phase_power_correct(void)  //ADK自动校表1.0	100%
                 break;
 
             case 3:
-                D_phase_power_correct();  //C相功率比差校正
+                D_phase_power_correct();  //D相功率比差校正
                 break;
 
             default:

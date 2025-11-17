@@ -1313,7 +1313,7 @@ void RxReset_V9240(void)		//	V9240rx复位
 
     GPIOB->DAT &= ~ BIT7; //TX输出低电平
 
-    Delay_ms(100);
+    Delay_ms(200);
 
     GPIOB->DAT |= BIT7;//tx恢复高电平
 
