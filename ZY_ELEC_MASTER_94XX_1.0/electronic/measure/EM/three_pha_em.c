@@ -1874,14 +1874,14 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
 
             //log_print2(0X05,"power_A:%.2f,%.2f\r\n",zero_Ia,zero_Pa);
 
-            //潜动处理
-            if(fabs(zero_Pa) <= 0.10) //功率在正负1W内，则不做功
-            {
-                //zero_Ia = 0;//电流归0
-                zero_Pa = 0;//功率归0
-            }
+//            //潜动处理
+//            if(fabs(zero_Pa) <= 0.10) //功率在正负1W内，则不做功
+//            {
+//                //zero_Ia = 0;//电流归0
+//                zero_Pa = 0;//功率归0
+//            }
 
-            if(fabs(zero_Ia) <= 0.017) //小于15MA则清0不计
+            if(fabs(zero_Ia) <= 0.0055) //小于5.5MA则清0不计
             {
                 zero_Ia = 0;
                 zero_Pa = 0;
@@ -2065,13 +2065,13 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
 
             //潜动处理
 
-            if(fabs(zero_Pb) <= 0.10) //功率在正负1W内，则不做功
-            {
-                //zero_Ib = 0;//电流归0
-                zero_Pb = 0;//功率归0
-            }
+//            if(fabs(zero_Pb) <= 0.10) //功率在正负1W内，则不做功
+//            {
+//                //zero_Ib = 0;//电流归0
+//                zero_Pb = 0;//功率归0
+//            }
 
-            if(fabs(zero_Ib) <= 0.017) //小于10MA则清0不计
+            if(fabs(zero_Ib) <= 0.0055) //小于5.5MA则清0不计
             {
                 zero_Ib = 0;
                 zero_Pb = 0;
@@ -2250,13 +2250,13 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
             //log_print2(0X05,"power_C:%.2f,%.2f\r\n",zero_Ic,zero_Pc);
 
             //潜动处理
-            if(fabs(zero_Pc) < 0.10) //功率在正负1W内，则不做功
-            {
-                //zero_Ic = 0;//电流归0
-                zero_Pc = 0;//功率归0
-            }
+//            if(fabs(zero_Pc) < 0.10) //功率在正负1W内，则不做功
+//            {
+//                //zero_Ic = 0;//电流归0
+//                zero_Pc = 0;//功率归0
+//            }
 
-            if(fabs(zero_Ic) <= 0.017) //小于10MA则清0不计
+            if(fabs(zero_Ic) <= 0.0055) //小于5.5MA则清0不计
             {
                 zero_Ic = 0;
                 zero_Pc = 0;
