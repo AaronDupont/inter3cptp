@@ -346,7 +346,7 @@ void em_checkdata_init()
 void em_ctrl_set()
 {
     /*电压采样使用的是 5×220kΩ+360Ω的分压电路*/
-    em_config.intput_v = ((float_t)rated_voltage * 360) / (1100360); 	//0.0719764440728489
+    em_config.intput_v = ((float_t)rated_voltage * 360) / (1100360); 	//0.0719764440728489//电压采样
 
     /*A 路电流采样使用 170μΩ锰铜，B 路电流采样用的是 5(60)A 2.5mA 的 CT 线圈*/
     //em_config.intput_Ia = ((float_t)manganin_resistance * (float_t)rated_current) / 1000000;
@@ -951,7 +951,8 @@ uint8_t UpdateRaccoonPara(void)
                 break;
 
             case BPhy:
-                ul_pRacReg = (int32_t*)&EM_CHECK.B_phase_error_correct.b_angular_deviation;
+
+						ul_pRacReg = (int32_t*)&EM_CHECK.B_phase_error_correct.b_angular_deviation;
                 break;
 
             case CPhy:
@@ -1312,7 +1313,7 @@ void RxReset_V9240(void)		//	V9240rx复位
 
     GPIOB->DAT &= ~ BIT7; //TX输出低电平
 
-    Delay_ms(100);
+    Delay_ms(200);
 
     GPIOB->DAT |= BIT7;//tx恢复高电平
 
@@ -1402,7 +1403,7 @@ void measure_para_init(void)
 	/* 参数：rated_voltage=220V, rated_current=10A, transformer_parameter=1mA, 
 	   resistor_parameter=5.1Ω, Pulse_constant=1200 
 	   根据 em_ctrl_set() 中的公式计算，使用当前参数配置的值 */
-	em_config.Pulse_threshold = 554286051; // 旧参数值（已注释）
+	em_config.Pulse_threshold = 1088044670; // 旧参数值（已注释）
 	
 	// 使用 em_ctrl_set() 中已经计算好的值，不再硬编码覆盖
 	// 如果需要手动设置，请根据实际参数重新计算
@@ -1873,14 +1874,14 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
 
             //log_print2(0X05,"power_A:%.2f,%.2f\r\n",zero_Ia,zero_Pa);
 
-            //潜动处理
-            if(fabs(zero_Pa) <= 0.10) //功率在正负1W内，则不做功
-            {
-                //zero_Ia = 0;//电流归0
-                zero_Pa = 0;//功率归0
-            }
+//            //潜动处理
+//            if(fabs(zero_Pa) <= 0.10) //功率在正负1W内，则不做功
+//            {
+//                //zero_Ia = 0;//电流归0
+//                zero_Pa = 0;//功率归0
+//            }
 
-            if(fabs(zero_Ia) <= 0.017) //小于15MA则清0不计
+            if(fabs(zero_Ia) <= 0.0055) //小于5.5MA则清0不计
             {
                 zero_Ia = 0;
                 zero_Pa = 0;
@@ -2021,6 +2022,7 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
 
 
             em_register.B_phase_power.real_active_power_B = (active_power[0] << 24) | (active_power[1] << 16) | (active_power[2] << 8) | active_power[3];
+						//log_print2(LL_ALL ,"real_active_power_B=%.5f",em_register.B_phase_power.real_active_power_B);
             em_register.B_phase_power.real_reactive_power_B = (reactive_power[0] << 24) | (reactive_power[1] << 16) | (reactive_power[2] << 8) | reactive_power[3];
             int32_t frequency_B = (frequency[0] << 24) | (frequency[1] << 16) | (frequency[2] << 8) | frequency[3];
             int32_t am_average_B = (current[0] << 24) | (current[1] << 16) | (current[2] << 8) | current[3];
@@ -2053,8 +2055,9 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
             em_register.B_phase_power.phdat_B = bm_to_ym(phdat_B);
             em_register.B_phase_power.t8baud_B = bm_to_ym(t8baud_B) * 2;
 
-
+						//log_print2(LL_ALL,"active_power_B=%.5f",active_power_B);
             float_t zero_Pb = (float_t)active_power_B / (float_t)em_config.ratio_PA;  //B相功率
+						//log_print2(LL_ALL , "zero_Pb=%.5f",zero_Pb );
             float_t zero_Ib = (float_t)am_average_B / (float_t)em_config.ratio_IA; //B相电流
             float_t zero_Vb = (float_t)volt_average_B / (float_t)em_config.ratio_volt; //B相电压
 
@@ -2062,13 +2065,13 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
 
             //潜动处理
 
-            if(fabs(zero_Pb) <= 0.10) //功率在正负1W内，则不做功
-            {
-                //zero_Ib = 0;//电流归0
-                zero_Pb = 0;//功率归0
-            }
+//            if(fabs(zero_Pb) <= 0.10) //功率在正负1W内，则不做功
+//            {
+//                //zero_Ib = 0;//电流归0
+//                zero_Pb = 0;//功率归0
+//            }
 
-            if(fabs(zero_Ib) <= 0.017) //小于10MA则清0不计
+            if(fabs(zero_Ib) <= 0.0055) //小于5.5MA则清0不计
             {
                 zero_Ib = 0;
                 zero_Pb = 0;
@@ -2091,7 +2094,7 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
                 EM_VALUE.B_Phase_parameter.Ib = zero_Ib * em_config.current_coefficient; //B相电流
                 EM_VALUE.B_Phase_parameter.Vb = zero_Vb * em_config.voltage_coefficient; //B相电压
                 EM_VALUE.B_Phase_parameter.Pb = zero_Pb * em_config.current_coefficient*em_config.voltage_coefficient;  //B相功率
-
+								//log_print2(LL_ALL,"/n EM_VALUE.B_Phase_parameter.Pb=%.5f",EM_VALUE.B_Phase_parameter.Pb);
                 em_register.B_phase_power.active_power_B = active_power_B*em_config.current_coefficient*em_config.voltage_coefficient;;
                 em_register.B_phase_power.am_average_B = am_average_B*em_config.current_coefficient;
                 em_register.B_phase_power.volt_average_B = volt_average_B*em_config.voltage_coefficient;;
@@ -2247,13 +2250,13 @@ void ABCPhase_power_acqure(uint8_t Phyadd)
             //log_print2(0X05,"power_C:%.2f,%.2f\r\n",zero_Ic,zero_Pc);
 
             //潜动处理
-            if(fabs(zero_Pc) < 0.10) //功率在正负1W内，则不做功
-            {
-                //zero_Ic = 0;//电流归0
-                zero_Pc = 0;//功率归0
-            }
+//            if(fabs(zero_Pc) < 0.10) //功率在正负1W内，则不做功
+//            {
+//                //zero_Ic = 0;//电流归0
+//                zero_Pc = 0;//功率归0
+//            }
 
-            if(fabs(zero_Ic) <= 0.017) //小于10MA则清0不计
+            if(fabs(zero_Ic) <= 0.0055) //小于5.5MA则清0不计
             {
                 zero_Ic = 0;
                 zero_Pc = 0;
