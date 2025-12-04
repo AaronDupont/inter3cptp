@@ -9,6 +9,8 @@
 #define EM_VALUE	MainData.em_value
 #define EM_DATA	  MainData.em_data
 
+#define frequent_voltage 60
+
 
 //#define EM_VALUE_DISPLAY	MainData.em_value_display
 extern uint8_t forword_phase;	
@@ -172,10 +174,42 @@ extern uint8_t current_reversal_end_flag;
 //31 27 23 19 15 11 7 3
 // SysCtrl寄存器配置（系统控制寄存器0x0180）
 
+#ifndef frequent_voltage
+//50hz频率:
 #define SysCtrl_ValueA   0x2C854000   // GU=0(×4), GIA=00(×32)
 #define SysCtrl_ValueB   0x2C854000   // GU=0(×4), GIA=00(×32)
 #define SysCtrl_ValueC   0x2C854000   // GU=0(×4), GIA=00(×32)
 #define SysCtrl_ValueD   0x2C854000   // GU=0(×4), GIA=00(×32)
+#else
+ 
+		#if(frequent_voltage==60)
+		
+			#define SysCtrl_ValueA   0x2C854020   // GU=0(×4), GIA=00(×32)
+			#define SysCtrl_ValueB   0x2C854020   // GU=0(×4), GIA=00(×32)
+			#define SysCtrl_ValueC   0x2C854020   // GU=0(×4), GIA=00(×32)
+			#define SysCtrl_ValueD   0x2C854020   // GU=0(×4), GIA=00(×32)
+		
+		#elif(frequent_voltage==50) 
+		
+			#define SysCtrl_ValueA   0x2C854000   // GU=0(×4), GIA=00(×32)
+			#define SysCtrl_ValueB   0x2C854000   // GU=0(×4), GIA=00(×32)
+			#define SysCtrl_ValueC   0x2C854000   // GU=0(×4), GIA=00(×32)
+			#define SysCtrl_ValueD   0x2C854000   // GU=0(×4), GIA=00(×32)
+		
+		#else
+		
+			#define SysCtrl_ValueA   0x2C854000   // GU=0(×4), GIA=00(×32)
+			#define SysCtrl_ValueB   0x2C854000   // GU=0(×4), GIA=00(×32)
+			#define SysCtrl_ValueC   0x2C854000   // GU=0(×4), GIA=00(×32)
+			#define SysCtrl_ValueD   0x2C854000   // GU=0(×4), GIA=00(×32)
+		
+		#endif
+#endif
+//50hz频率:
+// #define SysCtrl_ValueA   0x2C854000   // GU=0(×4), GIA=00(×32)
+// #define SysCtrl_ValueB   0x2C854000   // GU=0(×4), GIA=00(×32)
+// #define SysCtrl_ValueC   0x2C854000   // GU=0(×4), GIA=00(×32)
+// #define SysCtrl_ValueD   0x2C854000   // GU=0(×4), GIA=00(×32)
 
 // 旧配置(不匹配,已废弃): 硬件×4增益，但代码用×32系数
 //#define SysCtrl_ValueA   0x2C854000   // GU=1(×1), GIA=10(×4) ← 错误配置

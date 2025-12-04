@@ -1403,7 +1403,7 @@ void measure_para_init(void)
 	/* 参数：rated_voltage=220V, rated_current=10A, transformer_parameter=1mA, 
 	   resistor_parameter=5.1Ω, Pulse_constant=1200 
 	   根据 em_ctrl_set() 中的公式计算，使用当前参数配置的值 */
-	em_config.Pulse_threshold = 1088044670; // 旧参数值（已注释）
+	em_config.Pulse_threshold = 87043573; // 能量桶门限值设置最终位置
 	
 	// 使用 em_ctrl_set() 中已经计算好的值，不再硬编码覆盖
 	// 如果需要手动设置，请根据实际参数重新计算
