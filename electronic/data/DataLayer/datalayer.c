@@ -10,7 +10,130 @@
 
 MainData_t MainData;
 
+// 8个区域的起始地址（对应之前的分配表）
+const uint16_t area_start_addr[EEPROM_EM_AREA_NUM] = {
+    EEPROM_EM_DATA_ADDR, 
+    EEPROM_EM_DATA_ADDR + 1 * AREA_LEN , 
+    EEPROM_EM_DATA_ADDR + 2 * AREA_LEN,
+    EEPROM_EM_DATA_ADDR + 3 * AREA_LEN,
+    EEPROM_EM_DATA_ADDR + 4 * AREA_LEN,
+    EEPROM_EM_DATA_ADDR + 5 * AREA_LEN,
+    EEPROM_EM_DATA_ADDR + 6 * AREA_LEN,	
+    EEPROM_EM_DATA_ADDR + 7 * AREA_LEN,
+};
 
+uint32_t do_CRC(const uint8_t *new_data, size_t lenda);
+
+// 轮换写入函数
+void rotate_write_em_data(uint8_t* new_data) {
+    Em_Eeprom_Data_t write_data;
+	Em_Eeprom_Data_t tmp_data;
+	uint16_t crc_stored = 0;
+    uint8_t write_area_index = MainData.em_saveArea_index; // 写入eeprom的数据块索引
+	uint8_t write_suc = 0;
+
+    // 填充数据
+    memcpy(write_data.data, new_data, EM_DATA_LEN);
+  	uint16_t crc = do_CRC(new_data, EM_DATA_LEN);  // 计算CRC16
+    write_data.crc[0] = (crc >> 8) & 0xFF;  // 高位字节先存
+	write_data.crc[1] = crc & 0xFF;        // 低位字节后存 
+
+
+    while(write_suc == 0)
+    {
+            write_area_index = MainData.em_saveArea_index;
+            // 执行EEPROM写入
+            eeprom_write(area_start_addr[write_area_index], (uint8_t*)&write_data, sizeof(Em_Eeprom_Data_t));
+            // 读取刚写入的数据, 查看crc是否和计算的值一致
+
+            eeprom_read(area_start_addr[write_area_index ], (uint8_t*)&tmp_data, sizeof(Em_Eeprom_Data_t));
+        
+            crc_stored = (tmp_data.crc[0] << 8) | tmp_data.crc[1];
+        
+            if(crc_stored == crc){ // 存储正常
+                    MainData.em_saveArea_index =  (MainData.em_saveArea_index + 1) % EEPROM_EM_AREA_NUM;
+                    write_suc = 1;
+                    break;
+            }else{
+                    MainData.em_saveArea_index =  (MainData.em_saveArea_index + 1) % EEPROM_EM_AREA_NUM;
+                    
+                    Delay_ms(1000);	
+                    WDT_Clear();
+                    log_print2(LL_ALL , "save em data fail");
+                    
+            }
+        
+    }
+	
+    	
+}
+
+// 读取最新数据函数
+uint8_t rotate_read_em_data(uint8_t* read_data) {
+
+    Em_Eeprom_Data_t temp;
+	uint16_t crc_stored;
+    uint8_t  latest_data_index = (MainData.em_saveArea_index + EEPROM_EM_AREA_NUM - 1 ) % EEPROM_EM_AREA_NUM;
+		
+	// 读取最新的数据
+	eeprom_read(area_start_addr[latest_data_index], (uint8_t*)&temp, sizeof(Em_Eeprom_Data_t));
+    memcpy(read_data, temp.data, EM_DATA_LEN);
+	
+    return 1;  // 成功返回1，失败返回0（可扩展错误处理）
+}
+
+//保存电能, 更新全局对比计量数据变量
+void save_emData(void)
+{
+    // 保存最新的计量数据
+    rotate_write_em_data((uint8_t *)&EM_DATA);
+    // 更新 历史的计量比对数据
+    rotate_read_em_data((uint8_t *)&MainData.pre_saveem_data);
+
+}
+	
+
+
+// 从eeprom中更新计量数据到全局变量
+void  emData_init_fromEeprom(void)
+{
+	rotate_read_em_data((uint8_t *)&MainData.em_data);
+	rotate_read_em_data((uint8_t *)&MainData.pre_saveem_data);
+	
+}
+
+
+// 清除eeprom中全部数据块的计量数据
+void clear_eeprm_emData(void)
+{
+		Em_Eeprom_Data_t write_data;
+		memset(&write_data, 0, sizeof(Em_Eeprom_Data_t));
+		
+		// 先清零内存中的EM_DATA（即MainData.em_data）
+		memset(&EM_DATA, 0, sizeof(em_data_t));
+		memset(&MainData.pre_saveem_data, 0, sizeof(em_data_t));
+		
+		// 将清零后的数据复制到write_data，并计算CRC
+		memcpy(write_data.data, &EM_DATA, EM_DATA_LEN);
+		uint16_t crc = do_CRC(write_data.data, EM_DATA_LEN);
+		write_data.crc[0] = (crc >> 8) & 0xFF;
+		write_data.crc[1] = crc & 0xFF;
+		
+		// 8个区域的数据全部清空，使用清零后的数据写入
+		for(int i =0 ; i< EEPROM_EM_AREA_NUM; i++)
+		{
+			eeprom_write(area_start_addr[i], (uint8_t*)&write_data, sizeof(Em_Eeprom_Data_t));
+		}
+		
+		MainData.em_saveArea_index = 0;
+		DataLayer_operation(MAINDATA_WRITE , DATALAYER_OPERATION_EM_SAVEAREA_INDEX);
+		
+		// 读取eeprom, 更新全局变量数据（此时读取的应该是清零后的数据）
+		emData_init_fromEeprom();	
+		
+}
+
+volatile uint16_t gui_alert_report_Event;
 
 
 /*-------------------------------------------------------
@@ -1017,13 +1140,7 @@ uint8_t	DataLayer_operation(maindata_rw_t rw,DataLayer_operation_t operation)
 
 				break;
 			
-			// 各种总做功数据
-			case DATALAYER_OPERATION_EM_DATA:
-				addr = ((uint8_t *)&MainData.em_data - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.em_data);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.em_data,buf,num);
-				break;
+
 			
 			
 			case DATALAYER_OPERATION_TIME:
@@ -1241,9 +1358,16 @@ uint8_t	DataLayer_operation(maindata_rw_t rw,DataLayer_operation_t operation)
 				DataLayer_storage_read(addr + EEPROM_START_ADDR, buf, num);
 				memcpy(&em_config.power_coefficient , buf,  num);
 				break;
+			        //计量数据存储位置读取
+		case DATALAYER_OPERATION_EM_SAVEAREA_INDEX:
+			addr = ((uint8_t *)&MainData.em_saveArea_index - (uint8_t *)&MainData.MainData_EE_start);
+			num = sizeof(MainData.em_saveArea_index);
+			DataLayer_storage_read(addr + EEPROM_START_ADDR, buf, num);
+			memcpy(&MainData.em_saveArea_index, buf, num);	
+            break;
 			
-			default:
-				break;
+		default:
+			break;
 		}
 
 		break;
@@ -1280,14 +1404,7 @@ uint8_t	DataLayer_operation(maindata_rw_t rw,DataLayer_operation_t operation)
 				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
 				break;
 			
-			case DATALAYER_OPERATION_EM_DATA:
-				addr = ((uint8_t *)&MainData.em_data - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.em_data);
-				// memset(buf,0,num);
-				// DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);	//先清零E2
-				memcpy(buf,&MainData.em_data,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
+
 			
 			case  DATALAYER_OPERATION_TIME: 
 				addr = ((uint8_t *)&MainData.mytmstruct - (uint8_t *)&MainData.MainData_EE_start); 
@@ -1540,6 +1657,15 @@ uint8_t	DataLayer_operation(maindata_rw_t rw,DataLayer_operation_t operation)
 				DataLayer_storage_write(addr + EEPROM_START_ADDR, buf, num);
 				break;
 			
+			//计量数据存储的index 写入
+			case DATALAYER_OPERATION_EM_SAVEAREA_INDEX:
+				addr = ((uint8_t *)&MainData.em_saveArea_index - (uint8_t *)&MainData.MainData_EE_start);
+				num = sizeof(MainData.em_saveArea_index);
+				memcpy(buf, &MainData.em_saveArea_index, num);
+				DataLayer_storage_write(addr + EEPROM_START_ADDR, buf, num);
+			break;	
+
+
 			default:
 				break;
 		}
@@ -1594,6 +1720,31 @@ uint8_t DataLayer_add_CheckCode(uint8_t *buf,uint32_t num)
 }
 
 
+#include <stdint.h>
+#include <stddef.h>
+
+// 简化的CRC32实现（IEEE 802.3标准）
+uint32_t do_CRC(const uint8_t *new_data, size_t lenda) {
+    if (new_data == NULL || lenda == 0) {
+        return 0;
+    }
+    
+    uint32_t crc = 0xFFFFFFFF;  // 初始值
+    
+    for (size_t i = 0; i < lenda; i++) {
+        crc ^= (uint32_t)new_data[i];  // XOR当前字节
+        
+        for (int bit = 0; bit < 8; bit++) {
+            if (crc & 0x00000001) {
+                crc = (crc >> 1) ^ 0xEDB88320;  // 多项式反转表示
+            } else {
+                crc = crc >> 1;
+            }
+        }
+    }
+    
+    return crc ^ 0xFFFFFFFF;  // 最终异或
+}
 
 //uint8_t	DataLayer_top_write(DataLayer_operation_t operation,uint8_t * in_buf,uint32_t len);
 

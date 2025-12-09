@@ -1,7 +1,7 @@
 /*****************************************************************************************************
-****¹«Ë¾Ãû³Æ£º¡öÎÞÎýÖÐÒÇÖÇÄÜ¿Æ¼¼ÓÐÏÞ¹«Ë¾
-****ÎÄ¼þÃû³Æ£º¡öusart.c
-****Õª    Òª£º¡ö´®¿ÚÄ£¿é
+****ï¿½ï¿½Ë¾ï¿½ï¿½ï¿½Æ£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ü¿Æ¼ï¿½ï¿½ï¿½ï¿½Þ¹ï¿½Ë¾
+****ï¿½Ä¼ï¿½ï¿½ï¿½ï¿½Æ£ï¿½ï¿½ï¿½usart.c
+****Õª    Òªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½
 ******************************************************************************************************/
 #include "usart.h"
 #include "checkmater.h"
@@ -10,40 +10,40 @@
 //#include "mydlms.h"
 #include "main.h"
 
-/* »ù±íAT»º´æ */
+/* ï¿½ï¿½ï¿½ï¿½ATï¿½ï¿½ï¿½ï¿½ */
 uint8_t PC_USART_RX_BUF[PC_USART_REC_LEN];
 uint16_t PC_USART_RX_STA = 0;
 
-/* ÎÞÏßÄ£×éAT»º´æ */
+/* ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½ATï¿½ï¿½ï¿½ï¿½ */
 uint8_t ELC_USART_RX_BUF[ELC_USART_REC_LEN];
 uint16_t ELC_USART_RX_STA = 0;
 
 
-/* ÎÞÏßÄ£×é½ÓÊÕ±êÖ¾Î» */
+/* ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½ï¿½ï¿½Õ±ï¿½Ö¾Î» */
 uint8_t uart1_rec_flag = 0;	
 
 
 
 
 
-/****************´®¿Ú»º´æ³õÊ¼»¯***********************/
+/****************ï¿½ï¿½ï¿½Ú»ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½***********************/
 
 dlms_rx_t dlms_rx = {0};
 dlms_write_setting_t dlms_write_setting = {0};
 
-/* 485´®¿Ú */
+/* 485ï¿½ï¿½ï¿½ï¿½ */
 uint8_t uart0_tx_wp = 0, uart0_tx_rp = 0;
 static uint8_t uart0_tx[uart_sendbuf_max] = {0};
 
-/* ÎÞÏßÄ£×é´®¿Ú */
+/* ï¿½ï¿½ï¿½ï¿½Ä£ï¿½é´®ï¿½ï¿½ */
 uint8_t uart1_tx_wp = 0, uart1_tx_rp = 0;
 static uint8_t uart1_tx[uart_sendbuf_max] = {0};
 
-/* ºìÍâ´®¿Ú */
+/* ï¿½ï¿½ï¿½â´®ï¿½ï¿½ */
 uint8_t uart2_tx_wp = 0, uart2_tx_rp = 0;
 static uint8_t uart2_tx[uart_sendbuf_max] = {0};
 
-/* ¼ÆÁ¿Ð¾Æ¬´®¿Ú */
+/* ï¿½ï¿½ï¿½ï¿½Ð¾Æ¬ï¿½ï¿½ï¿½ï¿½ */
 static uint8_t uart5_tx_wp = 0, uart5_tx_rp = 0;
 static uint8_t uart5_tx[uart_sendbuf_max] = {0};
 
@@ -53,7 +53,7 @@ void uart_gpio_init(UART_TypeDef *uart_name)
     GPIO_InitType GPIO_InitStruct_tx;
     GPIO_InitType GPIO_InitStruct_rx;
 
-	/* 485´®¿Ú*/
+	/* 485ï¿½ï¿½ï¿½ï¿½*/
     if(uart_name == UART0)
     {
         GPIO_InitStruct_tx.GPIO_Pin = GPIO_Pin_2;
@@ -64,7 +64,7 @@ void uart_gpio_init(UART_TypeDef *uart_name)
         GPIO_InitStruct_rx.GPIO_Mode = GPIO_Mode_INPUT;
         GPIO_Init((uint32_t *)GPIOA, &GPIO_InitStruct_rx);
     }
-	/* ÎÞÏßÄ£×é´®¿Ú */
+	/* ï¿½ï¿½ï¿½ï¿½Ä£ï¿½é´®ï¿½ï¿½ */
     else if(uart_name == UART1)
     {
         GPIO_InitStruct_tx.GPIO_Pin = GPIO_Pin_3;
@@ -76,7 +76,7 @@ void uart_gpio_init(UART_TypeDef *uart_name)
         GPIO_Init((uint32_t *)GPIOA, &GPIO_InitStruct_rx);
     }
 
-	/* ºìÍâ´®¿Ú */
+	/* ï¿½ï¿½ï¿½â´®ï¿½ï¿½ */
     if(uart_name == UART2)
     {
         GPIO_InitStruct_tx.GPIO_Pin = GPIO_Pin_4;
@@ -89,7 +89,7 @@ void uart_gpio_init(UART_TypeDef *uart_name)
     }
 
 	
-	/* ¼ÆÁ¿Ð¾Æ¬´®¿Ú */
+	/* ï¿½ï¿½ï¿½ï¿½Ð¾Æ¬ï¿½ï¿½ï¿½ï¿½ */
     else if(uart_name == UART5)
     {
         GPIO_InitStruct_tx.GPIO_Pin = GPIO_Pin_7;
@@ -129,16 +129,16 @@ void uart_interrupt_IRQn_init(UART_TypeDef *uart_name, IRQn_Type	temp)
 /**
  * @brief
  *
- * Í¨ÓÃ´®¿Ú³õÊ¼»¯£¬¿ÉÒÔÅäÖÃ´ó¶àÊý²ÎÊý
+ * Í¨ï¿½Ã´ï¿½ï¿½Ú³ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
  *
- * @param uart_name	´®¿ÚÃû£º/UART0/UART1/UART2/UART4/UART5
- * @param baudrate	²¨ÌØÂÊ£º/1200 9600 µÈ
- * @param FirstBit 	¸ßÎ»ÏÈ´«/µÍÎ»ÏÈ´«£ºUART_FIRSTBIT_LSB/UART_FIRSTBIT_MSB
- * @param mode		ÊÕ·¢Ê¹ÄÜ£º/UART_MODE_OFF/UART_MODE_RX/UART_MODE_TX/UART_MODE_Msk
- * @param Parity	Ð£Ñé£º/UART_PARITY_NONE/UART_PARITY_0(¹Ì¶¨Îª0)/UART_PARITY_1(¹Ì¶¨Îª1)/UART_PARITY_EVEN/UART_PARITY_ODD
- * @param WordLen	Êý¾Ý³¤¶È£º/UART_WORDLEN_8B/UART_WORDLEN_9B
- * @param uart_int_en ÖÐ¶ÏÊ¹ÄÜ£º/UART_INT_NONE/UART_INT_RX/UART_INT_TXDONE/UART_INT_TXRX
- * @return ÎÞ
+ * @param uart_name	ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½/UART0/UART1/UART2/UART4/UART5
+ * @param baudrate	ï¿½ï¿½ï¿½ï¿½ï¿½Ê£ï¿½/1200 9600 ï¿½ï¿½
+ * @param FirstBit 	ï¿½ï¿½Î»ï¿½È´ï¿½/ï¿½ï¿½Î»ï¿½È´ï¿½ï¿½ï¿½UART_FIRSTBIT_LSB/UART_FIRSTBIT_MSB
+ * @param mode		ï¿½Õ·ï¿½Ê¹ï¿½Ü£ï¿½/UART_MODE_OFF/UART_MODE_RX/UART_MODE_TX/UART_MODE_Msk
+ * @param Parity	Ð£ï¿½é£º/UART_PARITY_NONE/UART_PARITY_0(ï¿½Ì¶ï¿½Îª0)/UART_PARITY_1(ï¿½Ì¶ï¿½Îª1)/UART_PARITY_EVEN/UART_PARITY_ODD
+ * @param WordLen	ï¿½ï¿½ï¿½Ý³ï¿½ï¿½È£ï¿½/UART_WORDLEN_8B/UART_WORDLEN_9B
+ * @param uart_int_en ï¿½Ð¶ï¿½Ê¹ï¿½Ü£ï¿½/UART_INT_NONE/UART_INT_RX/UART_INT_TXDONE/UART_INT_TXRX
+ * @return ï¿½ï¿½
  */
 void uart_init(UART_TypeDef *uart_name, uint32_t baudrate, uint32_t FirstBit, uint32_t mode, uint32_t Parity, uint32_t WordLen, uint32_t uart_int_en)
 {
@@ -214,24 +214,24 @@ void uart_init(UART_TypeDef *uart_name, uint32_t baudrate, uint32_t FirstBit, ui
     }
 }
 /*****************************************************************************************************
-º¯ÊýÃû³Æ£º	void pc_usart_rx_irq(void)
-º¯Êý¹¦ÄÜ£º	¶ÔUSART½ÓÊÕÖÐ¶Ï·þÎñ³ÌÐò
-ÊäÈë²ÎÊý£º	ÎÞ
-·µ»Ø²ÎÊý£º	ÎÞ
+ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ£ï¿½	void pc_usart_rx_irq(void)
+ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ü£ï¿½	ï¿½ï¿½USARTï¿½ï¿½ï¿½ï¿½ï¿½Ð¶Ï·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½	ï¿½ï¿½
+ï¿½ï¿½ï¿½Ø²ï¿½ï¿½ï¿½ï¿½ï¿½	ï¿½ï¿½
 ******************************************************************************************************/
-// »ù±íATÖ¸Áî½ÓÊÕ
+// ï¿½ï¿½ï¿½ï¿½ATÖ¸ï¿½ï¿½ï¿½ï¿½ï¿½
 void elc_usart_rx_byte(uint8_t res)
 {
-    if ((ELC_USART_RX_STA & 0x8000) == 0) //½ÓÊÕÎ´Íê³É
+    if ((ELC_USART_RX_STA & 0x8000) == 0) //ï¿½ï¿½ï¿½ï¿½Î´ï¿½ï¿½ï¿½
 	{
-        if (ELC_USART_RX_STA & 0x4000) //½ÓÊÕµ½ÁË'\r'
+        if (ELC_USART_RX_STA & 0x4000) //ï¿½ï¿½ï¿½Õµï¿½ï¿½ï¿½'\r'
         {
             if (res != '\n')
-                ELC_USART_RX_STA = 0; //½ÓÊÕ´íÎó,ÖØÐÂ¿ªÊ¼
+                ELC_USART_RX_STA = 0; //ï¿½ï¿½ï¿½Õ´ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½Â¿ï¿½Ê¼
             else
-                ELC_USART_RX_STA |= 0x8000; //½ÓÊÕÍê³ÉÁË
+                ELC_USART_RX_STA |= 0x8000; //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 		}
-        else //»¹Ã»ÊÕµ½'\r'
+        else //ï¿½ï¿½Ã»ï¿½Õµï¿½'\r'
         {
             if (res == '\r')
                 ELC_USART_RX_STA |= 0x4000;
@@ -241,24 +241,24 @@ void elc_usart_rx_byte(uint8_t res)
                 ELC_USART_RX_STA++;
 
                 if (ELC_USART_RX_STA > (ELC_USART_REC_LEN - 1))
-                    ELC_USART_RX_STA = 0; //½ÓÊÕÊý¾Ý´íÎó,ÖØÐÂ¿ªÊ¼½ÓÊÕ
+                    ELC_USART_RX_STA = 0; //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý´ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½Â¿ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½
             }
         }
     }
 }
-// Í¨Ñ¶°åATÖ¸Áî½ÓÊÕ
+// Í¨Ñ¶ï¿½ï¿½ATÖ¸ï¿½ï¿½ï¿½ï¿½ï¿½
 void pc_usart_rx_byte(uint8_t res)
 {
-    if ((PC_USART_RX_STA & 0x8000) == 0) //½ÓÊÕÎ´Íê³É
+    if ((PC_USART_RX_STA & 0x8000) == 0) //ï¿½ï¿½ï¿½ï¿½Î´ï¿½ï¿½ï¿½
 	{
-        if (PC_USART_RX_STA & 0x4000) //½ÓÊÕµ½ÁË'\r'
+        if (PC_USART_RX_STA & 0x4000) //ï¿½ï¿½ï¿½Õµï¿½ï¿½ï¿½'\r'
         {
             if (res != '\n')
-                PC_USART_RX_STA = 0; //½ÓÊÕ´íÎó,ÖØÐÂ¿ªÊ¼
+                PC_USART_RX_STA = 0; //ï¿½ï¿½ï¿½Õ´ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½Â¿ï¿½Ê¼
             else
-                PC_USART_RX_STA |= 0x8000; //½ÓÊÕÍê³ÉÁË
+                PC_USART_RX_STA |= 0x8000; //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 		}
-        else //»¹Ã»ÊÕµ½'\r'
+        else //ï¿½ï¿½Ã»ï¿½Õµï¿½'\r'
         {
             if (res == '\r')
                 PC_USART_RX_STA |= 0x4000;
@@ -268,14 +268,14 @@ void pc_usart_rx_byte(uint8_t res)
                 PC_USART_RX_STA++;
 
                 if (PC_USART_RX_STA > (PC_USART_REC_LEN - 1))
-                    PC_USART_RX_STA = 0; //½ÓÊÕÊý¾Ý´íÎó,ÖØÐÂ¿ªÊ¼½ÓÊÕ
+                    PC_USART_RX_STA = 0; //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý´ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½Â¿ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½
 			}
         }
     }
 }
 
 
-/* 485´®¿Ú */
+/* 485ï¿½ï¿½ï¿½ï¿½ */
 void uart0_SendBuf(uint8_t *buff, uint8_t len)
 {
     GPIO_WriteBit((uint32_t *)GPIOE, GPIO_Pin_1, 1);
@@ -368,15 +368,15 @@ void UART0_IRQHandler()
 
 
 
-/*  ÎÞÏßÄ£×é´®¿Ú */
+/*  ï¿½ï¿½ï¿½ï¿½Ä£ï¿½é´®ï¿½ï¿½ */
 void uart1_sendbuf(uint8_t *buff, uint8_t len)
 {
-	// ÎÞÏß´®¿Ú½ÓÊÕµ½Êý¾Ý¹ýÔÙ·¢ËÍ	»òÕßATÍ¸´«Ö¸ÁîÒ²·¢ËÍ
+	// ï¿½ï¿½ï¿½ß´ï¿½ï¿½Ú½ï¿½ï¿½Õµï¿½ï¿½ï¿½ï¿½Ý¹ï¿½ï¿½Ù·ï¿½ï¿½ï¿½	ï¿½ï¿½ï¿½ï¿½ATÍ¸ï¿½ï¿½Ö¸ï¿½ï¿½Ò²ï¿½ï¿½ï¿½ï¿½
 //	if (uart1_rec_flag == 1)
 //	{
 		if(len)
 		{
-			// 4GÍ¸´«Ð­ÒéÒªÈ¥µôÐ£Ñé£¬²»È»Æ½Ì¨½âÎö²»ÁË
+			// 4GÍ¸ï¿½ï¿½Ð­ï¿½ï¿½ÒªÈ¥ï¿½ï¿½Ð£ï¿½é£¬ï¿½ï¿½È»Æ½Ì¨ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 			#if(communication_type_4G)
 			for (uint8_t j = 0; j < len; j ++)
 			{
@@ -424,30 +424,31 @@ void uart1_SendData(uint8_t ch)
 
 uint8_t temp[200];
 static uint8_t tempcnt = 0;
-// UART1_IRQHandlerÖÐ¶Ï·þÎñº¯Êý 
+// UART1_IRQHandlerï¿½Ð¶Ï·ï¿½ï¿½ï¿½ï¿½ï¿½ 
 void UART1_IRQHandler() 
 {
 	static uint8_t data;
 
-	// ½ÓÊÕÖÐ¶Ï
+	// ï¿½ï¿½ï¿½ï¿½ï¿½Ð¶ï¿½
     if (UART_GetINTStatus(UART1, UART_INTSTS_RX))
     {
 		uart1_rec_flag = 1;	
 		data = UART_ReceiveData(UART1);	
 		
-			#if (communication_type_LORA)
+			#if (communication_type_Normal)
 			elc_usart_rx_byte(data);
 			#endif
 			
-			// Æ½Ì¨·¢ËÍ¹ýÀ´µÄÊý¾ÝÊÇ²»´øÅ¼Ð£ÑéµÄ£¬ÒªÔö¼ÓÅ¼Ð£Ñé£¬²»È»»ù±í½âÎö²»ÁË
-			#if (communication_type_4G)
+			
+			// Æ½Ì¨ï¿½ï¿½ï¿½Í¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç²ï¿½ï¿½ï¿½Å¼Ð£ï¿½ï¿½Ä£ï¿½Òªï¿½ï¿½ï¿½ï¿½Å¼Ð£ï¿½é£¬ï¿½ï¿½È»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+			#if (communication_type_4GTrans)
 			uint8_t even_data = add_even_parity(data);
 			if(flag == 1)
 			{
-				//µÈ´ý·Ö°ü
+				//ï¿½È´ï¿½ï¿½Ö°ï¿½
 				if(data == 0x06)
 				{
-					//Õý³£·Ö°ü
+					//ï¿½ï¿½ï¿½ï¿½ï¿½Ö°ï¿½
 					timeout_counter = 0;
 					memcpy(uart_buf1, &even_data, 1);
 				}
@@ -456,7 +457,6 @@ void UART1_IRQHandler()
 			{
 				DLMS62056_REV(even_data);
 			}
-			uart2_SendData(even_data);
 			#endif
 			
 		uart2_SendData(data);
@@ -474,7 +474,7 @@ void UART1_IRQHandler()
 	}
 }
 
-/* ºìÍâ´®¿Ú */
+/* ï¿½ï¿½ï¿½â´®ï¿½ï¿½ */
 void uart2_SendData(uint8_t ch)
 {
     if (uart2_tx_wp == uart2_tx_rp)// if (uart2_tx_cnt == 0)
@@ -533,10 +533,10 @@ void UART2_IRQHandler(void)
 		
         if(flag == 1)
         {
-            //µÈ´ý·Ö°ü
+            //ï¿½È´ï¿½ï¿½Ö°ï¿½
             if(data == 0x06)
             {
-                //Õý³£·Ö°ü
+                //ï¿½ï¿½ï¿½ï¿½ï¿½Ö°ï¿½
                 timeout_counter = 0;
                 memcpy(uart_buf1, &data, 1);
             }
@@ -563,7 +563,7 @@ void UART2_IRQHandler(void)
 }
 
 
-/* ¼ÆÁ¿Ä£×é´®¿Ú */ 
+/* ï¿½ï¿½ï¿½ï¿½Ä£ï¿½é´®ï¿½ï¿½ */ 
 void uart5_sendbuf(uint8_t *buff, uint8_t len)
 {
     if(len)
@@ -607,18 +607,18 @@ void uart5_SendData(uint8_t ch)
 void UART5_IRQHandler(void)
 {
 
-    if(UART5->INTSTS & BIT5)	//·¢ËÍÍê³É
+    if(UART5->INTSTS & BIT5)	//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	{
-        UART5->INTSTS = BIT5;	//Ð´1ÇåÁã
+        UART5->INTSTS = BIT5;	//Ð´1ï¿½ï¿½ï¿½ï¿½
 //		  uint8_t c[1]={0x88};
 //      uart1_sendbuf(c,1);
         Uart5_Transmit();
 
     }
 
-    if(UART5->INTSTS & BIT1)	//½ÓÊÕÍê³É
+    if(UART5->INTSTS & BIT1)	//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     {
-        UART5->INTSTS = BIT1;	//Ð´1ÇåÁã
+        UART5->INTSTS = BIT1;	//Ð´1ï¿½ï¿½ï¿½ï¿½
 //    		uint8_t c[1]={0x33};
 //              uart1_sendbuf(c,1);
         Uart5_Receive();
@@ -630,29 +630,29 @@ void usart_init(void)
 {
     if(MainData.em_special.changnei == 0x01)
     {
-        uart_init(UART0, 2400, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_EVEN, UART_WORDLEN_9B, UART_INT_Msk); //485Í¨Ñ¶¿Ú
+        uart_init(UART0, 2400, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_EVEN, UART_WORDLEN_9B, UART_INT_Msk); //485Í¨Ñ¶ï¿½ï¿½
         uart0_tx_wp = 0;
         uart0_tx_rp = 0;
 
-        uart_init(UART2, 2400, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_EVEN, UART_WORDLEN_9B, UART_INT_Msk); //ºìÍâÍ¨Ñ¶¿Ú
+        uart_init(UART2, 2400, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_EVEN, UART_WORDLEN_9B, UART_INT_Msk); //ï¿½ï¿½ï¿½ï¿½Í¨Ñ¶ï¿½ï¿½
         uart2_tx_wp = 0;
         uart2_tx_rp = 0;
 
     }
     else
     {
-        uart_init(UART0, 9600, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_NONE, UART_WORDLEN_8B, UART_INT_Msk); //485Í¨Ñ¶¿Ú
+        uart_init(UART0, 9600, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_NONE, UART_WORDLEN_8B, UART_INT_Msk); //485Í¨Ñ¶ï¿½ï¿½
         uart0_tx_wp = 0;
         uart0_tx_rp = 0;
 
-        uart_init(UART2, 9600, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_NONE, UART_WORDLEN_8B, UART_INT_Msk); //ºìÍâÍ¨Ñ¶¿Ú
+        uart_init(UART2, 9600, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_NONE, UART_WORDLEN_8B, UART_INT_Msk); //ï¿½ï¿½ï¿½ï¿½Í¨Ñ¶ï¿½ï¿½
         uart2_tx_wp = 0;
         uart2_tx_rp = 0;
     }
 
-    product_process(3, 1001, 1); //¼ì²â×´Ì¬±ä¸ü
+    product_process(3, 1001, 1); //ï¿½ï¿½ï¿½×´Ì¬ï¿½ï¿½ï¿½
 	
-    uart_init(UART1, 2400, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_EVEN, UART_WORDLEN_9B, UART_INT_Msk); // ÎÞÏßÄ£×é
+    uart_init(UART1, 2400, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_EVEN, UART_WORDLEN_9B, UART_INT_Msk); // ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½
     uart1_tx_wp = 0;
     uart1_tx_rp = 0;
 

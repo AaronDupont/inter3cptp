@@ -1677,3 +1677,61 @@ static at_result_t at_pcoef_setup(const char *args)
 }
 AT_CMD_EXPORT("AT+PCOEF", "=<coefficient>", NULL, at_pcoef_query, at_pcoef_setup, NULL);
 
+
+
+void alert_report_event_eventproc(void)
+{
+	if(gui_alert_report_Event & FLAG_ALERT_METER_COVER_OPEN){
+		log_print1(LL_ALL ,"AT+ALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",(rTime.Year-2000)
+                                                                        ,(rTime.Month)
+                                                                        ,(rTime.Date)
+                                                                        ,(rTime.Hours)
+                                                                        ,(rTime.Minutes)
+                                                                        ,(rTime.Seconds)
+                                                                        ,0x01);
+		gui_alert_report_Event &=~FLAG_ALERT_METER_COVER_OPEN;
+	}else if(gui_alert_report_Event & FLAG_ALERT_METER_TERMINAL_COVER_OPEN){
+		log_print1(LL_ALL,"AT+ALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",(rTime.Year-2000)
+                                                                        ,(rTime.Month)
+                                                                        ,(rTime.Date)
+                                                                        ,(rTime.Hours)
+                                                                        ,(rTime.Minutes)
+                                                                        ,(rTime.Seconds)
+                                                                        ,0x02);
+		gui_alert_report_Event &=~FLAG_ALERT_METER_TERMINAL_COVER_OPEN;
+	}
+	else if(gui_alert_report_Event & FLAG_ALERT_REVERSE_CURRENT){
+		log_print1(LL_ALL,"AT+ALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",(rTime.Year-2000)
+                                                                        ,(rTime.Month)
+                                                                        ,(rTime.Date)
+                                                                        ,(rTime.Hours)
+                                                                        ,(rTime.Minutes)
+                                                                        ,(rTime.Seconds)
+                                                                        ,0x04);
+		gui_alert_report_Event &=~FLAG_ALERT_REVERSE_CURRENT;
+	}
+	else if(gui_alert_report_Event & FLAG_ALERT_POWER_ON){
+		gui_alert_report_Event &=~FLAG_ALERT_POWER_ON;
+	}
+	else if (gui_alert_report_Event&FLAG_ALERT_TINE_SET){
+		log_print1(LL_ALL,"AT+ALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",(rTime.Year-2000)
+                                                                        ,(rTime.Month)
+                                                                        ,(rTime.Date)
+                                                                        ,(rTime.Hours)
+                                                                        ,(rTime.Minutes)
+                                                                        ,(rTime.Seconds)
+                                                                        ,0x10);
+		gui_alert_report_Event &=~FLAG_ALERT_TINE_SET;
+	}
+	else if (gui_alert_report_Event&FLAG_ALERT_BYPASS){
+		log_print1(LL_ALL,"AT+ALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",(rTime.Year-2000)
+                                                                        ,(rTime.Month)
+                                                                        ,(rTime.Date)
+                                                                        ,(rTime.Hours)
+                                                                        ,(rTime.Minutes)
+                                                                        ,(rTime.Seconds)
+                                                                        ,0x20);
+		gui_alert_report_Event &=~FLAG_ALERT_BYPASS;
+	}
+	
+}

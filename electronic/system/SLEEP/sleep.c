@@ -147,8 +147,10 @@ void enter_low_power_proc(void)
 
         if (METER_TEMP_WAKE_UP_FLAG == 0)   // 只有当处于非临时唤醒状态,才需要保存电能数据和事件
         {
+            save_emData();
+						DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_EM_SAVEAREA_INDEX); //存入电能存储块索引
+					
             DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_TIME); //写入epprom
-            DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_EM_DATA); //写入电能epprom
             standard_evevt_down();//下电事件
             three_pha_energy(1);//立即存储一次计量数据
 
@@ -259,6 +261,8 @@ void mcu_init(uint8_t num)
         ANA->REGA &= (0xFB);  //模拟寄存器 10
         WDT_Clear();
         DataLayer_storage_init();//存储初始化
+				emData_init_fromEeprom();	 // 根据存储索引最新的位置， 读取最新的计量数据， 刷新到全局变量
+			
         WDT_Clear();
         usart_init();
         WDT_Clear();

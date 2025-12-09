@@ -715,9 +715,9 @@ void dtl645checkmeter_analysis()
                     if((compareArrays(databuf, checkmater_dlt645.data, 8)) && (EM_SPECIAL.changnei == 1))
                     {
 
-                        memset(&EM_DATA, 0, sizeof(EM_DATA));
-                        DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_EM_DATA); //写入epprom
-                        DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_EM_DATA); //写入epprom
+                        clear_eeprm_emData(); // 清楚eeprom中的电能数据
+										
+											
                         MainData.billing_month = 0;// billing初始化清0
                         DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_billing_month); //写入
                         DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_billing_month); //写入
@@ -836,9 +836,12 @@ void three_phase_checkmater_init(void)
     EM_CHECK.A_phase_error_correct.Pa_activepower = 0;
     EM_CHECK.B_phase_error_correct.Pb_activepower = 0;
     EM_CHECK.C_phase_error_correct.Pc_activepower = 0;
-    EM_CHECK.A_phase_error_correct.a_angular_deviation |=  0xffffe00;
-    EM_CHECK.B_phase_error_correct.b_angular_deviation |=  0xffffe00;
-    EM_CHECK.C_phase_error_correct.c_angular_deviation |=  0xffffe00;
+//    EM_CHECK.A_phase_error_correct.a_angular_deviation |=  0xffffe00;
+//    EM_CHECK.B_phase_error_correct.b_angular_deviation |=  0xffffe00;
+//    EM_CHECK.C_phase_error_correct.c_angular_deviation |=  0xffffe00;
+		EM_CHECK.A_phase_error_correct.a_angular_deviation 	=  0;
+    EM_CHECK.B_phase_error_correct.b_angular_deviation  =  0;
+    EM_CHECK.C_phase_error_correct.c_angular_deviation  =  0;
     EM_CHECK.A_phase_error_correct.Pa_activepower_small = 0;
     EM_CHECK.B_phase_error_correct.Pb_activepower_small = 0;
     EM_CHECK.C_phase_error_correct.Pc_activepower_small = 0;

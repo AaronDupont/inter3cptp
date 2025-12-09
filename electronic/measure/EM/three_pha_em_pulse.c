@@ -55,9 +55,9 @@ uint8_t is_screen_full = 0;//屏幕是否满屏
 //清除计量
 void clear_all_CF()
 {
-    memset(&EM_DATA, 0, sizeof(EM_DATA));
-    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_EM_DATA); //写入epprom
-    DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_EM_DATA); //写入epprom
+   
+    
+		clear_eeprm_emData();
 
     is_screen_full = 1;//满屏事件
 }
@@ -80,6 +80,10 @@ void positive_active_total_CF()
 
         EM_DATA.positive_active_total_power += UnitCF;
 
+        if (EM_DATA.positive_active_total_power - MainData.pre_saveem_data.positive_active_total_power >= 0.1)
+        {
+						save_emData();
+        }
 
         // 不同费率判断
         switch (Tariff)
@@ -155,6 +159,11 @@ void opositive_active_total_CF()
 
         EM_DATA.opositive_active_total_power += UnitCF;
 
+        if (EM_DATA.positive_active_total_power - MainData.pre_saveem_data.positive_active_total_power >= 0.1)
+        {
+            save_emData();
+        }
+
         // 不同费率判断
         switch (Tariff)
         {
@@ -229,6 +238,10 @@ void positive_reactive_total_CF()
 
         EM_DATA.positive_reactive_total_power += UnitCF;
 
+        if (EM_DATA.positive_active_total_power - MainData.pre_saveem_data.positive_active_total_power >= 0.1)
+        {
+            save_emData();
+        }
         //gui_SystemEvent |= flgEtGlb_EnergyCalc;
         // 不同费率判断
         switch (Tariff)
@@ -396,6 +409,11 @@ void opositive_reactive_total_CF()
         em_Pulse.total_opositive_reactive_count -= GateCF;
         EM_DATA.opositive_reactive_total_power += UnitCF;
 
+        //
+        if (EM_DATA.positive_active_total_power - MainData.pre_saveem_data.positive_active_total_power >= 0.1)
+        {
+            save_emData();
+        }
         //gui_SystemEvent |= flgEtGlb_EnergyCalc;
         // 不同费率判断
         switch (Tariff)

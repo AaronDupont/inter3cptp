@@ -102,6 +102,7 @@ void standard_evevt_up(void)
     standard_event_store_data_write_to_eeprom(MainData.standard_event_index.standard_event_index,
                                      (uint8_t*)&standard_event_log_posite, 26);//存储数据
     DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_standard_evevt_index); //存储长度
+    gui_alert_report_Event |= FLAG_ALERT_POWER_ON;
 }
 
 //下电事件存储
@@ -141,6 +142,7 @@ void standard_evevt_down(void)
     standard_event_store_data_write_to_eeprom(MainData.standard_event_index.standard_event_index,
                                      (uint8_t*)&standard_event_log_posite, 26);//存储数据
     DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_standard_evevt_index); //存储长度
+    gui_alert_report_Event &=~FLAG_ALERT_POWER_ON;
 }
 
 

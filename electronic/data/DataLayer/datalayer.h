@@ -56,7 +56,13 @@
 #define POWER_COEF_ADDR                      CURRENT_COEF_ADDR + CURRENT_COEF_SIZE
 #define POWER_COEF_SIZE                      sizeof(float)
 
-
+extern volatile uint16_t gui_alert_report_Event;
+#define FLAG_ALERT_METER_COVER_OPEN 0x01 //上表盖开盖告警
+#define FLAG_ALERT_METER_TERMINAL_COVER_OPEN 0x02 //下表盖开盖告警
+#define FLAG_ALERT_REVERSE_CURRENT 0X04 //反向电流告警
+#define FLAG_ALERT_POWER_ON 0X08 //上电告警
+#define FLAG_ALERT_TINE_SET 0X10 //时间设置告警
+#define FLAG_ALERT_BYPASS 0X20 //旁路报警
 
 
 extern	int offset_read;
@@ -542,6 +548,10 @@ typedef  struct
 	uint8_t billing_month;	//当前已经生成billing数据的月份
 	uint8_t relay_state;	// 继电器状态
 	float balance;
+
+	em_data_t pre_saveem_data;//计量的时候比较计量差值的上次计量数据
+	uint8_t em_saveArea_index;
+
 }MainData_t;
 
 extern MainData_t MainData;
@@ -857,6 +867,18 @@ typedef enum
 } maindata_rw_t;
 
 
+#define EEPROM_EM_DATA_ADDR 0x7580	// eeprom 协议起始地址 (30080)
+
+#define EEPROM_EM_AREA_NUM 8  // 8个轮换区域
+#define EM_DATA_LEN sizeof(em_data_t)       // 核心数据长度
+#define AREA_LEN 64 * 3       // 每个区域总长度（含冗余）
+#define CRC_LEN 2          // CRC校验码长度
+
+// 每块数据块中存储的数据结构体
+typedef struct {
+    uint8_t data[EM_DATA_LEN];
+    uint8_t crc[CRC_LEN];
+} Em_Eeprom_Data_t;
 
 
 
@@ -882,6 +904,13 @@ uint8_t DataLayer_add_CheckCode(uint8_t *buf,uint32_t num);
 
 void energy_data_protocol_data_response_use_global_var(float data);
 void DataLayer_operation_use_param(maindata_rw_t rw, EEPROM_PROTOCOL_DATA_T protocol_data, void * data_ptr);
+
+uint8_t rotate_read_em_data(uint8_t* read_data);
+void 	rotate_write_em_data(uint8_t* new_data);
+void  	save_emData(void);
+void  	emData_init_fromEeprom(void);
+void 	clear_eeprm_emData(void);
+
 #endif
 
 

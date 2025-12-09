@@ -179,6 +179,7 @@ void current_reversal_detection(void)
             current_reversal_start();
             current_reversal_start_flag = 0;
             current_reversal_end_flag = 1;
+            gui_alert_report_Event |= FLAG_ALERT_REVERSE_CURRENT;
         }
 
 
@@ -195,6 +196,7 @@ void current_reversal_detection(void)
             current_reversal_over();
             current_reversal_start_flag = 1;
             current_reversal_end_flag = 0;
+            gui_alert_report_Event &=~FLAG_ALERT_REVERSE_CURRENT;
         }
 
     }
@@ -1309,7 +1311,7 @@ void RxReset_V9240(void)		//	V9240rx复位
 
     GPIOB->DAT &= ~ BIT7; //TX输出低电平
 
-    Delay_ms(100);
+    Delay_ms(200);
 
     GPIOB->DAT |= BIT7;//tx恢复高电平
 
