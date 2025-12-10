@@ -106,31 +106,19 @@ void  emData_init_fromEeprom(void)
 // 清除eeprom中全部数据块的计量数据
 void clear_eeprm_emData(void)
 {
-		Em_Eeprom_Data_t write_data;
-		memset(&write_data, 0, sizeof(Em_Eeprom_Data_t));
-		
-		// 先清零内存中的EM_DATA（即MainData.em_data）
-		memset(&EM_DATA, 0, sizeof(em_data_t));
-		memset(&MainData.pre_saveem_data, 0, sizeof(em_data_t));
-		
-		// 将清零后的数据复制到write_data，并计算CRC
-		memcpy(write_data.data, &EM_DATA, EM_DATA_LEN);
-		uint16_t crc = do_CRC(write_data.data, EM_DATA_LEN);
-		write_data.crc[0] = (crc >> 8) & 0xFF;
-		write_data.crc[1] = crc & 0xFF;
-		
-		// 8个区域的数据全部清空，使用清零后的数据写入
-		for(int i =0 ; i< EEPROM_EM_AREA_NUM; i++)
-		{
-			eeprom_write(area_start_addr[i], (uint8_t*)&write_data, sizeof(Em_Eeprom_Data_t));
-		}
-		
-		MainData.em_saveArea_index = 0;
-		DataLayer_operation(MAINDATA_WRITE , DATALAYER_OPERATION_EM_SAVEAREA_INDEX);
-		
-		// 读取eeprom, 更新全局变量数据（此时读取的应该是清零后的数据）
-		emData_init_fromEeprom();	
-		
+	Em_Eeprom_Data_t write_data;
+	memset(&write_data, 0, sizeof(Em_Eeprom_Data_t));
+	// 8个区域的数据全部清空
+	for(int i =0 ; i< EEPROM_EM_AREA_NUM; i++)
+	{
+					eeprom_write(area_start_addr[i], (uint8_t*)&write_data, sizeof(Em_Eeprom_Data_t));
+	}
+	
+	MainData.em_saveArea_index = 0;
+	DataLayer_operation(MAINDATA_WRITE , DATALAYER_OPERATION_EM_SAVEAREA_INDEX);
+	
+	// 读取eeprom, 更新全局变量数据
+	emData_init_fromEeprom();      
 }
 
 volatile uint16_t gui_alert_report_Event = 0;
