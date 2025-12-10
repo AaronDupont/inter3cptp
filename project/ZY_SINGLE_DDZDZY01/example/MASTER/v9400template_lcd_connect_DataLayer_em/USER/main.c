@@ -284,6 +284,14 @@ int main()
 
                     if(err_show_time > 100)
                     {
+                        uint32_t temp = 0x00;
+                        eeprom_read(EEPROM_TYPE - 3, (uint8_t *)&temp, 4);
+                        if (temp == EEPROM_RESET)
+                        {
+                            // 参数初始化标志设置为0x77
+                                MainData.power_up_para_init_flag = 0x77;
+                                DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_power_up_para_init_flag);
+                        }
                         NVIC_SystemReset();//重新启动
                     }
 
