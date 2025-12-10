@@ -2,7 +2,7 @@
 ..\obj\main.o: ..\USER\main.h
 ..\obj\main.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\main.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\main.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\main.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\main.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\main.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\main.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h
@@ -38,13 +38,13 @@
 ..\obj\main.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
 ..\obj\main.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\main.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\main.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\main.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\main.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\main.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\main.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\main.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\main.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\main.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\main.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\main.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\main.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\main.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\main.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\main.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\main.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
 ..\obj\main.o: ..\..\..\..\..\..\electronic\system\LED\led.h
 ..\obj\main.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
@@ -57,7 +57,7 @@
 ..\obj\main.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\main.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
 ..\obj\main.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
-..\obj\main.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\main.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\main.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\main.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\main.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

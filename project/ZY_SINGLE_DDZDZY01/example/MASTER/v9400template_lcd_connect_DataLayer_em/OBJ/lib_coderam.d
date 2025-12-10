@@ -2,7 +2,7 @@
 ..\obj\lib_coderam.o: ..\..\..\..\..\..\drivers\system\lib_CodeRAM.h
 ..\obj\lib_coderam.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\lib_coderam.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\lib_coderam.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\lib_coderam.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\lib_coderam.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\lib_coderam.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\lib_coderam.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h

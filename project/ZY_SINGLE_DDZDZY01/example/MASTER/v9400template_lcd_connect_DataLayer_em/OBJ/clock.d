@@ -1,7 +1,7 @@
 ..\obj\clock.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.c
 ..\obj\clock.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
 ..\obj\clock.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\clock.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\clock.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\clock.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_clk.h
 ..\obj\clock.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\clock.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
@@ -39,10 +39,10 @@
 ..\obj\clock.o: ..\..\..\..\..\..\drivers\system\lib_cortex.h
 ..\obj\clock.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\clock.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\clock.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\clock.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\clock.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\clock.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\clock.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\clock.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\clock.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\clock.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\clock.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\clock.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\clock.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\clock.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\clock.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\clock.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h

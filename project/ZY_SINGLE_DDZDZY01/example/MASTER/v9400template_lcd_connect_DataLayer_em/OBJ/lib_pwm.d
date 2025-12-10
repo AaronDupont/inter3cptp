@@ -2,7 +2,7 @@
 ..\obj\lib_pwm.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_pwm.h
 ..\obj\lib_pwm.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\lib_pwm.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\lib_pwm.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\lib_pwm.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\lib_pwm.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\lib_pwm.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\lib_pwm.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h

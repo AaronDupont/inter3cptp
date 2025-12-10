@@ -1,7 +1,7 @@
 ..\obj\adc.o: ..\..\..\..\..\..\electronic\system\ADC\adc.c
 ..\obj\adc.o: ..\..\..\..\..\..\electronic\system\ADC\adc.h
 ..\obj\adc.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\adc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\adc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\adc.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_clk.h
 ..\obj\adc.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\adc.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
@@ -39,13 +39,13 @@
 ..\obj\adc.o: ..\..\..\..\..\..\drivers\system\lib_cortex.h
 ..\obj\adc.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\adc.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\adc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\adc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\adc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\adc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\adc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\adc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\adc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\adc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\adc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\adc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\adc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\adc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\adc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\adc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\adc.o: ..\..\..\..\..\..\electronic\system\DEBUG\debug.h
 ..\obj\adc.o: ..\USER\main.h
 ..\obj\adc.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
@@ -60,7 +60,7 @@
 ..\obj\adc.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\adc.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
 ..\obj\adc.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
-..\obj\adc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\adc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\adc.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\adc.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\adc.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

@@ -133,7 +133,7 @@ void clear_eeprm_emData(void)
 		
 }
 
-volatile uint16_t gui_alert_report_Event;
+volatile uint16_t gui_alert_report_Event = 0;
 
 
 /*-------------------------------------------------------
@@ -1366,8 +1366,8 @@ uint8_t	DataLayer_operation(maindata_rw_t rw,DataLayer_operation_t operation)
 			memcpy(&MainData.em_saveArea_index, buf, num);	
             break;
 			
-		default:
-			break;
+			default:
+				break;
 		}
 
 		break;

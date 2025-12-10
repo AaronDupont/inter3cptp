@@ -3,7 +3,7 @@
 ..\obj\three_pha_em.o: ..\USER\main.h
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\three_pha_em.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\three_pha_em.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h
@@ -39,13 +39,13 @@
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\three_pha_em.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\three_pha_em.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\three_pha_em.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\three_pha_em.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\three_pha_em.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\three_pha_em.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\three_pha_em.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\three_pha_em.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\three_pha_em.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\three_pha_em.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\three_pha_em.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\three_pha_em.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\three_pha_em.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\three_pha_em.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\electronic\system\LED\led.h
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
@@ -54,7 +54,7 @@
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\electronic\data\DataLayer\myiic.h
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\electronic\measure\EM\three_pha_em.h
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
-..\obj\three_pha_em.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\three_pha_em.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\three_pha_em.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

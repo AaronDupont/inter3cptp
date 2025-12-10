@@ -23,6 +23,7 @@ LINK_STA_t LINK_STA = LINK_STA0; //建立连接状态
 int load_profile_remain_items = 0; //load_profile写入前的个数
 uint8_t first_scroll_flag = 0; //第一屏滚动屏幕设置标志
 uint8_t first_manual_flag = 0; //第二屏非滚动屏幕设置标志
+extern volatile uint16_t gui_alert_report_Event;
 
 
 
@@ -1223,7 +1224,7 @@ void meter_serial_number(void)
 
 void firmware_version(void)
 {
-    uint8_t firmvare_versionData[] = {0x56, 0x31, 0x2e, 0x30, 0x2e, 0x32};//V1.0.2
+    uint8_t firmvare_versionData[] = {0x56, 0x31, 0x2e, 0x30, 0x2e, 0x35};//V1.0.5
 
     uint8_t firmvare_versionDataLength = sizeof(firmvare_versionData) / sizeof(firmvare_versionData[0]);
     outputVariableData(firmvare_versionData, firmvare_versionDataLength);
@@ -6180,6 +6181,7 @@ void clock_write(void)
             DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_CLOCK);
             rtc_write_chage();
             clock_change_flag = 1;
+            gui_alert_report_Event |= FLAG_ALERT_TINE_SET;  //时钟设置事件上报  
             //memset(&password_write.password,0,sizeof(password_write.password));	//清除密码
             //uart0_SendBuf(MainData.demad_register.period_data,2);
             DLMS62056_write_response();

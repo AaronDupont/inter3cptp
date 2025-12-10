@@ -1,7 +1,7 @@
 ..\obj\relay.o: ..\..\..\..\..\..\electronic\system\RELAY\relay.c
 ..\obj\relay.o: ..\..\..\..\..\..\electronic\system\RELAY\relay.h
 ..\obj\relay.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\relay.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\relay.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\relay.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_clk.h
 ..\obj\relay.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\relay.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
@@ -39,13 +39,13 @@
 ..\obj\relay.o: ..\..\..\..\..\..\drivers\system\lib_cortex.h
 ..\obj\relay.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\relay.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\relay.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\relay.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\relay.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\relay.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\relay.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\relay.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\relay.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\relay.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\relay.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\relay.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\relay.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\relay.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\relay.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\relay.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\relay.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\relay.o: ..\USER\main.h
 ..\obj\relay.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
@@ -108,7 +108,7 @@
 ..\obj\relay.o: ..\..\..\..\..\..\electronic\system\SPI\SPI.h
 ..\obj\relay.o: ..\..\..\..\..\..\electronic\system\KH25V16M\KH25V16M.h
 ..\obj\relay.o: ..\..\..\..\..\..\electronic\data\Flash_DataLayer\flash_datalayer.h
-..\obj\relay.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\relay.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\relay.o: ..\..\..\..\..\..\electronic\measure\EM\three_pha_em_pulse.h
 ..\obj\relay.o: ..\..\..\..\..\..\electronic\protocol\ele62056_21\max_demand.h
 ..\obj\relay.o: ..\..\..\..\..\..\electronic\protocol\ele62056_21\protocol_energy.h

@@ -1,7 +1,7 @@
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\electronic\protocol\ele62056_21\power_quality_log.c
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\electronic\protocol\ele62056_21\power_quality_log.h
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\power_quality_log.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\power_quality_log.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_clk.h
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
@@ -39,13 +39,13 @@
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\drivers\system\lib_cortex.h
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\power_quality_log.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\power_quality_log.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\power_quality_log.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\power_quality_log.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\power_quality_log.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\power_quality_log.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\power_quality_log.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\power_quality_log.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\power_quality_log.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\power_quality_log.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\power_quality_log.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\power_quality_log.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\power_quality_log.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\power_quality_log.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\power_quality_log.o: ..\USER\main.h
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
@@ -108,7 +108,7 @@
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\electronic\system\SPI\SPI.h
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\electronic\system\KH25V16M\KH25V16M.h
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\electronic\data\Flash_DataLayer\flash_datalayer.h
-..\obj\power_quality_log.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\power_quality_log.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\electronic\measure\EM\three_pha_em_pulse.h
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\electronic\protocol\ele62056_21\max_demand.h
 ..\obj\power_quality_log.o: ..\..\..\..\..\..\electronic\protocol\ele62056_21\protocol_energy.h

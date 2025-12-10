@@ -2,7 +2,7 @@
 ..\obj\protocol_energy.o: ..\USER\main.h
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\protocol_energy.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\protocol_energy.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h
@@ -38,13 +38,13 @@
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\protocol_energy.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\protocol_energy.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\protocol_energy.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\protocol_energy.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\protocol_energy.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\protocol_energy.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\protocol_energy.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\protocol_energy.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\protocol_energy.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\protocol_energy.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\protocol_energy.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\protocol_energy.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\protocol_energy.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\protocol_energy.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\electronic\system\LED\led.h
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
@@ -57,7 +57,7 @@
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
-..\obj\protocol_energy.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\protocol_energy.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\protocol_energy.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

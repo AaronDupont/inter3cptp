@@ -4,7 +4,7 @@
 ..\obj\eeprom.o: ..\USER\main.h
 ..\obj\eeprom.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\eeprom.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\eeprom.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\eeprom.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\eeprom.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\eeprom.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\eeprom.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h
@@ -40,13 +40,13 @@
 ..\obj\eeprom.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
 ..\obj\eeprom.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\eeprom.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\eeprom.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\eeprom.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\eeprom.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\eeprom.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\eeprom.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\eeprom.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\eeprom.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\eeprom.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\eeprom.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\eeprom.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\eeprom.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\eeprom.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\eeprom.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\eeprom.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\eeprom.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
 ..\obj\eeprom.o: ..\..\..\..\..\..\electronic\system\LED\led.h
 ..\obj\eeprom.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
@@ -58,7 +58,7 @@
 ..\obj\eeprom.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\eeprom.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
 ..\obj\eeprom.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
-..\obj\eeprom.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\eeprom.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\eeprom.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\eeprom.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\eeprom.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

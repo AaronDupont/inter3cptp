@@ -2,7 +2,7 @@
 ..\obj\lib_comp.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_comp.h
 ..\obj\lib_comp.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\lib_comp.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\lib_comp.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\lib_comp.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\lib_comp.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\lib_comp.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\lib_comp.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h

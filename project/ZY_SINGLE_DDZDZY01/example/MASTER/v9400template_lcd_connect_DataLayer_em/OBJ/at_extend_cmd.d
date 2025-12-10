@@ -1,11 +1,11 @@
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\electronic\communicate\AT\at_extend_cmd.c
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\electronic\communicate\AT\at.h
-..\obj\at_extend_cmd.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\at_extend_cmd.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\at_extend_cmd.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
-..\obj\at_extend_cmd.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\at_extend_cmd.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\at_extend_cmd.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\at_extend_cmd.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\at_extend_cmd.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\at_extend_cmd.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\at_extend_cmd.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\at_extend_cmd.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\at_extend_cmd.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_clk.h
@@ -45,8 +45,8 @@
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\drivers\system\lib_cortex.h
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\at_extend_cmd.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\at_extend_cmd.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\at_extend_cmd.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\at_extend_cmd.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\electronic\system\DEBUG\debug.h
 ..\obj\at_extend_cmd.o: ..\USER\main.h
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
@@ -60,7 +60,7 @@
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\electronic\system\RTC\rtc.h
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
-..\obj\at_extend_cmd.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\at_extend_cmd.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\at_extend_cmd.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

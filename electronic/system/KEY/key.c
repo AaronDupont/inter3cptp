@@ -23,6 +23,8 @@ uint32_t key3_count = 0 ;//按键3按下次数
 uint32_t key4_count = 0 ;//按键4按下次数
 uint8_t key1_value = 0;//按键2状态
 uint8_t key2_value = 0;//按键2状态
+extern volatile uint16_t gui_alert_report_Event;
+
 void key_init(void)
 {
     //D12 KEY1  D13  KEY1 KEY2
@@ -498,6 +500,9 @@ void uncap_scan(void)
             KEY_UPCOVER_OPEN_FLAG = 1;	//  一直打开的情况, 只保存一次
             top_first_cover_open(); ///首次打开时间记录
             top_cover_open_event(); // 每次终端开盖记录保存
+
+            gui_alert_report_Event |= FLAG_ALERT_METER_COVER_OPEN;
+
         }
     }
     else     //按下按钮
@@ -528,13 +533,15 @@ void uncap_scan(void)
         clear_wait = 0;			//取消等待
         btn_cover_1ms = 0;  //取消检测
 
-
         /*  上盖事件保存  */
         if (KEY_TERMINALCOVER_OPEN_FLAG == 0 && METER_IIC_INIT_FLAG == 1)   // 上表盖打开标记为0 , 进行一次保存
         {
             KEY_TERMINALCOVER_OPEN_FLAG = 1;	//  一直打开的情况, 只保存一次
             terminal_first_cover_open(); ///首次打开时间记录
             terminal_cover_open_event(); // 每次终端开盖记录保存
+
+            gui_alert_report_Event |= FLAG_ALERT_METER_TERMINAL_COVER_OPEN;
+
         }
     }
     else     //按下按钮

@@ -2,7 +2,7 @@
 ..\obj\rtc.o: ..\USER\main.h
 ..\obj\rtc.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\rtc.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\rtc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\rtc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\rtc.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\rtc.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\rtc.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h
@@ -38,13 +38,13 @@
 ..\obj\rtc.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
 ..\obj\rtc.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\rtc.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\rtc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\rtc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\rtc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\rtc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\rtc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\rtc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\rtc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\rtc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\rtc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\rtc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\rtc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\rtc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\rtc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\rtc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\rtc.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
 ..\obj\rtc.o: ..\..\..\..\..\..\electronic\system\LED\led.h
 ..\obj\rtc.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
@@ -57,7 +57,7 @@
 ..\obj\rtc.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\rtc.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
 ..\obj\rtc.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
-..\obj\rtc.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\rtc.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\rtc.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\rtc.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\rtc.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

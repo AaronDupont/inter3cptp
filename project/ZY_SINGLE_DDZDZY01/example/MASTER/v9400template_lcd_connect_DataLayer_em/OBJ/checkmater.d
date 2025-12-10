@@ -1,7 +1,7 @@
 ..\obj\checkmater.o: ..\..\..\..\..\..\electronic\protocol\645\checkmater\checkmater.c
 ..\obj\checkmater.o: ..\..\..\..\..\..\electronic\protocol\645\checkmater\checkmater.h
 ..\obj\checkmater.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\checkmater.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\checkmater.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\checkmater.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_clk.h
 ..\obj\checkmater.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\checkmater.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
@@ -39,13 +39,13 @@
 ..\obj\checkmater.o: ..\..\..\..\..\..\drivers\system\lib_cortex.h
 ..\obj\checkmater.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\checkmater.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\checkmater.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\checkmater.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\checkmater.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\checkmater.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\checkmater.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\checkmater.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\checkmater.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\checkmater.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\checkmater.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\checkmater.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\checkmater.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\checkmater.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\checkmater.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\checkmater.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\checkmater.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
 ..\obj\checkmater.o: ..\..\..\..\..\..\electronic\system\DEBUG\debug.h
 ..\obj\checkmater.o: ..\USER\main.h
@@ -60,7 +60,7 @@
 ..\obj\checkmater.o: ..\..\..\..\..\..\electronic\system\RTC\rtc.h
 ..\obj\checkmater.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\checkmater.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
-..\obj\checkmater.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\checkmater.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\checkmater.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\checkmater.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\checkmater.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

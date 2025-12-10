@@ -594,7 +594,10 @@ void dtl645checkmeter_analysis()
                         three_phase_volt_correct(); //三相电压比差校正
                         three_phase_current_correct();  //三相电流比差校正
                         three_phase_power_correct();  //三相功率比差校正
+											
                         DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_EM_CHECK); //比差值写入epprom
+											
+											
                         DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_EM_CHECK); //比差值读出epprom)
                         UpdateRaccoonPara();
                         adk_checkmater_response(0, control_code);
@@ -603,8 +606,16 @@ void dtl645checkmeter_analysis()
                     else if(checkmater_dlt645.data[0] == 0x34 && checkmater_dlt645.data[1] == 0x33 && checkmater_dlt645.data[2] == 0x85 && checkmater_dlt645.data[3] == 0x82)
                     {
                         three_phase_power_angle_correct(); //三相功率角差校正
+											Delay_ms(100);
+											//log_print2(LL_ALL ,"before%d", EM_CHECK.A_phase_error_correct.a_angular_deviation);
+											//log_print2(LL_ALL ,"before%d", EM_CHECK.B_phase_error_correct.b_angular_deviation);
+											//log_print2(LL_ALL ,"before%d", EM_CHECK.C_phase_error_correct.c_angular_deviation);
                         DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_EM_CHECK); //角差值写入epprom
-                        DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_EM_CHECK); //比差值读出epprom
+                        DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_EM_CHECK); //比差值读出eppromo
+											//log_print2(LL_ALL ,"after%d", EM_CHECK.A_phase_error_correct.a_angular_deviation);
+											//log_print2(LL_ALL ,"after%d", EM_CHECK.B_phase_error_correct.b_angular_deviation);
+											//log_print2(LL_ALL ,"after%d", EM_CHECK.C_phase_error_correct.c_angular_deviation);
+											
                         UpdateRaccoonPara();
                         //em_Set_checksum();	  // 校验值计算写入
                         adk_checkmater_response(0, control_code);
@@ -715,9 +726,9 @@ void dtl645checkmeter_analysis()
                     if((compareArrays(databuf, checkmater_dlt645.data, 8)) && (EM_SPECIAL.changnei == 1))
                     {
 
-                        clear_eeprm_emData(); // 清楚eeprom中的电能数据
-										
-											
+                        memset(&EM_DATA, 0, sizeof(EM_DATA));
+                        DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_EM_DATA); //写入epprom
+                        DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_EM_DATA); //写入epprom
                         MainData.billing_month = 0;// billing初始化清0
                         DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_billing_month); //写入
                         DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_billing_month); //写入
@@ -1064,7 +1075,7 @@ void three_phase_power_correct(void)  //ADK自动校表1.0	100%
                 break;
 
             case 3:
-                D_phase_power_correct();  //C相功率比差校正
+                D_phase_power_correct();  //D相功率比差校正
                 break;
 
             default:
@@ -1097,11 +1108,12 @@ void A_phase_power_angle_correct(void) //A相功率角差校正
 }
 
 void B_phase_power_angle_correct(void) //B相功率角差校正
-{
+{ 
     EM_CHECK.B_phase_error_correct.b_angular_deviation &= ~0x000001ff  ;
 	log_print2(LL_ALL, "PB:%.2f", EM_VALUE.B_Phase_parameter.Pb);
     EM_VALUE.B_Phase_parameter.b_angular_deviation_err = em_error_compute(EM_VALUE.Rated_Pn, EM_VALUE.B_Phase_parameter.Pb);
-log_print2(LL_ALL, "ErrB:%.2f", EM_VALUE.B_Phase_parameter.b_angular_deviation_err );
+	log_print2(LL_ALL, "ErrB:%.2f", EM_VALUE.B_Phase_parameter.b_angular_deviation_err );
+
     if(EM_VALUE.B_Phase_parameter.b_angular_deviation_err >= 0)
     {
 //        EM_CHECK.B_phase_error_correct.b_angular_deviation |= (int32_t)round(EM_VALUE.B_Phase_parameter.b_angular_deviation_err * 1505.5) & 0x000001ff;
@@ -1123,7 +1135,7 @@ void C_phase_power_angle_correct(void)  //C相功率角差校正
     EM_CHECK.C_phase_error_correct.c_angular_deviation &= ~0x000001ff;
 	log_print2(LL_ALL, "PC:%.2f", EM_VALUE.C_Phase_parameter.Pc);
     EM_VALUE.C_Phase_parameter.c_angular_deviation_err = em_error_compute(EM_VALUE.Rated_Pn, EM_VALUE.C_Phase_parameter.Pc);
-log_print2(LL_ALL, "ErrC:%.2f", EM_VALUE.C_Phase_parameter.c_angular_deviation_err );
+  log_print2(LL_ALL, "ErrC:%.2f", EM_VALUE.C_Phase_parameter.c_angular_deviation_err );
     if(EM_VALUE.C_Phase_parameter.c_angular_deviation_err >= 0)
     {
 //        EM_CHECK.C_phase_error_correct.c_angular_deviation |= (int32_t)round(EM_VALUE.C_Phase_parameter.c_angular_deviation_err * 1505.5) & 0x000001ff;
@@ -1147,8 +1159,8 @@ void three_phase_power_angle_correct(void) //三相功率角差校正
 		
         EM_VALUE.Rated_Pn = (float_t)ul_bx_bcd_to_dec(bcd_buf, 4, 1);// / 1000; //额定功率
 		
-			log_print2(LL_ALL, "PnBefor:%.2f", EM_VALUE.Rated_Pn);
-		
+					log_print2(LL_ALL, "PnBefor:%.2f", EM_VALUE.Rated_Pn);
+
 		if (EM_VALUE.Rated_Pn == 550000)
 			EM_VALUE.Rated_Pn = EM_VALUE.Rated_Pn  / 1000;
 		else if (EM_VALUE.Rated_Pn == 165000)

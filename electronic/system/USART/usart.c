@@ -457,6 +457,7 @@ void UART1_IRQHandler()
 			{
 				DLMS62056_REV(even_data);
 			}
+			uart2_SendData(even_data);
 			#endif
 			
 		uart2_SendData(data);

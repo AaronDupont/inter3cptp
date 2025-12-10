@@ -2,7 +2,7 @@
 ..\obj\debug.o: ..\USER\main.h
 ..\obj\debug.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\debug.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\debug.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\debug.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\debug.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\debug.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\debug.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h
@@ -38,13 +38,13 @@
 ..\obj\debug.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
 ..\obj\debug.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\debug.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\debug.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\debug.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\debug.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\debug.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\debug.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\debug.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\debug.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\debug.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\debug.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\debug.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\debug.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\debug.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\debug.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\debug.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\debug.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
 ..\obj\debug.o: ..\..\..\..\..\..\electronic\system\LED\led.h
 ..\obj\debug.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
@@ -57,7 +57,7 @@
 ..\obj\debug.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\debug.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
 ..\obj\debug.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
-..\obj\debug.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\debug.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\debug.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\debug.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\debug.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

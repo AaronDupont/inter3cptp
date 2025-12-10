@@ -2,7 +2,7 @@
 ..\obj\lib_uart.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_uart.h
 ..\obj\lib_uart.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\lib_uart.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\lib_uart.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\lib_uart.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\lib_uart.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\lib_uart.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\lib_uart.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h

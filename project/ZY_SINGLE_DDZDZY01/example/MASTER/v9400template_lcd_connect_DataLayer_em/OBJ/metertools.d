@@ -2,7 +2,7 @@
 ..\obj\metertools.o: ..\USER\main.h
 ..\obj\metertools.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\metertools.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\metertools.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\metertools.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\metertools.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\metertools.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\metertools.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h
@@ -38,13 +38,13 @@
 ..\obj\metertools.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
 ..\obj\metertools.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\metertools.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\metertools.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\metertools.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\metertools.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\metertools.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\metertools.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\metertools.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\metertools.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\metertools.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\metertools.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\metertools.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\metertools.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\metertools.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\metertools.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\metertools.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\metertools.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
 ..\obj\metertools.o: ..\..\..\..\..\..\electronic\system\LED\led.h
 ..\obj\metertools.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
@@ -57,7 +57,7 @@
 ..\obj\metertools.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\metertools.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
 ..\obj\metertools.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
-..\obj\metertools.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\metertools.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\metertools.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\metertools.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\metertools.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

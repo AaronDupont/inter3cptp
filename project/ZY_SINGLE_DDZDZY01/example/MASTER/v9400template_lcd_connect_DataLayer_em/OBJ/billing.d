@@ -2,7 +2,7 @@
 ..\obj\billing.o: ..\USER\main.h
 ..\obj\billing.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\billing.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\billing.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\billing.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\billing.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\billing.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\billing.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h
@@ -38,13 +38,13 @@
 ..\obj\billing.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
 ..\obj\billing.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\billing.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\billing.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\billing.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\billing.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\billing.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\billing.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\billing.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\billing.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\billing.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\billing.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\billing.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\billing.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\billing.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\billing.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\billing.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\billing.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
 ..\obj\billing.o: ..\..\..\..\..\..\electronic\system\LED\led.h
 ..\obj\billing.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
@@ -57,7 +57,7 @@
 ..\obj\billing.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\billing.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
 ..\obj\billing.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
-..\obj\billing.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\billing.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\billing.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\billing.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\billing.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

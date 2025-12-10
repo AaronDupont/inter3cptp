@@ -2,7 +2,7 @@
 ..\obj\lib_ana.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_ana.h
 ..\obj\lib_ana.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\lib_ana.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\lib_ana.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\lib_ana.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\lib_ana.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\lib_ana.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\lib_ana.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h

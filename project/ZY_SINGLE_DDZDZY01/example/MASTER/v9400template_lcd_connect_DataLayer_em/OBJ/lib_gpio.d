@@ -2,7 +2,7 @@
 ..\obj\lib_gpio.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_gpio.h
 ..\obj\lib_gpio.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\lib_gpio.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\lib_gpio.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\lib_gpio.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\lib_gpio.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\lib_gpio.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\lib_gpio.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h

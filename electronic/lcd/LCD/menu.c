@@ -3131,9 +3131,9 @@ const static keypress_page_map_T keypress_page_map[] =
 	{0x03370C62, "3.7.0"},
 	{0x0B470C62, "4.7.0"},
 	{0x63063C62, "96.6.3"},
+	{0x0B180352, "1.8.0.1"},
 	{0x09071C62, "90.7.1"},
 	{0x09072C62, "90.7.2"},
-	{0x0B180352, "1.8.0.1"},
 	{0x0B181352, "1.8.1.1"},
 	{0x0B182352, "1.8.2.1"},
 	{0x0B183352, "1.8.3.1"},
@@ -5752,7 +5752,7 @@ void all_screen_page_init_add(const char* code_init[], int code_init_count, int 
 void third_screen_page_init_add(void)
 {
     third_screen_index = Menu_THREE_PAGE_Index;
-    const char* third_screen_code_init[] = {"32.7.0", "52.7.0", "72.7.0","90.7.1", "90.7.2","31.7.0", "51.7.0", "71.7.0", "15.7.0",
+    const char* third_screen_code_init[] = {"90.7.1", "90.7.2","32.7.0", "52.7.0", "72.7.0","31.7.0", "51.7.0", "71.7.0", "15.7.0",
                                             "3.7.0", "13.7.0", "14.7.0", "96.6.3", 
                                             
                                            };

@@ -1,7 +1,7 @@
 ..\obj\timer.o: ..\..\..\..\..\..\electronic\system\TIMER\timer\timer.c
 ..\obj\timer.o: ..\..\..\..\..\..\electronic\system\TIMER\timer\timer.h
 ..\obj\timer.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\timer.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_clk.h
 ..\obj\timer.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\timer.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
@@ -39,13 +39,13 @@
 ..\obj\timer.o: ..\..\..\..\..\..\drivers\system\lib_cortex.h
 ..\obj\timer.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\timer.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\timer.o: ..\..\..\..\..\..\electronic\system\TIMER\multi_timer\multi_timer.h
 ..\obj\timer.o: ..\..\..\..\..\..\electronic\measure\EM\three_pha_em_pulse.h
 ..\obj\timer.o: ..\USER\main.h
@@ -61,7 +61,7 @@
 ..\obj\timer.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\timer.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
 ..\obj\timer.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
-..\obj\timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\timer.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\timer.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\timer.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

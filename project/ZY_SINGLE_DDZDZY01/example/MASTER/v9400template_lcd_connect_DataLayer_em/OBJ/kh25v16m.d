@@ -2,7 +2,7 @@
 ..\obj\kh25v16m.o: ..\USER\main.h
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\kh25v16m.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\kh25v16m.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h
@@ -38,13 +38,13 @@
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\kh25v16m.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\kh25v16m.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\kh25v16m.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\kh25v16m.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\kh25v16m.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\kh25v16m.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\kh25v16m.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\kh25v16m.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\kh25v16m.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\kh25v16m.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\kh25v16m.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\kh25v16m.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\kh25v16m.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\kh25v16m.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\electronic\system\LED\led.h
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
@@ -57,7 +57,7 @@
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
-..\obj\kh25v16m.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\kh25v16m.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\kh25v16m.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

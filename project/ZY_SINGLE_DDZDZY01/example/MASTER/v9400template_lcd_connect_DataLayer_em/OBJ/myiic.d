@@ -3,7 +3,7 @@
 ..\obj\myiic.o: ..\USER\main.h
 ..\obj\myiic.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\myiic.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\myiic.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\myiic.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\myiic.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\myiic.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\myiic.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h
@@ -39,13 +39,13 @@
 ..\obj\myiic.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
 ..\obj\myiic.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\myiic.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\myiic.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\myiic.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\myiic.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\myiic.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\myiic.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\myiic.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\myiic.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\myiic.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\myiic.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\myiic.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\myiic.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\myiic.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\myiic.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\myiic.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\myiic.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
 ..\obj\myiic.o: ..\..\..\..\..\..\electronic\system\LED\led.h
 ..\obj\myiic.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
@@ -58,7 +58,7 @@
 ..\obj\myiic.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\myiic.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
 ..\obj\myiic.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
-..\obj\myiic.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\myiic.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\myiic.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\myiic.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\myiic.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

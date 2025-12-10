@@ -10,6 +10,71 @@ void three_pha_check(void); //三相电表检测
 
 #include "main.h"
 
+extern volatile uint16_t gui_alert_report_Event;                  // 上报事件标记变量
+
+/**********************************************************************
+**函数原型:        void SysEventProc(void)
+**函数作用:        系统事件处理
+**入口参数:        无
+**出口参数:        无
+**备    注: 无
+************************************************************************/
+void Alert_report_EventProc(void)
+{
+    if (gui_alert_report_Event & FLAG_ALERT_METER_COVER_OPEN) { // 发送上表盖开盖告警AT
+        log_print1(LL_ALL, "AT+ALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
+                   (rTime.Year),
+                   (rTime.Month),
+                   (rTime.Date),
+                   (rTime.Hours),
+                   (rTime.Minutes),
+                   (rTime.Seconds), 0x01);
+        gui_alert_report_Event &= ~FLAG_ALERT_METER_COVER_OPEN;
+    } else if (gui_alert_report_Event & FLAG_ALERT_METER_TERMINAL_COVER_OPEN) { // 发送尾表盖开盖告警AT
+        log_print1(LL_ALL, "AT+ALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
+                   (rTime.Year),
+                   (rTime.Month),
+                   (rTime.Date),
+                   (rTime.Hours),
+                   (rTime.Minutes),
+                   (rTime.Seconds), 0x02);
+        gui_alert_report_Event &= ~FLAG_ALERT_METER_TERMINAL_COVER_OPEN;
+    } else if (gui_alert_report_Event & FLAG_ALERT_REVERSE_CURRENT) {
+        log_print1(LL_ALL, "AT+ALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
+                   (rTime.Year),
+                   (rTime.Month),
+                   (rTime.Date),
+                   (rTime.Hours),
+                   (rTime.Minutes),
+                   (rTime.Seconds), 0x04);
+        gui_alert_report_Event &= ~FLAG_ALERT_REVERSE_CURRENT;
+    } else if (gui_alert_report_Event & FLAG_ALERT_POWER_ON) {
+        //METER_WAIT_SEND_UP_ALERT_FLAG = 1;
+        gui_alert_report_Event &= ~FLAG_ALERT_POWER_ON;
+    } else if (gui_alert_report_Event & FLAG_ALERT_TINE_SET) {
+        log_print1(LL_ALL, "AT+ALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
+                   (rTime.Year),
+                   (rTime.Month),
+                   (rTime.Date),
+                   (rTime.Hours),
+                   (rTime.Minutes),
+                   (rTime.Seconds), 0x20);
+        gui_alert_report_Event &= ~FLAG_ALERT_TINE_SET;
+    }  else if (gui_alert_report_Event & FLAG_ALERT_BYPASS) {
+        log_print1(LL_ALL, "AT+ALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
+                   (rTime.Year),
+                   (rTime.Month),
+                   (rTime.Date),
+                   (rTime.Hours),
+                   (rTime.Minutes),
+                   (rTime.Seconds), 0x40);
+        gui_alert_report_Event &= ~FLAG_ALERT_BYPASS;
+    } else {
+        gui_alert_report_Event = 0; // 防止出错时,整个循环下面的处理永远被挂起
+    }
+}
+
+
 /**********************************************************************
 **函数原型:	void wdt_init(void)
 **函数作用:	看门狗初始化
@@ -92,6 +157,8 @@ int main()
     rtc_init();//RTC初始化
 	at_server_init();// at初始化
 	relay_state_init();
+    hourly_energy_backup_init();//每个小时存储一次电能到eeprom
+    
     if(Judge_VDCIN(3) == true && MainData.power_up_para_init_flag == 0x77) //有电，且EPPROM初始化值为0x00,未初始化
     {
         while(1)
@@ -115,6 +182,10 @@ int main()
                 QUIT_LOW_POWER_PROCESS();  //退出低功耗处理
                 enter_low_power_proc();   // 进入低功耗模式
 
+                if (gui_alert_report_Event!=0x00){
+                        Alert_report_EventProc();
+                }
+					
                 menu_process(); //显示模块
                 event_clear();  //事件清除
                 WDT_Clear();

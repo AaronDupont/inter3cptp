@@ -1,7 +1,7 @@
 ..\obj\multi_timer.o: ..\..\..\..\..\..\electronic\system\TIMER\multi_timer\multi_timer.c
 ..\obj\multi_timer.o: ..\..\..\..\..\..\electronic\system\TIMER\multi_timer\multi_timer.h
 ..\obj\multi_timer.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\multi_timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\multi_timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\multi_timer.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_clk.h
 ..\obj\multi_timer.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\multi_timer.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
@@ -39,10 +39,10 @@
 ..\obj\multi_timer.o: ..\..\..\..\..\..\drivers\system\lib_cortex.h
 ..\obj\multi_timer.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\multi_timer.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\multi_timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\multi_timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\multi_timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\multi_timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\multi_timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\multi_timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\multi_timer.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\multi_timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\multi_timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\multi_timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\multi_timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\multi_timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\multi_timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\multi_timer.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h

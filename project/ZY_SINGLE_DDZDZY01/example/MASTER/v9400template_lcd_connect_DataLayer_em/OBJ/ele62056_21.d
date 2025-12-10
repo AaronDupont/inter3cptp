@@ -1,7 +1,7 @@
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\electronic\protocol\ele62056_21\ele62056_21.c
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\electronic\protocol\ele62056_21\ele62056_21.h
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\ele62056_21.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\ele62056_21.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_clk.h
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
@@ -39,13 +39,13 @@
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\drivers\system\lib_cortex.h
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\ele62056_21.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\ele62056_21.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\ele62056_21.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\ele62056_21.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\ele62056_21.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\ele62056_21.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\ele62056_21.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\ele62056_21.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\ele62056_21.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\ele62056_21.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\ele62056_21.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\ele62056_21.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\ele62056_21.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\ele62056_21.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\electronic\system\DEBUG\debug.h
 ..\obj\ele62056_21.o: ..\USER\main.h
@@ -60,7 +60,7 @@
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\electronic\system\RTC\rtc.h
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
-..\obj\ele62056_21.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\ele62056_21.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h
@@ -122,4 +122,4 @@
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\electronic\protocol\645\protest\protest.h
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\electronic\protocol\ele62056_21\activity_calendar.h
 ..\obj\ele62056_21.o: ..\..\..\..\..\..\electronic\tools\RTCLIB.h
-..\obj\ele62056_21.o: E:\Program Files\ARM\ARMCC\Bin\..\include\ctype.h
+..\obj\ele62056_21.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\ctype.h

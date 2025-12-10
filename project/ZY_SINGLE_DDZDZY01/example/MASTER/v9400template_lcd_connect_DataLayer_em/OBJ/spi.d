@@ -2,7 +2,7 @@
 ..\obj\spi.o: ..\USER\main.h
 ..\obj\spi.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\spi.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\spi.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\spi.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\spi.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\spi.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\spi.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h
@@ -38,13 +38,13 @@
 ..\obj\spi.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
 ..\obj\spi.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\spi.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\spi.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\spi.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\spi.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\spi.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\spi.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\spi.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\spi.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\spi.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\spi.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\spi.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\spi.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\spi.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\spi.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\spi.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\spi.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
 ..\obj\spi.o: ..\..\..\..\..\..\electronic\system\LED\led.h
 ..\obj\spi.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
@@ -57,7 +57,7 @@
 ..\obj\spi.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\spi.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
 ..\obj\spi.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
-..\obj\spi.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\spi.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\spi.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\spi.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\spi.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

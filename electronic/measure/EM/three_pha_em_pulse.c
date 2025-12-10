@@ -238,10 +238,6 @@ void positive_reactive_total_CF()
 
         EM_DATA.positive_reactive_total_power += UnitCF;
 
-        if (EM_DATA.positive_active_total_power - MainData.pre_saveem_data.positive_active_total_power >= 0.1)
-        {
-            save_emData();
-        }
         //gui_SystemEvent |= flgEtGlb_EnergyCalc;
         // 不同费率判断
         switch (Tariff)
@@ -409,11 +405,6 @@ void opositive_reactive_total_CF()
         em_Pulse.total_opositive_reactive_count -= GateCF;
         EM_DATA.opositive_reactive_total_power += UnitCF;
 
-        //
-        if (EM_DATA.positive_active_total_power - MainData.pre_saveem_data.positive_active_total_power >= 0.1)
-        {
-            save_emData();
-        }
         //gui_SystemEvent |= flgEtGlb_EnergyCalc;
         // 不同费率判断
         switch (Tariff)

@@ -1,7 +1,7 @@
 ..\obj\usart.o: ..\..\..\..\..\..\electronic\system\USART\usart.c
 ..\obj\usart.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
 ..\obj\usart.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\usart.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\usart.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\usart.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_clk.h
 ..\obj\usart.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\usart.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
@@ -39,13 +39,13 @@
 ..\obj\usart.o: ..\..\..\..\..\..\drivers\system\lib_cortex.h
 ..\obj\usart.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\usart.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\usart.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\usart.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\usart.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\usart.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\usart.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\usart.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\usart.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\usart.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\usart.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\usart.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\usart.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\usart.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\usart.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\usart.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\usart.o: ..\..\..\..\..\..\electronic\protocol\645\checkmater\checkmater.h
 ..\obj\usart.o: ..\..\..\..\..\..\electronic\system\DEBUG\debug.h
 ..\obj\usart.o: ..\USER\main.h
@@ -60,7 +60,7 @@
 ..\obj\usart.o: ..\..\..\..\..\..\electronic\system\RTC\rtc.h
 ..\obj\usart.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\usart.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
-..\obj\usart.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\usart.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\usart.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\usart.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\usart.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

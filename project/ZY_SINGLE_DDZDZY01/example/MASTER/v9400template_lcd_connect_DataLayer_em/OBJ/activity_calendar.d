@@ -2,7 +2,7 @@
 ..\obj\activity_calendar.o: ..\USER\main.h
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\activity_calendar.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\activity_calendar.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h
@@ -38,13 +38,13 @@
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\activity_calendar.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\activity_calendar.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\activity_calendar.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\activity_calendar.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\activity_calendar.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\activity_calendar.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\activity_calendar.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\activity_calendar.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\activity_calendar.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\activity_calendar.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\activity_calendar.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\activity_calendar.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\activity_calendar.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\activity_calendar.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\electronic\system\LED\led.h
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
@@ -57,7 +57,7 @@
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
-..\obj\activity_calendar.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\activity_calendar.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\activity_calendar.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

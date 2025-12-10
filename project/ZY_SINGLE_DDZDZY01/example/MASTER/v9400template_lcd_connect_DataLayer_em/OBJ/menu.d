@@ -1,7 +1,7 @@
 ..\obj\menu.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.c
 ..\obj\menu.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
 ..\obj\menu.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\menu.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\menu.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\menu.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_clk.h
 ..\obj\menu.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\menu.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
@@ -39,13 +39,13 @@
 ..\obj\menu.o: ..\..\..\..\..\..\drivers\system\lib_cortex.h
 ..\obj\menu.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\menu.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\menu.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\menu.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\menu.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\menu.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\menu.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\menu.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\menu.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\menu.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\menu.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\menu.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\menu.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\menu.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\menu.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\menu.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\menu.o: ..\USER\main.h
 ..\obj\menu.o: ..\..\..\..\..\..\electronic\system\CLOCK\clock.h
 ..\obj\menu.o: ..\..\..\..\..\..\electronic\system\LED\led.h
@@ -59,7 +59,7 @@
 ..\obj\menu.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
 ..\obj\menu.o: ..\..\..\..\..\..\electronic\lcd\LCD\menu.h
 ..\obj\menu.o: ..\..\..\..\..\..\electronic\system\USART\usart.h
-..\obj\menu.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\menu.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\menu.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxobjects.h
 ..\obj\menu.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\gxignore.h
 ..\obj\menu.o: ..\..\..\..\..\..\electronic\protocol\dlms\DLMS\include\enums.h

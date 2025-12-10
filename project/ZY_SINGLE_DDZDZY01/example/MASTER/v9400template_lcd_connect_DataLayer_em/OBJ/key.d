@@ -1,7 +1,7 @@
 ..\obj\key.o: ..\..\..\..\..\..\electronic\system\KEY\key.c
 ..\obj\key.o: ..\..\..\..\..\..\electronic\system\KEY\key.h
 ..\obj\key.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\key.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\key.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\key.o: ..\..\..\..\..\..\drivers\fwlib\inc\lib_clk.h
 ..\obj\key.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\key.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
@@ -39,13 +39,13 @@
 ..\obj\key.o: ..\..\..\..\..\..\drivers\system\lib_cortex.h
 ..\obj\key.o: ..\..\..\..\..\..\electronic\system\SYSTICK\systick.h
 ..\obj\key.o: ..\..\..\..\..\..\drivers\system\v_stdio.h
-..\obj\key.o: E:\Program Files\ARM\ARMCC\Bin\..\include\string.h
-..\obj\key.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdarg.h
-..\obj\key.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdlib.h
-..\obj\key.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdio.h
-..\obj\key.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdbool.h
-..\obj\key.o: E:\Program Files\ARM\ARMCC\Bin\..\include\math.h
-..\obj\key.o: E:\Program Files\ARM\ARMCC\Bin\..\include\time.h
+..\obj\key.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+..\obj\key.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdarg.h
+..\obj\key.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+..\obj\key.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
+..\obj\key.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
+..\obj\key.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
+..\obj\key.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\time.h
 ..\obj\key.o: ..\..\..\..\..\..\electronic\system\TIMER\timer\timer.h
 ..\obj\key.o: ..\..\..\..\..\..\electronic\system\TIMER\multi_timer\multi_timer.h
 ..\obj\key.o: ..\..\..\..\..\..\electronic\data\DataLayer\datalayer.h
@@ -108,7 +108,7 @@
 ..\obj\key.o: ..\..\..\..\..\..\electronic\system\SPI\SPI.h
 ..\obj\key.o: ..\..\..\..\..\..\electronic\system\KH25V16M\KH25V16M.h
 ..\obj\key.o: ..\..\..\..\..\..\electronic\data\Flash_DataLayer\flash_datalayer.h
-..\obj\key.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stddef.h
+..\obj\key.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
 ..\obj\key.o: ..\..\..\..\..\..\electronic\measure\EM\three_pha_em_pulse.h
 ..\obj\key.o: ..\..\..\..\..\..\electronic\protocol\ele62056_21\max_demand.h
 ..\obj\key.o: ..\..\..\..\..\..\electronic\protocol\ele62056_21\protocol_energy.h

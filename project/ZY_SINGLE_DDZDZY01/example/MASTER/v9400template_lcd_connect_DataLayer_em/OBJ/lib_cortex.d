@@ -2,7 +2,7 @@
 ..\obj\lib_cortex.o: ..\..\..\..\..\..\drivers\system\lib_cortex.h
 ..\obj\lib_cortex.o: ..\..\..\..\..\..\drivers\system\target.h
 ..\obj\lib_cortex.o: ..\..\..\..\..\..\drivers\code\core_cm0.h
-..\obj\lib_cortex.o: E:\Program Files\ARM\ARMCC\Bin\..\include\stdint.h
+..\obj\lib_cortex.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 ..\obj\lib_cortex.o: ..\..\..\..\..\..\drivers\code\cmsis_version.h
 ..\obj\lib_cortex.o: ..\..\..\..\..\..\drivers\code\cmsis_compiler.h
 ..\obj\lib_cortex.o: ..\..\..\..\..\..\drivers\code\cmsis_armcc.h

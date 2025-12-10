@@ -5,46 +5,47 @@ uint16_t bypass_conut = 0;
 
 uint8_t bypass_over_flag = 0;
 uint8_t bypass_start_flag = 1;
+extern volatile uint16_t gui_alert_report_Event;
 
 
-//ï¿½ï¿½Â·ï¿½Â¼ï¿½ï¿½æ´¢
+//ÅÔÂ·ÊÂ¼þ´æ´¢
 void bypass_evevt_start()
 {
-    //....................ï¿½ï¿½Â·Ê±ï¿½ï¿½ï¿½ï¿½ï¿½Ý´æ´¢(fraud detection log)........................................
-    DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_power_quality_index); //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµ
+    //....................ÅÔÂ·Ê±¼äÊý¾Ý´æ´¢(fraud detection log)........................................
+    DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_power_quality_index); //¶Á³öË÷ÒýÖµ
 
     if(MainData.power_quality_index.power_quality_index_sum > 51)
     {
-        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ë£ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ + 1 ï¿½ï¿½ ï¿½ï¿½ï¿½Ë²ï¿½Ö´ï¿½ï¿½
+        // Èç¹û¶àÁË£¬ ×ÜÌõÊý + 1 £¬ ÂúÁË²»Ö´ÐÐ
         MainData.power_quality_index.power_quality_index_sum = 0;
         MainData.power_quality_index.power_quality_index = 0;
     }
 
     if(MainData.power_quality_index.power_quality_index == 50)
     {
-        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½50 ï¿½ï¿½ indexï¿½Ö¸ï¿½0 ï¿½ï¿½ sum = 51
+        // Èç¹ûÌõÊýÊÇ50 £¬ index»Ö¸´0 £¬ sum = 51
         MainData.power_quality_index.power_quality_index = 0;
         MainData.power_quality_index.power_quality_index_sum = 51;
     }
 
-    // ï¿½ï¿½Ö®Ç°ï¿½ï¿½ index + 1
+    // ¼ÓÖ®Ç°£¬ index + 1
     MainData.power_quality_index.power_quality_index++;
 
     if(MainData.power_quality_index.power_quality_index_sum < 51)
     {
-        // ï¿½ï¿½ï¿½Ã»ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ + 1 ï¿½ï¿½ ï¿½ï¿½ï¿½Ë²ï¿½Ö´ï¿½ï¿½
+        // Èç¹ûÃ»Âú£¬ ×ÜÌõÊý + 1 £¬ ÂúÁË²»Ö´ÐÐ
         MainData.power_quality_index.power_quality_index_sum++;
     }
 
 
 
-    // ï¿½ï¿½ï¿½ï¿½
+    // ÈÝÆ÷
     power_quality_log_data_t  power_quality_log_posite;
 
-    // ï¿½ï¿½ï¿½ï¿½Ð­ï¿½ï¿½Ê±ï¿½ï¿½
+    // ¼ÆËãÐ­ÒéÊ±¼ä
     transfer_time_2_str();
 
-    // ï¿½ï¿½Â·ï¿½ï¿½ï¿½ï¿½
+    // ÅÔÂ·Êý¾Ý
     uint8_t bypass_evevt_start_date[26] = {tm_year[0], tm_year[1], tm_year[2], tm_year[3], tm_month[0], tm_month[1], tm_day[0], tm_day[1], 0x30, 0xB1,
                                            tm_hour[0], tm_hour[1], tm_minute[0], tm_minute[1], tm_sec[0], tm_sec[1], 0x30, 0x30, 0x30, 0x30, 0xB7, 0xB8, 0x30, 0x30, 0xC5, 0x41
                                           };
@@ -54,46 +55,46 @@ void bypass_evevt_start()
 
 
 
-    power_quality_store_data_write_to_eeprom(MainData.power_quality_index.power_quality_index, (uint8_t*)&power_quality_log_posite, 26);//ï¿½æ´¢ï¿½ï¿½ï¿½ï¿½
+    power_quality_store_data_write_to_eeprom(MainData.power_quality_index.power_quality_index, (uint8_t*)&power_quality_log_posite, 26);//´æ´¢Êý¾Ý
 
-    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_power_quality_index); //ï¿½æ´¢ï¿½ï¿½ï¿½ï¿½
+    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_power_quality_index); //´æ´¢³¤¶È
 
 }
 
-//ï¿½ï¿½Â·ï¿½Â¼ï¿½ï¿½æ´¢
+//ÅÔÂ·ÊÂ¼þ´æ´¢
 void bypass_over()
 {
-    //....................ï¿½ï¿½Â·Ê±ï¿½ï¿½ï¿½ï¿½ï¿½Ý´æ´¢(fraud detection log)........................................
-    DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_power_quality_index); //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµ
+    //....................ÅÔÂ·Ê±¼äÊý¾Ý´æ´¢(fraud detection log)........................................
+    DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_power_quality_index); //¶Á³öË÷ÒýÖµ
 
     if(MainData.power_quality_index.power_quality_index_sum > 51)
     {
-        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ë£ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ + 1 ï¿½ï¿½ ï¿½ï¿½ï¿½Ë²ï¿½Ö´ï¿½ï¿½
+        // Èç¹û¶àÁË£¬ ×ÜÌõÊý + 1 £¬ ÂúÁË²»Ö´ÐÐ
         MainData.power_quality_index.power_quality_index_sum = 0;
         MainData.power_quality_index.power_quality_index = 0;
     }
 
     if(MainData.power_quality_index.power_quality_index == 50)
     {
-        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½50 ï¿½ï¿½ indexï¿½Ö¸ï¿½0 ï¿½ï¿½ sum = 51
+        // Èç¹ûÌõÊýÊÇ50 £¬ index»Ö¸´0 £¬ sum = 51
         MainData.power_quality_index.power_quality_index = 0;
         MainData.power_quality_index.power_quality_index_sum = 51;
     }
 
-    // ï¿½ï¿½Ö®Ç°ï¿½ï¿½ index + 1
+    // ¼ÓÖ®Ç°£¬ index + 1
     MainData.power_quality_index.power_quality_index++;
 
     if(MainData.power_quality_index.power_quality_index_sum < 51)
     {
-        // ï¿½ï¿½ï¿½Ã»ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ + 1 ï¿½ï¿½ ï¿½ï¿½ï¿½Ë²ï¿½Ö´ï¿½ï¿½
+        // Èç¹ûÃ»Âú£¬ ×ÜÌõÊý + 1 £¬ ÂúÁË²»Ö´ÐÐ
         MainData.power_quality_index.power_quality_index_sum++;
     }
 
-    // ï¿½ï¿½ï¿½ï¿½Ð­ï¿½ï¿½Ê±ï¿½ï¿½
+    // ¼ÆËãÐ­ÒéÊ±¼ä
     transfer_time_2_str();
-    // ï¿½ï¿½ï¿½ï¿½
+    // ÈÝÆ÷
     power_quality_log_data_t  power_quality_log_posite;
-    // ï¿½ï¿½Â·ï¿½ï¿½ï¿½ï¿½
+    // ÅÔÂ·Êý¾Ý
     uint8_t bypass_evevt_start_date[26] = {tm_year[0], tm_year[1], tm_year[2], tm_year[3], tm_month[0], tm_month[1], tm_day[0], tm_day[1], 0x30, 0xB1,
                                            tm_hour[0], tm_hour[1], tm_minute[0], tm_minute[1], tm_sec[0], tm_sec[1], 0x30, 0x30, 0x30, 0x30, 0xB7, 0xB8, 0x30, 0x30, 0xC5, 0x42
                                           };
@@ -103,20 +104,20 @@ void bypass_over()
 
 
 
-    power_quality_store_data_write_to_eeprom(MainData.power_quality_index.power_quality_index, (uint8_t*)&power_quality_log_posite, 26);//ï¿½æ´¢ï¿½ï¿½ï¿½ï¿½
+    power_quality_store_data_write_to_eeprom(MainData.power_quality_index.power_quality_index, (uint8_t*)&power_quality_log_posite, 26);//´æ´¢Êý¾Ý
 
-    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_power_quality_index); //ï¿½æ´¢ï¿½ï¿½ï¿½ï¿½
+    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_power_quality_index); //´æ´¢³¤¶È
 
 }
 
 
 
 /**********************************************************************
-**ï¿½ï¿½ï¿½ï¿½Ô­ï¿½ï¿½:	void bypass_detection(void)
-**ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½:	ï¿½ï¿½Â·ï¿½ï¿½ï¿½
-**ï¿½ï¿½Ú²ï¿½ï¿½ï¿½:	ï¿½ï¿½
-**ï¿½ï¿½ï¿½Ú²ï¿½ï¿½ï¿½:	ï¿½ï¿½
-**ï¿½ï¿½    ×¢:
+**º¯ÊýÔ­ÐÍ:	void bypass_detection(void)
+**º¯Êý×÷ÓÃ:	ÅÔÂ·¼ì²â
+**Èë¿Ú²ÎÊý:	ÎÞ
+**³ö¿Ú²ÎÊý:	ÎÞ
+**±¸    ×¢:
 ************************************************************************/
 void bypass_detection(void)
 {
@@ -166,8 +167,7 @@ void bypass_detection(void)
             bypass_detection_flag = 0;
             bypass_over_flag = 0;
             bypass_start_flag = 1;
-            gui_alert_report_Event &=~FLAG_ALERT_BYPASS;
-
+            gui_alert_report_Event &= ~FLAG_ALERT_BYPASS;
         }
 
 

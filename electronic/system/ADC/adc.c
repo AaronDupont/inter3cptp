@@ -9,6 +9,8 @@ float bat3_vdd = 0;
 float bat_low = 0;//欠压检测次数
 
 uint8_t battery_voltage[5];
+extern volatile uint16_t gui_alert_report_Event;
+
 void GetBat(void)  //电源电压采集模块
 {
     int16_t adc_data = 0;
@@ -50,6 +52,7 @@ void ADC_collect(void)
 						if(bat_low > 10){//满10次
 							EM_SPECIAL.undervoltage = 1;
 							battery_icon_flag = 1;
+							
 						}
             
         }else{//正常
@@ -142,7 +145,7 @@ void standard_evevt_down(void)
     standard_event_store_data_write_to_eeprom(MainData.standard_event_index.standard_event_index,
                                      (uint8_t*)&standard_event_log_posite, 26);//存储数据
     DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_standard_evevt_index); //存储长度
-    gui_alert_report_Event &=~FLAG_ALERT_POWER_ON;
+    gui_alert_report_Event &= ~FLAG_ALERT_POWER_ON;
 }
 
 

@@ -66,6 +66,7 @@
 "..\obj\activity_calendar.o"
 "..\obj\metertools.o"
 "..\obj\rtclib.o"
+"..\obj\energe_backup.o"
 --strict --scatter "..\OBJ\template.sct"
 --summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
 --info sizes --info totals --info unused --info veneers

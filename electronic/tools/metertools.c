@@ -535,3 +535,62 @@ uint8_t trans_data_bit8(uint8_t data)
 {
 	return data & 0x7F;
 }
+
+/**
+ * @brief 将十六进制数转换为BCD码
+ * @param hex 输入的十六进制数（最大支持16位，即0~65535）
+ * @return 对应的BCD码（返回值为0xFFFFFFFF表示输入超出范围）
+ */
+uint32_t hex_to_bcd(uint16_t hex) {
+    uint32_t bcd = 0;
+    uint8_t shift = 0;
+    
+    // 检查输入范围（超过65535无法用4位BCD表示）
+    if (hex > 65535) {
+        return 0xFFFFFFFF; // 错误标识
+    }
+    
+    // 逐位提取十进制数字并转换为BCD
+    while (hex > 0) {
+        // 取当前十进制的个位数字，存入BCD的对应位
+        bcd |= (hex % 10) << shift;
+        // 移除已处理的个位，继续处理更高位
+        hex /= 10;
+        // 移位到下一个BCD位（每4位表示一个十进制数字）
+        shift += 4;
+    }
+    
+    return bcd;
+}
+
+/**
+ * @brief 将BCD码转换为十六进制数（数值）
+ * @param bcd 输入的BCD码（每4位代表一个十进制数字）
+ * @return 对应的十六进制数值（返回值为0xFFFFFFFF表示输入无效或超出范围）
+ */
+uint32_t bbb(uint32_t bcd) {
+    uint32_t value = 0;
+    uint32_t multiplier = 1;
+
+    // 逐个nibble解析，每4位一个BCD十进制数
+    while (bcd > 0) {
+        uint8_t digit = (uint8_t)(bcd & 0xF);
+
+        // 非法BCD位（只能为0~9）
+        if (digit > 9) {
+            return 0xFFFFFFFF;
+        }
+
+        value += (uint32_t)digit * multiplier;
+
+        // 超过16位无符号范围（与hex_to_bcd的输入上限保持一致）
+        if (value > 65535) {
+            return 0xFFFFFFFF;
+        }
+
+        multiplier *= 10;
+        bcd >>= 4;
+    }
+
+    return value;
+}

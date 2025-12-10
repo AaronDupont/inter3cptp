@@ -8,8 +8,8 @@
       "args": [],
       "stopAtEntry": false,
       "externalConsole": true,
-      "cwd": "e:/workspace/三相电表21协议/三相电表21协议/project/ZY_SINGLE_DDZDZY01/example/MASTER/v9400template_lcd_connect_DataLayer_em/USER",
-      "program": "e:/workspace/三相电表21协议/三相电表21协议/project/ZY_SINGLE_DDZDZY01/example/MASTER/v9400template_lcd_connect_DataLayer_em/USER/build/Debug/outDebug",
+      "cwd": "e:/wxl_Work/开发/电表/修改/叙利亚单相电表(STS)/master_sts_xuliya/ZY_ELEC_MASTER_94XX_1.0/project/ZY_SINGLE_DDZDZY01/example/MASTER/v9400template_lcd_connect_DataLayer_em/USER",
+      "program": "e:/wxl_Work/开发/电表/修改/叙利亚单相电表(STS)/master_sts_xuliya/ZY_ELEC_MASTER_94XX_1.0/project/ZY_SINGLE_DDZDZY01/example/MASTER/v9400template_lcd_connect_DataLayer_em/USER/build/Debug/outDebug",
       "MIMode": "gdb",
       "miDebuggerPath": "gdb",
       "setupCommands": [
