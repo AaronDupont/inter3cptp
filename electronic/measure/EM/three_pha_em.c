@@ -1409,8 +1409,9 @@ void measure_para_init(void)
 	// 如果需要手动设置，请根据实际参数重新计算
 	
 	log_print2(LL_ALL, "Pulse_threshold = %d", em_config.Pulse_threshold);
-		em_config.voltage_coefficient = 1.0;
-		em_config.current_coefficient = 1.0;
+		if (em_config.voltage_coefficient == 0&&em_config.current_coefficient == 0)
+        em_config.voltage_coefficient = 1.0,
+		em_config.current_coefficient = 1.0,
         em_config.power_coefficient = 1.0;
     measure_para_Updata();
 

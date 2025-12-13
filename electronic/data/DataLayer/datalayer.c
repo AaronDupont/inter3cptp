@@ -1346,6 +1346,9 @@ uint8_t	DataLayer_operation(maindata_rw_t rw,DataLayer_operation_t operation)
 				DataLayer_storage_read(addr + EEPROM_START_ADDR, buf, num);
 				memcpy(&em_config.power_coefficient , buf,  num);
 				break;
+//		case DATALAYER_OPERATION_SETCOEF_TIME:
+//				
+//				break;
 			        //计量数据存储位置读取
 		case DATALAYER_OPERATION_EM_SAVEAREA_INDEX:
 			addr = ((uint8_t *)&MainData.em_saveArea_index - (uint8_t *)&MainData.MainData_EE_start);
