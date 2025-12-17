@@ -10,8 +10,8 @@ extern uint8_t flag;
 *****************************************************************************/
 
 // 通讯方式
-#define communication_type_Normal			1	// 通用型（4G、lora、NB）接入能源系统
-#define communication_type_4GTrans				0	// 4G 透传使用DLMS协议			
+#define communication_type_LORA				1	// LORA接入能源系统
+#define communication_type_4G				0	// 4G 使用DLMS协议			
 
 
 // clang-format off

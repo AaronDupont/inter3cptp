@@ -1075,11 +1075,6 @@
               <FileType>1</FileType>
               <FilePath>..\..\..\..\..\..\electronic\tools\RTCLIB.c</FilePath>
             </File>
-            <File>
-              <FileName>energe_backup.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\..\..\..\electronic\tools\energe_backup.c</FilePath>
-            </File>
           </Files>
         </Group>
       </Groups>

@@ -1433,7 +1433,7 @@ static at_result_t at_readmeter_query(void)
 	at_log_printf("AT+CURRENT=C,%.4f", EM_VALUE.C_Phase_parameter.Ic);
 	at_log_printf("AT+TOTELPOWER=%.2f", total_power);
 	//at_log_printf("AT+ALARM=%d", top_isopen);Delay_ms(20);
-	at_log_printf("At+ALARM=%d", getAlarmBin(MainData.em_special.undervoltage,MainData.relay_state,top_isopen,terminal_isopen,current_reversal_end_flag,bypass_detection_flag));Delay_ms(20);
+//	at_log_printf("At+ALARM=%d", getAlarmBin(MainData.em_special.undervoltage,MainData.relay_state,top_isopen,terminal_isopen,current_reversal_end_flag,bypass_detection_flag));Delay_ms(20);
 	
 	at_log_printf1("AT+VOLT=A,%.2f", EM_VALUE.A_Phase_parameter.Va);Delay_ms(20);
 	at_log_printf1("AT+VOLT=B,%.2f", EM_VALUE.B_Phase_parameter.Vb);Delay_ms(20);
@@ -1442,7 +1442,7 @@ static at_result_t at_readmeter_query(void)
 	at_log_printf1("AT+CURRENT=B,%.4f", EM_VALUE.B_Phase_parameter.Ib);Delay_ms(20);
 	at_log_printf1("AT+CURRENT=C,%.4f", EM_VALUE.C_Phase_parameter.Ic);Delay_ms(20);
 	at_log_printf1("AT+TOTELPOWER=%.2f", total_power);Delay_ms(20);
-	at_log_printf1("AT+ALARM=%d", getAlarmBin(MainData.em_special.undervoltage,MainData.relay_state,top_isopen,terminal_isopen,current_reversal_end_flag,bypass_detection_flag));Delay_ms(20);
+	//at_log_printf1("AT+ALARM=%d", getAlarmBin(MainData.em_special.undervoltage,MainData.relay_state,top_isopen,terminal_isopen,current_reversal_end_flag,bypass_detection_flag));Delay_ms(20);
 
 	return AT_RESULT_OK;                              
 }
@@ -1955,59 +1955,4 @@ static at_result_t meter_time_set(const char *args)
 }
 AT_CMD_EXPORT("AT+TIME", "=<year-mon-day hour:minu:sec>", NULL, NULL, meter_time_set, NULL)
 
-void alert_report_event_eventproc(void)
-{
-	if(gui_alert_report_Event & FLAG_ALERT_METER_COVER_OPEN){
-		log_print1(LL_ALL ,"AT+ALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",(rTime.Year-2000)
-                                                                        ,(rTime.Month)
-                                                                        ,(rTime.Date)
-                                                                        ,(rTime.Hours)
-                                                                        ,(rTime.Minutes)
-                                                                        ,(rTime.Seconds)
-                                                                        ,0x01);
-		gui_alert_report_Event &=~FLAG_ALERT_METER_COVER_OPEN;
-	}else if(gui_alert_report_Event & FLAG_ALERT_METER_TERMINAL_COVER_OPEN){
-		log_print1(LL_ALL,"AT+ALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",(rTime.Year-2000)
-                                                                        ,(rTime.Month)
-                                                                        ,(rTime.Date)
-                                                                        ,(rTime.Hours)
-                                                                        ,(rTime.Minutes)
-                                                                        ,(rTime.Seconds)
-                                                                        ,0x02);
-		gui_alert_report_Event &=~FLAG_ALERT_METER_TERMINAL_COVER_OPEN;
-	}
-	else if(gui_alert_report_Event & FLAG_ALERT_REVERSE_CURRENT){
-		log_print1(LL_ALL,"AT+ALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",(rTime.Year-2000)
-                                                                        ,(rTime.Month)
-                                                                        ,(rTime.Date)
-                                                                        ,(rTime.Hours)
-                                                                        ,(rTime.Minutes)
-                                                                        ,(rTime.Seconds)
-                                                                        ,0x04);
-		gui_alert_report_Event &=~FLAG_ALERT_REVERSE_CURRENT;
-	}
-	else if(gui_alert_report_Event & FLAG_ALERT_POWER_ON){
-		gui_alert_report_Event &=~FLAG_ALERT_POWER_ON;
-	}
-	else if (gui_alert_report_Event&FLAG_ALERT_TINE_SET){
-		log_print1(LL_ALL,"AT+ALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",(rTime.Year-2000)
-                                                                        ,(rTime.Month)
-                                                                        ,(rTime.Date)
-                                                                        ,(rTime.Hours)
-                                                                        ,(rTime.Minutes)
-                                                                        ,(rTime.Seconds)
-                                                                        ,0x10);
-		gui_alert_report_Event &=~FLAG_ALERT_TINE_SET;
-	}
-	else if (gui_alert_report_Event&FLAG_ALERT_BYPASS){
-		log_print1(LL_ALL,"AT+ALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",(rTime.Year-2000)
-                                                                        ,(rTime.Month)
-                                                                        ,(rTime.Date)
-                                                                        ,(rTime.Hours)
-                                                                        ,(rTime.Minutes)
-                                                                        ,(rTime.Seconds)
-                                                                        ,0x20);
-		gui_alert_report_Event &=~FLAG_ALERT_BYPASS;
-	}
 
-}

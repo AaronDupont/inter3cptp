@@ -540,7 +540,7 @@ void uncap_scan(void)
             terminal_first_cover_open(); ///首次打开时间记录
             terminal_cover_open_event(); // 每次终端开盖记录保存
 
-            gui_alert_report_Event |= FLAG_ALERT_METER_TERMINAL_COVER_OPEN;
+            gui_alert_report_Event |= FLAG_ALERT_TERMINAL_COVER_OPEN;
 
         }
     }

@@ -27,8 +27,6 @@ uint8_t eeprom_init(void)
 			DataLayer_operation(MAINDATA_READ,(DataLayer_operation_t)i);
 		}
 		
-		emDdata_init_fromEeprom();//读取计量存储的最新数据，需要提前读取存储的索引位置
-
 		return 1;
 	}
 	else

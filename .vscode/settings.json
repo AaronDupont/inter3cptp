@@ -56,8 +56,5 @@
   "C_Cpp_Runner.showCompilationTime": false,
   "C_Cpp_Runner.useLinkTimeOptimization": false,
   "C_Cpp_Runner.msvcSecureNoWarnings": false,
-  "svn.ignoreMissingSvnWarning": true,
-  "files.associations": {
-    "main.h": "c"
-  }
+  "svn.ignoreMissingSvnWarning": true
 }

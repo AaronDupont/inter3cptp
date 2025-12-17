@@ -180,7 +180,7 @@ void current_reversal_detection(void)
             current_reversal_start();
             current_reversal_start_flag = 0;
             current_reversal_end_flag = 1;
-            gui_alert_report_Event |= FLAG_ALERT_REVERSE_CURRENT;
+            gui_alert_report_Event |= FLAG_ALERT_REVERSE;
         }
 
 
@@ -197,7 +197,7 @@ void current_reversal_detection(void)
             current_reversal_over();
             current_reversal_start_flag = 1;
             current_reversal_end_flag = 0;
-            gui_alert_report_Event &= ~FLAG_ALERT_REVERSE_CURRENT;
+            gui_alert_report_Event &= ~FLAG_ALERT_REVERSE;
         }
 
     }
@@ -1401,23 +1401,28 @@ void measure_para_init(void)
 {
 	/* 能量桶门限值计算公式：(P * T * N) / 2	参考V9240计算参数表格 */
 	/* 参数：rated_voltage=220V, rated_current=10A, transformer_parameter=1mA, 
-	   resistor_parameter=5.1Ω, Pulse_constant=1200 
-	   根据 em_ctrl_set() 中的公式计算，使用当前参数配置的值 */
-	em_config.Pulse_threshold = 87043573; // 能量桶门限值设置最终位置
+	   resistor_parameter=5.1Ω, Pulse_constant=1200
 	
+	   根据 em_ctrl_set() 中的公式计算，使用当前参数配置的值 */
+	//em_config.Pulse_threshold = 87043573; // 能量桶门限值设置最终位置
+	em_config.Pulse_threshold = 43521786;
 	// 使用 em_ctrl_set() 中已经计算好的值，不再硬编码覆盖
 	// 如果需要手动设置，请根据实际参数重新计算
 	
 	log_print2(LL_ALL, "Pulse_threshold = %d", em_config.Pulse_threshold);
-		if (em_config.voltage_coefficient == 0&&em_config.current_coefficient == 0)
-        em_config.voltage_coefficient = 1.0,
-		em_config.current_coefficient = 1.0,
+	if (em_config.voltage_coefficient == 0&&em_config.current_coefficient == 0)
+    {
+        em_config.voltage_coefficient = 1.0;
+		em_config.current_coefficient = 1.0;
         em_config.power_coefficient = 1.0;
+    }
+	
     measure_para_Updata();
 
 }
 
 /**********************************************************************
+
 **函数原型:	void em_init(void)
 **函数作用:	电能模块初始化
 **入口参数:	无

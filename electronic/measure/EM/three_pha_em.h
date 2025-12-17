@@ -299,7 +299,6 @@ typedef struct
         float_t voltage_coefficient;      // 电压校准系数（默认1.0）
         float_t current_coefficient;      // 电流校准系数（默认1.0）
         float_t power_coefficient;        // 功率校准系数（默认1.0）
-				//uint16_t setCoefficientTime;       // 设置倍比的次数
         
 } em_config_t;
 

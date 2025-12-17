@@ -1224,7 +1224,7 @@ void meter_serial_number(void)
 
 void firmware_version(void)
 {
-    uint8_t firmvare_versionData[] = {0x56, 0x31, 0x2e, 0x30, 0x2e, 0x38};//V1.0.7
+    uint8_t firmvare_versionData[] = {0x56, 0x31, 0x2e, 0x30, 0x2e, 0x39};//V1.0.9
 
     uint8_t firmvare_versionDataLength = sizeof(firmvare_versionData) / sizeof(firmvare_versionData[0]);
     outputVariableData(firmvare_versionData, firmvare_versionDataLength);
@@ -6181,7 +6181,7 @@ void clock_write(void)
             DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_CLOCK);
             rtc_write_chage();
             clock_change_flag = 1;
-            gui_alert_report_Event |= FLAG_ALERT_TINE_SET;  //时钟设置事件上报  
+            gui_alert_report_Event |= FLAG_ALERT_TIME_SET;  //时钟设置事件上报  
             //memset(&password_write.password,0,sizeof(password_write.password));	//清除密码
             //uart0_SendBuf(MainData.demad_register.period_data,2);
             DLMS62056_write_response();
