@@ -183,6 +183,7 @@ int main()
                 enter_low_power_proc();   // 进入低功耗模式
 
                 if (gui_alert_report_Event!=0x00){
+												log_print1();
                         Alert_report_EventProc();
                 }
 					

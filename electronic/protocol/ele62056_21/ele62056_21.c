@@ -1224,7 +1224,7 @@ void meter_serial_number(void)
 
 void firmware_version(void)
 {
-    uint8_t firmvare_versionData[] = {0x56, 0x31, 0x2e, 0x30, 0x2e, 0x37};//V1.0.7
+    uint8_t firmvare_versionData[] = {0x56, 0x31, 0x2e, 0x30, 0x2e, 0x38};//V1.0.7
 
     uint8_t firmvare_versionDataLength = sizeof(firmvare_versionData) / sizeof(firmvare_versionData[0]);
     outputVariableData(firmvare_versionData, firmvare_versionDataLength);
