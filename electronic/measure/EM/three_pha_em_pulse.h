@@ -7,7 +7,7 @@
 #include "menu.h"
 
 
-#define GateCF  4
+#define GateCF  100
 #define UnitCF  0.01
 #define full_screen 99999999   //最大9999999.9kwh
 
