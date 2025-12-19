@@ -153,10 +153,12 @@ int main()
     time_update_storage_1ms = 3600000;
     flash_storage_current_index_1ms = 0;
     max_demand_screen_data_obtain_1ms = 0;
+	  log_print1(LL_ALL,"SOFTWARE_VERSION : %s \r\n",SOFTWARE_VERSION);
     mcu_init(0);//正常初始化
     rtc_init();//RTC初始化
 	at_server_init();// at初始化
 	relay_state_init();
+		
     if(Judge_VDCIN(3) == true && MainData.power_up_para_init_flag == 0x77) //有电，且EPPROM初始化值为0x00,未初始化
     {
         while(1)

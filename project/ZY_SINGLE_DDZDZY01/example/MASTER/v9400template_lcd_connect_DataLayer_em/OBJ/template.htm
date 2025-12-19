@@ -3,7 +3,7 @@
 <title>Static Call Graph - [..\OBJ\template.axf]</title></head>
 <body><HR>
 <H1>Static Call Graph for image ..\OBJ\template.axf</H1><HR>
-<BR><P>#&#060CALLGRAPH&#062# ARM Linker, 5060960: Last Updated: Fri Dec 19 10:26:50 2025
+<BR><P>#&#060CALLGRAPH&#062# ARM Linker, 5060960: Last Updated: Fri Dec 19 11:58:21 2025
 <BR><P>
 <H3>Maximum Stack Usage =       4920 bytes + Unknown(Cycles, Untraceable Function Pointers)</H3><H3>
 Call chain for Maximum Stack Depth:</H3>
@@ -15702,7 +15702,8 @@ Global Symbols
 <LI><a href="#[6a7]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;strlen
 <LI><a href="#[606]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;vsprintf
 </UL>
-<BR>[Called By]<UL><LI><a href="#[770]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;at_server_print_result
+<BR>[Called By]<UL><LI><a href="#[5fc]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;main
+<LI><a href="#[770]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;at_server_print_result
 <LI><a href="#[5b4]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;at_valve_setup
 <LI><a href="#[5b7]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;at_total_power_query
 <LI><a href="#[5b5]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;at_readmeter_query
@@ -15757,7 +15758,7 @@ Global Symbols
 </UL>
 <BR>[Address Reference Count : 1]<UL><LI> ele62056_21.o(.constdata)
 </UL>
-<P><STRONG><a name="[5fc]"></a>main</STRONG> (Thumb, 442 bytes, Stack size 8 bytes, main.o(i.main))
+<P><STRONG><a name="[5fc]"></a>main</STRONG> (Thumb, 452 bytes, Stack size 8 bytes, main.o(i.main))
 <BR><BR>[Stack]<UL><LI>Max Depth = 4920 + Unknown Stack Size
 <LI>Call Chain = main &rArr; DLMS62056_PROCESS &rArr; DLMS62056_DATA_analysis &rArr; configure_data_storage &rArr; DataLayer_operation &rArr; eeprom_write &rArr; eeprom_page_write &rArr; iic_wait_ack &rArr; iic_stop &rArr; GPIO_Init &rArr; GPIOBToF_Init
 </UL>
@@ -15772,6 +15773,7 @@ Global Symbols
 <LI><a href="#[838]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;menu_poweron_process
 <LI><a href="#[69b]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;mcu_init
 <LI><a href="#[831]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;low_power_screen_page_init_add
+<LI><a href="#[771]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;log_print1
 <LI><a href="#[82e]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;loadprofile_data_storage
 <LI><a href="#[82b]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;led_error
 <LI><a href="#[820]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;key_status_scan

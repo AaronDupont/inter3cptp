@@ -65,7 +65,7 @@
 #include "protest.h"
 #include "activity_calendar.h"
 #include "RTCLIB.h"
-
+#define  SOFTWARE_VERSION  "1.1.0"
 
 extern uint8_t three_pha_em_init_state;//计量初始化状态
 
