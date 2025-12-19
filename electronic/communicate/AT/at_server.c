@@ -480,11 +480,10 @@ static uint32_t at_vprintf(const char *format, va_list args)
 	at_print_raw_cmd("ATsend", send_buf, len);
 #endif
 
-	for (i = 0; i < len; i++)
-	{
-		at_byte_send(send_buf[i]);
-	}
-//	uart2_sendbuf((uint8_t*)send_buf, len);
+
+	uart2_sendbuf((uint8_t * )send_buf , len);
+	
+
 	
 
 	return i;
@@ -503,9 +502,11 @@ static uint32_t at_vprintfln(const char *format, va_list args)
 
 	len = at_vprintf(format, args);
 
-	at_byte_send('\r');
-	at_byte_send('\n');
+//	at_byte_send('\r');
+//	at_byte_send('\n');
 
+	uart2_sendbuf( (uint8_t *)AT_CMD_END_MARK , 2);
+	
 	return len + 2;
 }
 

@@ -459,7 +459,7 @@ void UART1_IRQHandler()
 			uart2_SendData(even_data);
 			#endif
 			
-		uart2_SendData(data);
+				uart2_SendData(data);
         UART_ClearINTStatus(UART1, UART_INTSTS_RX);
 	} 
 	else

@@ -1339,12 +1339,12 @@ static at_result_t at_trans_setup(const char *args)
 	result  = strstr(args,"\"");
 	if (result != NULL)
 	{
-		uart1_rec_flag = 1;
+
 		len = strlen(buf);
 		uart1_sendbuf((uint8_t *)buf,len-1);
-		uart1_SendData('\r');
-		uart1_SendData('\n');
-		uart1_rec_flag = 0;
+		uart1_sendbuf((uint8_t *)AT_CMD_END_MARK , 2);
+		
+
 	}
 	else
 	{
@@ -1432,6 +1432,7 @@ static at_result_t at_readmeter_query(void)
 	at_log_printf("AT+CURRENT=B,%.4f", EM_VALUE.B_Phase_parameter.Ib);
 	at_log_printf("AT+CURRENT=C,%.4f", EM_VALUE.C_Phase_parameter.Ic);
 	at_log_printf("AT+TOTELPOWER=%.2f", total_power);
+	
 	//at_log_printf("AT+ALARM=%d", top_isopen);Delay_ms(20);
 //	at_log_printf("At+ALARM=%d", getAlarmBin(MainData.em_special.undervoltage,MainData.relay_state,top_isopen,terminal_isopen,current_reversal_end_flag,bypass_detection_flag));Delay_ms(20);
 	
@@ -1442,11 +1443,52 @@ static at_result_t at_readmeter_query(void)
 	at_log_printf1("AT+CURRENT=B,%.4f", EM_VALUE.B_Phase_parameter.Ib);Delay_ms(20);
 	at_log_printf1("AT+CURRENT=C,%.4f", EM_VALUE.C_Phase_parameter.Ic);Delay_ms(20);
 	at_log_printf1("AT+TOTELPOWER=%.2f", total_power);Delay_ms(20);
+	
+	
 	//at_log_printf1("AT+ALARM=%d", getAlarmBin(MainData.em_special.undervoltage,MainData.relay_state,top_isopen,terminal_isopen,current_reversal_end_flag,bypass_detection_flag));Delay_ms(20);
 
 	return AT_RESULT_OK;                              
 }
 AT_CMD_EXPORT("AT+READMETER", NULL, NULL, at_readmeter_query, NULL, NULL);
+
+
+///*****************************************************************************************************
+//函数名称：        AT_CMD_EXPORT("AT+READMETER", NULL, NULL, at_readmeter_query, NULL, NULL);
+//函数功能：        扩展指令-AT+READMETER
+//******************************************************************************************************/
+static at_result_t at_querydata_query(void)
+{
+        
+        float total_power = EM_DATA.positive_active_total_power + EM_DATA.opositive_active_total_power;
+       
+        
+        
+				at_server_printfln("AT+THREEDATA=%.2f,%.2f,%.2f,%.4f,%.4f,%.4f,%.2f" , 
+												EM_VALUE.A_Phase_parameter.Va,
+												EM_VALUE.B_Phase_parameter.Vb,
+												EM_VALUE.C_Phase_parameter.Vc,
+												EM_VALUE.A_Phase_parameter.Ia,
+												EM_VALUE.B_Phase_parameter.Ib,
+												EM_VALUE.C_Phase_parameter.Ic,
+												total_power
+												);
+
+        
+        
+        at_log_printf1("AT+THREEDATA=%.2f,%.2f,%.2f,%.4f,%.4f,%.4f,%.2f", 
+												EM_VALUE.A_Phase_parameter.Va,
+												EM_VALUE.B_Phase_parameter.Vb,
+												EM_VALUE.C_Phase_parameter.Vc,
+												EM_VALUE.A_Phase_parameter.Ia,
+												EM_VALUE.B_Phase_parameter.Ib,
+												EM_VALUE.C_Phase_parameter.Ic,
+												total_power
+                        );
+												
+        return AT_RESULT_OK;
+}
+AT_CMD_EXPORT("AT+QUERYDATA", NULL, NULL, at_querydata_query, NULL, NULL);
+
 
 /*****************************************************************************************************
 函数名称：	static at_result_t at_readalarm_query(void)
