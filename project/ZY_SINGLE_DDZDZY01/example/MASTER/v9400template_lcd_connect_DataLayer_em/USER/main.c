@@ -22,7 +22,7 @@ volatile uint16_t gui_alert_report_Event = 0;                  // 上报事件�
 void Alert_report_EventProc(void)
 {
     if (gui_alert_report_Event & FLAG_ALERT_METER_COVER_OPEN) { // 发送上表盖开盖告警AT
-        log_print1(LL_ALL, "AT+REALTIMEALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
+        at_log_printf1("AT+REALTIMEALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
                    (rTime.Year),
                    (rTime.Month),
                    (rTime.Date),
@@ -31,7 +31,7 @@ void Alert_report_EventProc(void)
                    (rTime.Seconds), 0x01);
         gui_alert_report_Event &= ~FLAG_ALERT_METER_COVER_OPEN;
     } else if (gui_alert_report_Event & FLAG_ALERT_TERMINAL_COVER_OPEN) { // 发送尾表盖开盖告警AT
-        log_print1(LL_ALL, "AT+REALTIMEALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
+        at_log_printf1("AT+REALTIMEALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
                    (rTime.Year),
                    (rTime.Month),
                    (rTime.Date),
@@ -40,7 +40,7 @@ void Alert_report_EventProc(void)
                    (rTime.Seconds), 0x02);
         gui_alert_report_Event &= ~FLAG_ALERT_TERMINAL_COVER_OPEN;
     } else if (gui_alert_report_Event & FLAG_ALERT_REVERSE) {
-        log_print1(LL_ALL, "AT+REALTIMEALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
+        at_log_printf1("AT+REALTIMEALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
                    (rTime.Year),
                    (rTime.Month),
                    (rTime.Date),
@@ -52,7 +52,7 @@ void Alert_report_EventProc(void)
         //METER_WAIT_SEND_UP_ALERT_FLAG = 1;
         gui_alert_report_Event &= ~FLAG_ALERT_POWER_ON;
     } else if (gui_alert_report_Event & FLAG_ALERT_TIME_SET) {
-        log_print1(LL_ALL, "AT+REALTIMEALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
+        at_log_printf1("AT+REALTIMEALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
                    (rTime.Year),
                    (rTime.Month),
                    (rTime.Date),
@@ -61,7 +61,7 @@ void Alert_report_EventProc(void)
                    (rTime.Seconds), 0x20);
         gui_alert_report_Event &= ~FLAG_ALERT_TIME_SET;
     }  else if (gui_alert_report_Event & FLAG_ALERT_BYPASS) {
-        log_print1(LL_ALL, "AT+REALTIMEALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
+        at_log_printf1("AT+REALTIMEALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
                    (rTime.Year),
                    (rTime.Month),
                    (rTime.Date),
