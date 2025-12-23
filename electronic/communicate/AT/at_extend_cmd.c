@@ -27,8 +27,6 @@
 #include "datalayer.h"
 #include "metertools.h"
 
-
-
 /*****************************************************************************************************
 当前文件命令列表：
 AT_CMD_EXPORT("AT+ID", NULL, NULL, NULL, NULL, at_id_exec);
@@ -71,24 +69,24 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 ******************************************************************************************************/
 
 ///*****************************************************************************************************
-//函数名称：	void at_port_reset(void)
-//函数功能：	AT服务器复位(弱函数重新构造)
-//输入参数：	无
-//返回参数：	无
+// 函数名称：	void at_port_reset(void)
+// 函数功能：	AT服务器复位(弱函数重新构造)
+// 输入参数：	无
+// 返回参数：	无
 //******************************************************************************************************/
-//void at_port_reset(void)
+// void at_port_reset(void)
 //{
 //	//MCU复位
 //	NVIC_SystemReset();
-//}
+// }
 
 ///*****************************************************************************************************
-//函数名称：	void at_port_factory_reset(void)
-//函数功能：	AT服务器复位参数——直接恢复默认参数,并保存(弱函数重新构造)
-//输入参数：	无
-//返回参数：	无
+// 函数名称：	void at_port_factory_reset(void)
+// 函数功能：	AT服务器复位参数——直接恢复默认参数,并保存(弱函数重新构造)
+// 输入参数：	无
+// 返回参数：	无
 //******************************************************************************************************/
-//void at_port_factory_reset(void)
+// void at_port_factory_reset(void)
 //{
 ////	YAX_Device = YAX_Device_Default;
 ////	maindata_operation(MAINDATA_WRITE, MAINDATA_OPERATION_WORKING_MODEL);
@@ -123,50 +121,49 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 //	//MCU复位
 //	NVIC_SystemReset();
 //}
-//#define COMMUNICATION_WAY					COMMUNICATION_WAY_4G
-//#define ECXX_IMEI_NUM				16		//带结束符
-//#define ECXX_USIM_IMSI_NUM			16		//带结束符
-//#define ECXX_USIM_ICCID_NUM			21		//带结束符
-//#ifndef ECXX_IMEI
-//char ECXX_IMEI[ECXX_IMEI_NUM] = {0};
-//#endif
+// #define COMMUNICATION_WAY					COMMUNICATION_WAY_4G
+// #define ECXX_IMEI_NUM				16		//带结束符
+// #define ECXX_USIM_IMSI_NUM			16		//带结束符
+// #define ECXX_USIM_ICCID_NUM			21		//带结束符
+// #ifndef ECXX_IMEI
+// char ECXX_IMEI[ECXX_IMEI_NUM] = {0};
+// #endif
 
-//#ifndef ECXX_USIM_IMSI
-//char ECXX_USIM_IMSI[ECXX_USIM_IMSI_NUM] = {0};
-//#endif
+// #ifndef ECXX_USIM_IMSI
+// char ECXX_USIM_IMSI[ECXX_USIM_IMSI_NUM] = {0};
+// #endif
 
-//#ifndef ECXX_USIM_ICCID
-//char ECXX_USIM_ICCID[ECXX_USIM_ICCID_NUM] = {0};
-//#endif
+// #ifndef ECXX_USIM_ICCID
+// char ECXX_USIM_ICCID[ECXX_USIM_ICCID_NUM] = {0};
+// #endif
 
 ///*****************************************************************************************************
-//函数名称：	AT_CMD_EXPORT("AT+ID", NULL, NULL, NULL, NULL, at_id_exec)
-//函数功能：	扩展指令-AT+ID
+// 函数名称：	AT_CMD_EXPORT("AT+ID", NULL, NULL, NULL, NULL, at_id_exec)
+// 函数功能：	扩展指令-AT+ID
 //******************************************************************************************************/
-//static at_result_t at_id_exec(void)
+// static at_result_t at_id_exec(void)
 //{
 
 //  at_server_printfln("+ID IMEI: %s", ECXX_IMEI);
 //	at_server_printfln("+ID USIM IMSI: %s", ECXX_USIM_IMSI);
 //	at_server_printfln("+ID USIM ICCID: %s", ECXX_USIM_ICCID);
 
-
 //	return AT_RESULT_OK;
 //}
 
-//AT_CMD_EXPORT("AT+ID", NULL, NULL, NULL, NULL, at_id_exec);
+// AT_CMD_EXPORT("AT+ID", NULL, NULL, NULL, NULL, at_id_exec);
 
 ///*****************************************************************************************************
-//函数名称：	AT_CMD_EXPORT("AT+WORK", "=<mode>", NULL, at_work_query, at_work_setup, NULL)
-//函数功能：	扩展指令-AT+WORK
+// 函数名称：	AT_CMD_EXPORT("AT+WORK", "=<mode>", NULL, at_work_query, at_work_setup, NULL)
+// 函数功能：	扩展指令-AT+WORK
 //******************************************************************************************************/
-//static at_result_t at_work_query(void)
+// static at_result_t at_work_query(void)
 //{
 //	at_server_printfln("+WORK:%d", YAX_Device.working_model);
 //	return AT_RESULT_OK;
-//}
+// }
 
-//static at_result_t at_work_setup(const char *args)
+// static at_result_t at_work_setup(const char *args)
 //{
 //	int mode, i;
 
@@ -189,7 +186,7 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 //	return AT_RESULT_OK;
 //}
 
-//AT_CMD_EXPORT("AT+WORK", "=<mode>", NULL, at_work_query, at_work_setup, NULL);
+// AT_CMD_EXPORT("AT+WORK", "=<mode>", NULL, at_work_query, at_work_setup, NULL);
 
 ////#if COMMUNICATION_WAY == COMMUNICATION_WAY_LORAWAN
 /////*****************************************************************************************************
@@ -883,7 +880,7 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 ////	at_server_printfln("+LCDBAT:[Value(0.01V)]%s", buf_value);
 ////	at_server_printfln("+LCDBAT:[  Level(%%)  ]%s", buf_level);
 ////	at_server_printfln("+Voltage:%d", YAX_Device.bat_level);
-////	
+////
 ////	return AT_RESULT_OK;
 ////}
 
@@ -952,11 +949,11 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 ////AT_CMD_EXPORT("AT+BAT", "=<NUM>,<A:a>,[B:b],[C:c],[D:d],[E:e],[F:f],[G:g],[H:h],[I:i],[J:j]", NULL, at_bat_query, at_bat_setup, NULL);
 
 ///*****************************************************************************************************
-//函数名称：	AT_CMD_EXPORT("AT+VALVE", "=<ON/OFF>", NULL, at_valve_query, at_valve_setup, NULL)
-//函数功能：	扩展指令-AT+VALVE
+// 函数名称：	AT_CMD_EXPORT("AT+VALVE", "=<ON/OFF>", NULL, at_valve_query, at_valve_setup, NULL)
+// 函数功能：	扩展指令-AT+VALVE
 //******************************************************************************************************/
 
-//static at_result_t at_valve_query(void)
+// static at_result_t at_valve_query(void)
 //{
 //	const char *buf[2] = {"OFF", "ON"};
 
@@ -964,7 +961,7 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 //	return AT_RESULT_OK;
 //}
 
-//static at_result_t at_valve_setup(const char *args)
+// static at_result_t at_valve_setup(const char *args)
 //{
 //	if (strstr(args, "=ON") != NULL)
 //	{
@@ -993,26 +990,25 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 
 ////eg:AT+VALVE=ON
 ////eg:AT+VALVE=OFF
-//AT_CMD_EXPORT("AT+VALVE", "=<ON/OFF>", NULL, at_valve_query, at_valve_setup, NULL);
-
+// AT_CMD_EXPORT("AT+VALVE", "=<ON/OFF>", NULL, at_valve_query, at_valve_setup, NULL);
 
 ////#if COMMUNICATION_WAY == COMMUNICATION_WAY_NB || COMMUNICATION_WAY == COMMUNICATION_WAY_WIFI
 ///*****************************************************************************************************
-//函数名称：	AT_CMD_EXPORT("AT+REMOTE", "=<ip>,<port>", NULL, at_remote_query, at_remote_setup, NULL)
-//函数功能：	扩展指令-AT+REMOTE
+// 函数名称：	AT_CMD_EXPORT("AT+REMOTE", "=<ip>,<port>", NULL, at_remote_query, at_remote_setup, NULL)
+// 函数功能：	扩展指令-AT+REMOTE
 //******************************************************************************************************/
 
-//#define IP_STR_LEN_MAX					50		//IP地址字符数量
+// #define IP_STR_LEN_MAX					50		//IP地址字符数量
 //	char remote_ip[IP_STR_LEN_MAX]; //IP地址
 //	uint32_t remote_port;			//端口号
-//static at_result_t at_remote_query(void)
+// static at_result_t at_remote_query(void)
 //{
 //	at_server_printfln("+REMOTE IP: %s", remote_ip);
 //	at_server_printfln("+REMOTE PORT: %d", remote_port);
 //	return AT_RESULT_OK;
-//}
+// }
 
-//static at_result_t at_remote_setup(const char *args)
+// static at_result_t at_remote_setup(const char *args)
 //{
 //	int i=0;
 //	int ip[4]={0};
@@ -1025,8 +1021,8 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 //	//判断参数有效性
 //	if ((ip[0] < 0) || (ip[0] > 255) || (ip[1] < 0) || (ip[1] > 255) || (ip[2] < 0) || (ip[2] > 255) || (ip[3] < 0) || (ip[3] > 255))
 //		return AT_RESULT_PARSE_FAILE;
-//memset(remote_ip, 0, IP_STR_LEN_MAX);
-//sprintf(remote_ip, "%d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
+// memset(remote_ip, 0, IP_STR_LEN_MAX);
+// sprintf(remote_ip, "%d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
 ////	//保存数据
 
 //	remote_port = (uint32_t)port;
@@ -1040,32 +1036,32 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 
 ////eg:AT+REMOTE?
 ////eg:AT+REMOTE=192.168.1.1,1004
-//AT_CMD_EXPORT("AT+REMOTE", "=<ip>,<port>", NULL, at_remote_query, at_remote_setup, NULL);
+// AT_CMD_EXPORT("AT+REMOTE", "=<ip>,<port>", NULL, at_remote_query, at_remote_setup, NULL);
 ////#endif
 
-//#if COMMUNICATION_WAY == COMMUNICATION_WAY_NB
-//uint8_t apn_sta = 0;	
-//#define APN_STR_LEN_MAX					128		//APN相关字符数量
-//char apn_buffer[APN_STR_LEN_MAX]; //APN数组
+// #if COMMUNICATION_WAY == COMMUNICATION_WAY_NB
+// uint8_t apn_sta = 0;
+// #define APN_STR_LEN_MAX					128		//APN相关字符数量
+// char apn_buffer[APN_STR_LEN_MAX]; //APN数组
 ///*****************************************************************************************************
-//函数名称：	AT_CMD_EXPORT("AT+APN", "=<PDP_type>,[APN],[user_name],[password]", NULL, at_apn_query, at_apn_setup, at_apn_exec)
-//函数功能：	扩展指令-AT+APN
-//注    意：	可选参数需要有引号！！！！
+// 函数名称：	AT_CMD_EXPORT("AT+APN", "=<PDP_type>,[APN],[user_name],[password]", NULL, at_apn_query, at_apn_setup, at_apn_exec)
+// 函数功能：	扩展指令-AT+APN
+// 注    意：	可选参数需要有引号！！！！
 //******************************************************************************************************/
 
-//static at_result_t at_apn_query(void)
+// static at_result_t at_apn_query(void)
 //{
-//	
+//
 //	at_server_printfln("+APN Sta: %s", apn_sta ? "Need Updata" : "[Updata OK] or [No Need Updata]");
 //	at_server_printfln("+APN Buffer: %s", apn_buffer);
-//	
-//	
-//	
+//
+//
+//
 //	at_log_printf5("+APN Buffer: %s", apn_buffer);
 //	return AT_RESULT_OK;
-//}
+// }
 
-//static at_result_t at_apn_setup(const char *args)
+// static at_result_t at_apn_setup(const char *args)
 //{
 //	int i;
 //	char buf[APN_STR_LEN_MAX + 1];
@@ -1086,19 +1082,17 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 //	apn_sta = 1;
 //	at_server_printfln("AT+APN=%s",apn_buffer);
 //	at_log_printf5("AT+APN=%s", apn_buffer);          //上传
-//	
+//
 //	at_apn_query();
-
 
 //	return AT_RESULT_OK;
 //}
 
-
 ////eg:AT+APN?
 ////eg:AT+APN			设置为默认APN
 ////eg:AT+APN="IPV4V6","cnent","admin","admin"
-//AT_CMD_EXPORT("AT+APN", "=<PDP_type>,[APN],[user_name],[password]", NULL, at_apn_query, at_apn_setup, NULL);
-//#endif
+// AT_CMD_EXPORT("AT+APN", "=<PDP_type>,[APN],[user_name],[password]", NULL, at_apn_query, at_apn_setup, NULL);
+// #endif
 
 ////#if COMMUNICATION_WAY == COMMUNICATION_WAY_WIFI
 /////*****************************************************************************************************
@@ -1170,13 +1164,6 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 
 ////AT_CMD_EXPORT("AT+REPORT", NULL, NULL, NULL, NULL, at_report_exec);
 
-
-
-
-
-
-
-
 /////*****************************************************************************************************
 ////函数名称：	AT_CMD_EXPORT("AT+VOLT", NULL, NULL, at_volt_query, NULL, NULL);
 ////函数功能：	扩展指令-AT+VOLT
@@ -1201,7 +1188,6 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 ////}
 ////AT_CMD_EXPORT("AT+CURRENT", NULL, NULL, at_current_query, NULL, NULL);
 
-
 ////函数名称：	AT_CMD_EXPORT("AT+STAREAD", NULL, NULL, at_staread_query, NULL, NULL);
 ////函数功能：	扩展指令-AT+STAREAD
 ////******************************************************************************************************/
@@ -1213,19 +1199,17 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 ////}
 ////AT_CMD_EXPORT("AT+STAREAD", NULL, NULL, at_staread_query, NULL, NULL);
 
-
-
 /////*****************************************************************************************************
 ////函数名称：	AT_CMD_EXPORT("AT+TOTELPOWER", NULL, NULL, at_totelpower_query, NULL, NULL);
 ////函数功能：	扩展指令-AT+TOTELPOWER
 ////******************************************************************************************************/
-//static at_result_t at_totelpower_query(void)
+// static at_result_t at_totelpower_query(void)
 //{
 //	at_server_printfln("AT+TOTELPOWER=%.2f kwh",MainData.em_data.total_power);
 //		at_log_printf5("AT+TOTELPOWER=%.2f kwh",MainData.em_data.total_power);
 //	return AT_RESULT_OK;
-//}
-//AT_CMD_EXPORT("AT+TOTELPOWER", NULL, NULL, at_totelpower_query, NULL, NULL);
+// }
+// AT_CMD_EXPORT("AT+TOTELPOWER", NULL, NULL, at_totelpower_query, NULL, NULL);
 /////*****************************************************************************************************
 ////函数名称：	AT_CMD_EXPORT("AT+BALANCE", NULL, NULL, at_balance_query, NULL, NULL);
 ////函数功能：	扩展指令-AT+BALANCE
@@ -1243,44 +1227,44 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 ////函数名称：	AT_CMD_EXPORT("AT+METER", NULL, NULL, at_meter_query, NULL, NULL);
 ////函数功能：	扩展指令-AT+METER
 ////******************************************************************************************************/
-//static at_result_t at_meter_query(void)
+// static at_result_t at_meter_query(void)
 //{
 //	at_server_printfln("AT+METER=%s",MainData.meter_info.meter_num);
 //	at_log_printf5("AT+METER=%s",MainData.meter_info.meter_num);
 //	return AT_RESULT_OK;
-//}
-//AT_CMD_EXPORT("AT+METER", NULL, NULL, at_meter_query, NULL, NULL);
+// }
+// AT_CMD_EXPORT("AT+METER", NULL, NULL, at_meter_query, NULL, NULL);
 /////*****************************************************************************************************
 ////函数名称：	AT_CMD_EXPORT("AT+READMETER", NULL, NULL, at_readmeter_query, NULL, NULL);
 ////函数功能：	扩展指令-AT+READMETER
 ////******************************************************************************************************/
-//static at_result_t at_readmeter_query(void)
+// static at_result_t at_readmeter_query(void)
 //{
 //	at_server_printfln("AT+VOLT=%.2f V",EM_VALUE.Va);
 //	at_server_printfln("AT+CURRENT=%.4f A",((EM_VALUE.Ia>EM_VALUE.Ib)?EM_VALUE.Ia:EM_VALUE.Ib));
-////	at_server_printfln("AT+IB=%.4f A",EM_VALUE.Ib);	
+////	at_server_printfln("AT+IB=%.4f A",EM_VALUE.Ib);
 //	at_server_printfln("AT+TOTELPOWER=%.2f W",MainData.em_data.total_power);
 //	at_server_printfln("AT+BALANCE=%.2f",0);
 //	at_server_printfln("AT+METER=%s",MainData.meter_info.meter_num);
-//	
+//
 //	at_log_printf5("AT+METER=%s",MainData.meter_info.meter_num);	Delay_ms(100);
 //	at_log_printf5("AT+VOLT=%.2f V",EM_VALUE.Va);	Delay_ms(100);
 //	at_log_printf5("AT+CURRENT=%.4f A",((EM_VALUE.Ia>EM_VALUE.Ib)?EM_VALUE.Ia:EM_VALUE.Ib));	Delay_ms(100);
 ////	at_log_printf5("AT+IB=%.4f A",EM_VALUE.Ib);		Delay_ms(50);
 //	at_log_printf5("AT+TOTELPOWER=%.2f kwh",MainData.em_data.total_power);	Delay_ms(200);
 //	at_log_printf5("AT+BALANCE=%.2f",0);	Delay_ms(100);
-//	
-//	
+//
+//
 //	return AT_RESULT_OK;
 //}
-//AT_CMD_EXPORT("AT+READMETER", NULL, NULL, at_readmeter_query, NULL, NULL);
+// AT_CMD_EXPORT("AT+READMETER", NULL, NULL, at_readmeter_query, NULL, NULL);
 
 ///*****************************************************************************************************
-//AT 命令根据传入的参数格式不同可以实现不同的功能，对于每个 AT 命令最多包含四种功能，如下所述：
-//测试功能：AT+<x>=? 用于查询命令参数格式及取值范围；
-//查询功能：AT+<x>? 用于返回命令参数当前值；
-//设置功能：AT+<x>=... 用于用户自定义参数值；
-//执行功能：AT+<x> 用于执行相关操作。
+// AT 命令根据传入的参数格式不同可以实现不同的功能，对于每个 AT 命令最多包含四种功能，如下所述：
+// 测试功能：AT+<x>=? 用于查询命令参数格式及取值范围；
+// 查询功能：AT+<x>? 用于返回命令参数当前值；
+// 设置功能：AT+<x>=... 用于用户自定义参数值；
+// 执行功能：AT+<x> 用于执行相关操作。
 //******************************************************************************************************/
 
 ///*****************************************************************************
@@ -1293,25 +1277,23 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 //** \brief	_exec_	    AT 执行功能函数名；（同上）
 //*****************************************************************************/
 
-
-//float balance;
-//static at_result_t at_balance_setup(const char *args)
+// float balance;
+// static at_result_t at_balance_setup(const char *args)
 //{
-//	      
-//        int i;
+//
+//         int i;
 
 //        i = at_req_parse_args(args, "=%f", &balance);
 
 //				if (i != 1)
 //				  return AT_RESULT_PARSE_FAILE;
-//				
+//
 //        at_server_printfln("AT+BALANCE=%.2f",balance);
 
 //				return AT_RESULT_OK;
 //}
 
-//AT_CMD_EXPORT("AT+BALANCE", "=<num>", NULL, NULL, at_balance_setup, NULL);
-
+// AT_CMD_EXPORT("AT+BALANCE", "=<num>", NULL, NULL, at_balance_setup, NULL);
 
 ////static at_result_t at_balance_query(void)
 ////{
@@ -1320,8 +1302,6 @@ AT 命令根据传入的参数格式不同可以实现不同的功能，对于�
 ////	return AT_RESULT_OK;
 ////}
 ////AT_CMD_EXPORT("AT+BALANCE", NULL, NULL, at_balance_query, NULL, NULL);
-
-
 
 /*****************************************************************************************************
 函数名称：	AT_CMD_EXPORT("AT+TRANS", "=<buf>", NULL, NULL, at_trans_setup, NULL);
@@ -1333,29 +1313,26 @@ static at_result_t at_trans_setup(const char *args)
 	int i;
 	char *result;
 	int len;
-	char buf[255]={0};
+	char buf[255] = {0};
 	i = at_req_parse_args(args, "=\"%s", buf);
-	
-	result  = strstr(args,"\"");
+
+	result = strstr(args, "\"");
 	if (result != NULL)
 	{
 
 		len = strlen(buf);
-		uart1_sendbuf((uint8_t *)buf,len-1);
-		uart1_sendbuf((uint8_t *)AT_CMD_END_MARK , 2);
-		
-
+		uart1_sendbuf((uint8_t *)buf, len - 1);
+		uart1_sendbuf((uint8_t *)AT_CMD_END_MARK, 2);
 	}
 	else
 	{
 		return AT_RESULT_PARSE_FAILE;
 	}
-		
 
 	return AT_RESULT_OK;
 }
-//eg:AT+TPASS=ON
-//eg:AT+TPASS=OFF
+// eg:AT+TPASS=ON
+// eg:AT+TPASS=OFF
 AT_CMD_EXPORT("AT+TRANS", "=[buf]", NULL, NULL, at_trans_setup, NULL);
 
 /*****************************************************************************************************
@@ -1368,7 +1345,7 @@ static at_result_t at_valve_query(void)
 	const char *buf[2] = {"OFF", "ON"};
 
 	at_server_printfln("+VALVE:%s", buf[(uint8_t)RELAY_STATE]);
-	
+
 	return AT_RESULT_OK;
 }
 
@@ -1392,14 +1369,12 @@ static at_result_t at_valve_setup(const char *args)
 		}
 	}
 
-	
 	return AT_RESULT_OK;
 }
 
 ////eg:AT+VALVE=ON
 ////eg:AT+VALVE=OFF
 AT_CMD_EXPORT("AT+VALVE", "=<ON/OFF>", NULL, at_valve_query, at_valve_setup, NULL);
-
 
 /*****************************************************************************************************
 函数名称：	AT_CMD_EXPORT("AT+REALTIMEALERTINFO?", "=<ON/OFF>", NULL, at_realtimealertinfo_query, at_realtimealertinfo_setup, NULL)
@@ -1408,36 +1383,31 @@ AT_CMD_EXPORT("AT+VALVE", "=<ON/OFF>", NULL, at_valve_query, at_valve_setup, NUL
 /* 透传指令 */
 static at_result_t at_realtimealertinfo_query(void)
 {
-	at_server_printfln("AT+REALTIMEALERTINFO=%d", getAlarmBin(MainData.em_special.undervoltage,MainData.relay_state,top_isopen,terminal_isopen,current_reversal_end_flag,bypass_detection_flag));
+	at_server_printfln("AT+REALTIMEALERTINFO=%d", getAlarmBin(MainData.em_special.undervoltage, MainData.relay_state, top_isopen, terminal_isopen, current_reversal_end_flag, bypass_detection_flag));
 	return AT_RESULT_OK;
 }
 
 AT_CMD_EXPORT("AT+REALTIMEALERTINFO", NULL, NULL, at_realtimealertinfo_query, NULL, NULL);
 
-
-
-
-
-
 extern uint8_t top_isopen;
 extern uint8_t terminal_isopen;
-extern uint8_t current_reversal_end_flag ;
+extern uint8_t current_reversal_end_flag;
 
-
-uint8_t getAlarmBin(uint8_t voltage,uint8_t relay, uint8_t openup_cap, uint8_t terminal_isopen,uint8_t current_reversal ,uint8_t bypass){
+uint8_t getAlarmBin(uint8_t voltage, uint8_t relay, uint8_t openup_cap, uint8_t terminal_isopen, uint8_t current_reversal, uint8_t bypass)
+{
 	uint8_t status = 0;
-	status |= (voltage           &0x01)<<0;
-	status |= (relay             &0x01)<<1;
-	status |= (openup_cap        &0x01)<<2;
-	status |= (terminal_isopen   &0x01)<<3;
-	status |= (current_reversal  &0x01)<<4;
-	status |= (bypass            &0x01)<<5;
+	status |= (voltage & 0x01) << 0;
+	status |= (relay & 0x01) << 1;
+	status |= (openup_cap & 0x01) << 2;
+	status |= (terminal_isopen & 0x01) << 3;
+	status |= (current_reversal & 0x01) << 4;
+	status |= (bypass & 0x01) << 5;
 	return status;
-} 
+}
 
 /*****************************************************************************************************
 函数名称：	static at_result_t at_meterdata_query(void)
-函数功能：	
+函数功能：
 ******************************************************************************************************/
 /* 读电表数据指令 */
 static at_result_t at_readmeter_query(void)
@@ -1451,67 +1421,65 @@ static at_result_t at_readmeter_query(void)
 	at_log_printf("AT+CURRENT=B,%.4f", EM_VALUE.B_Phase_parameter.Ib);
 	at_log_printf("AT+CURRENT=C,%.4f", EM_VALUE.C_Phase_parameter.Ic);
 	at_log_printf("AT+TOTELPOWER=%.2f", total_power);
-	
-	//at_log_printf("AT+ALARM=%d", top_isopen);Delay_ms(20);
-//	at_log_printf("At+ALARM=%d", getAlarmBin(MainData.em_special.undervoltage,MainData.relay_state,top_isopen,terminal_isopen,current_reversal_end_flag,bypass_detection_flag));Delay_ms(20);
-	
-	at_log_printf1("AT+VOLT=A,%.2f", EM_VALUE.A_Phase_parameter.Va);Delay_ms(20);
-	at_log_printf1("AT+VOLT=B,%.2f", EM_VALUE.B_Phase_parameter.Vb);Delay_ms(20);
-	at_log_printf1("AT+VOLT=C,%.2f", EM_VALUE.C_Phase_parameter.Vc);Delay_ms(20);
-	at_log_printf1("AT+CURRENT=A,%.4f", EM_VALUE.A_Phase_parameter.Ia);Delay_ms(20);
-	at_log_printf1("AT+CURRENT=B,%.4f", EM_VALUE.B_Phase_parameter.Ib);Delay_ms(20);
-	at_log_printf1("AT+CURRENT=C,%.4f", EM_VALUE.C_Phase_parameter.Ic);Delay_ms(20);
-	at_log_printf1("AT+TOTELPOWER=%.2f", total_power);Delay_ms(20);
-	
-	
-	//at_log_printf1("AT+ALARM=%d", getAlarmBin(MainData.em_special.undervoltage,MainData.relay_state,top_isopen,terminal_isopen,current_reversal_end_flag,bypass_detection_flag));Delay_ms(20);
 
-	return AT_RESULT_OK;                              
+	// at_log_printf("AT+ALARM=%d", top_isopen);Delay_ms(20);
+	//	at_log_printf("At+ALARM=%d", getAlarmBin(MainData.em_special.undervoltage,MainData.relay_state,top_isopen,terminal_isopen,current_reversal_end_flag,bypass_detection_flag));Delay_ms(20);
+
+	at_log_printf1("AT+VOLT=A,%.2f", EM_VALUE.A_Phase_parameter.Va);
+	Delay_ms(20);
+	at_log_printf1("AT+VOLT=B,%.2f", EM_VALUE.B_Phase_parameter.Vb);
+	Delay_ms(20);
+	at_log_printf1("AT+VOLT=C,%.2f", EM_VALUE.C_Phase_parameter.Vc);
+	Delay_ms(20);
+	at_log_printf1("AT+CURRENT=A,%.4f", EM_VALUE.A_Phase_parameter.Ia);
+	Delay_ms(20);
+	at_log_printf1("AT+CURRENT=B,%.4f", EM_VALUE.B_Phase_parameter.Ib);
+	Delay_ms(20);
+	at_log_printf1("AT+CURRENT=C,%.4f", EM_VALUE.C_Phase_parameter.Ic);
+	Delay_ms(20);
+	at_log_printf1("AT+TOTELPOWER=%.2f", total_power);
+	Delay_ms(20);
+
+	// at_log_printf1("AT+ALARM=%d", getAlarmBin(MainData.em_special.undervoltage,MainData.relay_state,top_isopen,terminal_isopen,current_reversal_end_flag,bypass_detection_flag));Delay_ms(20);
+
+	return AT_RESULT_OK;
 }
 AT_CMD_EXPORT("AT+READMETER", NULL, NULL, at_readmeter_query, NULL, NULL);
 
-
 ///*****************************************************************************************************
-//函数名称：        AT_CMD_EXPORT("AT+READMETER", NULL, NULL, at_readmeter_query, NULL, NULL);
-//函数功能：        扩展指令-AT+READMETER
+// 函数名称：        AT_CMD_EXPORT("AT+READMETER", NULL, NULL, at_readmeter_query, NULL, NULL);
+// 函数功能：        扩展指令-AT+READMETER
 //******************************************************************************************************/
 static at_result_t at_querydata_query(void)
 {
-        
-        float total_power = EM_DATA.positive_active_total_power + EM_DATA.opositive_active_total_power;
-       
-        
-        
-				at_server_printfln("AT+THREEDATA=%.2f,%.2f,%.2f,%.4f,%.4f,%.4f,%.2f" , 
-												EM_VALUE.A_Phase_parameter.Va,
-												EM_VALUE.B_Phase_parameter.Vb,
-												EM_VALUE.C_Phase_parameter.Vc,
-												EM_VALUE.A_Phase_parameter.Ia,
-												EM_VALUE.B_Phase_parameter.Ib,
-												EM_VALUE.C_Phase_parameter.Ic,
-												total_power
-												);
 
-        
-        
-        at_log_printf1("AT+THREEDATA=%.2f,%.2f,%.2f,%.4f,%.4f,%.4f,%.2f", 
-												EM_VALUE.A_Phase_parameter.Va,
-												EM_VALUE.B_Phase_parameter.Vb,
-												EM_VALUE.C_Phase_parameter.Vc,
-												EM_VALUE.A_Phase_parameter.Ia,
-												EM_VALUE.B_Phase_parameter.Ib,
-												EM_VALUE.C_Phase_parameter.Ic,
-												total_power
-                        );
-												
-        return AT_RESULT_OK;
+	float total_power = EM_DATA.positive_active_total_power + EM_DATA.opositive_active_total_power;
+
+	at_server_printfln("AT+THREEDATA=%.2f,%.2f,%.2f,%.4f,%.4f,%.4f,%.2f",
+					   EM_VALUE.A_Phase_parameter.Va,
+					   EM_VALUE.B_Phase_parameter.Vb,
+					   EM_VALUE.C_Phase_parameter.Vc,
+					   EM_VALUE.A_Phase_parameter.Ia,
+					   EM_VALUE.B_Phase_parameter.Ib,
+					   EM_VALUE.C_Phase_parameter.Ic,
+					   total_power);
+
+	at_log_printf1("AT+THREEDATA=%.2f,%.2f,%.2f,%.4f,%.4f,%.4f,%.2f",
+				   EM_VALUE.A_Phase_parameter.Va,
+				   EM_VALUE.B_Phase_parameter.Vb,
+				   EM_VALUE.C_Phase_parameter.Vc,
+				   EM_VALUE.A_Phase_parameter.Ia,
+				   EM_VALUE.B_Phase_parameter.Ib,
+				   EM_VALUE.C_Phase_parameter.Ic,
+				   total_power);
+
+	return AT_RESULT_OK;
 }
 AT_CMD_EXPORT("AT+QUERYDATA", NULL, NULL, at_querydata_query, NULL, NULL);
 
-
 /*****************************************************************************************************
 函数名称：	static at_result_t at_readalarm_query(void)
-函数功能：	
+函数功能：
 ******************************************************************************************************/
 /* 读电表报警数据指令 */
 // static at_result_t at_readalarm_query(void)
@@ -1520,10 +1488,10 @@ AT_CMD_EXPORT("AT+QUERYDATA", NULL, NULL, at_querydata_query, NULL, NULL);
 
 // 	at_log_printf("AT+ALARM=%d", MainData.em_special.uncap_cover1);
 // 	//at_log_printf1("AT+,%d", MainData.em_special.uncap_cover1);Delay_ms(20);
-	
+
 // 	at_log_printf1("AT+ALARM=%d", MainData.em_special.uncap_cover1);Delay_ms(20);
 
-// 	return AT_RESULT_OK;                              
+// 	return AT_RESULT_OK;
 // }
 // AT_CMD_EXPORT("AT+ALARM", NULL, NULL, at_readalarm_query, NULL, NULL);
 
@@ -1531,56 +1499,53 @@ AT_CMD_EXPORT("AT+QUERYDATA", NULL, NULL, at_querydata_query, NULL, NULL);
 static at_result_t at_total_power_query(void)
 {
 	float total_power = EM_DATA.positive_active_total_power + EM_DATA.opositive_active_total_power;
-	at_log_printf1("AT+TOTELPOWER=%.2f", total_power);Delay_ms(20);
+	at_log_printf1("AT+TOTELPOWER=%.2f", total_power);
+	Delay_ms(20);
 	at_log_printf("AT+TOTELPOWER=%.2f", total_power);
 	return AT_RESULT_OK;
 }
 AT_CMD_EXPORT("AT+TOTELPOWER", NULL, NULL, at_total_power_query, NULL, NULL);
 
-
 /* 读表号指令 */
 static at_result_t at_meter_query(void)
 {
 	char meternum[11];
-	
+
 	memcpy(meternum, &MainData.meter_info.meter_num, 10);
 	meternum[10] = '\0';
-	at_server_printfln("meter id:%s" , meternum);
+	at_server_printfln("meter id:%s", meternum);
 	at_log_printf1("AT+METER=%s", meternum);
-	return AT_RESULT_OK;	
+	return AT_RESULT_OK;
 }
 static at_result_t at_meter_setup(const char *args)
 {
-	int i,length;
+	int i, length;
 	char meternum[11];
-	i = at_req_parse_args(args , "=%s" , meternum);
+	i = at_req_parse_args(args, "=%s", meternum);
 	length = strlen(meternum);
 	if ((i != 1) || (length != 10))
-	return AT_RESULT_PARSE_FAILE;
-
+		return AT_RESULT_PARSE_FAILE;
 
 	memcpy(&MainData.meter_info.meter_num, &meternum, 10);
 
-	DataLayer_operation(MAINDATA_WRITE , DATALAYER_OPERATION_METER_INFO);
-	at_server_printfln("meter id:%s" , meternum);
+	DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_METER_INFO);
+	at_server_printfln("meter id:%s", meternum);
 
 	return AT_RESULT_OK;
 }
 AT_CMD_EXPORT("AT+METER", "=<n>", NULL, at_meter_query, at_meter_setup, NULL)
 
-
 static at_result_t at_test_setup(const char *args)
 {
-	int i,length;
+	int i, length;
 	float value;
-	i = at_req_parse_args(args , "=%f" , &value);
+	i = at_req_parse_args(args, "=%f", &value);
 
-	if ((i != 1) )
-	return AT_RESULT_PARSE_FAILE;
+	if ((i != 1))
+		return AT_RESULT_PARSE_FAILE;
 
-	
 	log_print2(LL_ALL, "value:%.2f", value);
-	EM_CHECK.D_phase_error_correct.Id_value = (int32_t)em_ratioerror_compute(value, 0);//零线电流
+	EM_CHECK.D_phase_error_correct.Id_value = (int32_t)em_ratioerror_compute(value, 0); // 零线电流
 	UpdateRaccoonParaABC(DPhy);
 	return AT_RESULT_OK;
 }
@@ -1597,7 +1562,7 @@ static at_result_t at_balance_setup(const char *args)
 	if (i != 1)
 		return AT_RESULT_PARSE_FAILE;
 
-	if(recv_balance > 9999999.99)
+	if (recv_balance > 9999999.99)
 	{
 		MainData.balance = 9999999.99;
 	}
@@ -1607,14 +1572,11 @@ static at_result_t at_balance_setup(const char *args)
 	}
 
 	DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_BALANCE);
-	
-	at_server_printfln("AT+BALANCE=%.2f",MainData.balance);
+
+	at_server_printfln("AT+BALANCE=%.2f", MainData.balance);
 	return AT_RESULT_OK;
-	
-	
 }
 AT_CMD_EXPORT("AT+BALANCE", "=<n>", NULL, NULL, at_balance_setup, NULL)
-
 
 /*****************************************************************************************************
 函数名称：	static at_result_t at_vcoef_query(void)
@@ -1635,28 +1597,27 @@ static at_result_t at_vcoef_setup(const char *args)
 {
 	float coef;
 	int i;
-	
+
 	i = at_req_parse_args(args, "=%f", &coef);
 	if (i != 1)
 	{
 		return AT_RESULT_PARSE_FAILE;
 	}
-	
+
 	// 参数有效性检查
 	if (coef < 0.1 || coef > 10.0)
 	{
 		at_server_printfln("Error: Coefficient out of range (0.1 ~ 10.0)");
 		return AT_RESULT_FAILE;
 	}
-	
+
 	em_config.voltage_coefficient = coef;
 	DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_VOLTAGE_COEF);
-	
+
 	at_server_printfln("+VCOEF:%.4f", em_config.voltage_coefficient);
 	return AT_RESULT_OK;
 }
 AT_CMD_EXPORT("AT+VCOEF", "=<coefficient>", NULL, at_vcoef_query, at_vcoef_setup, NULL);
-
 
 /*****************************************************************************************************
 函数名称：	static at_result_t at_icoef_query(void)
@@ -1677,28 +1638,27 @@ static at_result_t at_icoef_setup(const char *args)
 {
 	float coef;
 	int i;
-	
+
 	i = at_req_parse_args(args, "=%f", &coef);
 	if (i != 1)
 	{
 		return AT_RESULT_PARSE_FAILE;
 	}
-	
+
 	// 参数有效性检查
 	if (coef < 0.1 || coef > 30.0)
 	{
 		at_server_printfln("Error: Coefficient out of range (0.1 ~ 30.0)");
 		return AT_RESULT_FAILE;
 	}
-	
+
 	em_config.current_coefficient = coef;
 	DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_CURRENT_COEF);
-	
+
 	at_server_printfln("+ICOEF:%.4f", em_config.current_coefficient);
 	return AT_RESULT_OK;
 }
 AT_CMD_EXPORT("AT+ICOEF", "=<coefficient>", NULL, at_icoef_query, at_icoef_setup, NULL);
-
 
 /*****************************************************************************************************
 函数名称：	static at_result_t at_pcoef_query(void)
@@ -1719,23 +1679,23 @@ static at_result_t at_pcoef_setup(const char *args)
 {
 	float coef;
 	int i;
-	
+
 	i = at_req_parse_args(args, "=%f", &coef);
 	if (i != 1)
 	{
 		return AT_RESULT_PARSE_FAILE;
 	}
-	
+
 	// 参数有效性检查
 	if (coef < 0.1 || coef > 10.0)
 	{
 		at_server_printfln("Error: Coefficient out of range (0.1 ~ 10.0)");
 		return AT_RESULT_FAILE;
 	}
-	
+
 	em_config.power_coefficient = coef;
 	DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_POWER_COEF);
-	
+
 	at_server_printfln("+PCOEF:%.4f", em_config.power_coefficient);
 	return AT_RESULT_OK;
 }
@@ -1771,52 +1731,34 @@ uint8_t myrtc_bcd_to_dec(uint8_t data)
 	return temp;
 }
 
-
 /*****************************************************************************************************
 函数名称：        AT_CMD_EXPORT("AT+TIME", "=<year>-<mon>-<day> <hour>:<minu>:<sec>", NULL, NULL, at_time_setup, NULL);
 函数功能：        扩展指令-AT+TIME
 ******************************************************************************************************/
 static at_result_t at_time_setup(const char *args)
 {
-    int i;
-                RTC_TimeTypeDef Time_Struct;
-                int time_int[6] = {0};
-    i = at_req_parse_args(args, "=%d-%d-%d %d:%d:%d"
-                                                                                                        , &time_int[0]
-                          , &time_int[1]
-                          , &time_int[2]
-                          , &time_int[3]
-                          , &time_int[4]
-                          , &time_int[5]);
+	int i;
+	RTC_TimeTypeDef Time_Struct;
+	int time_int[6] = {0};
+	i = at_req_parse_args(args, "=%d-%d-%d %d:%d:%d", &time_int[0], &time_int[1], &time_int[2], &time_int[3], &time_int[4], &time_int[5]);
 
-                at_server_printfln("set time1=%02d-%02d-%02d %02d:%02d:%02d" , time_int[0]
-                                                                                        ,time_int[1]
-                                                                                        ,time_int[2]
-                                                                                        ,time_int[3]
-                                                                                        ,time_int[4]
-                                                                                        ,time_int[5] );
-         
-    if (i != 6) {
-        return AT_RESULT_PARSE_FAILE;
-    }
-                
+	at_server_printfln("set time1=%02d-%02d-%02d %02d:%02d:%02d", time_int[0], time_int[1], time_int[2], time_int[3], time_int[4], time_int[5]);
 
-        Time_Struct.Year    =  (time_int[0]);
-        Time_Struct.Month   =  (time_int[1]);
-        Time_Struct.Date    =  (time_int[2]);
-        Time_Struct.Hours   =  (time_int[3]);
-        Time_Struct.Minutes =  (time_int[4]);
-        Time_Struct.Seconds =  (time_int[5]);
-        //RTC_SetTime(&Time_Struct);
-        at_server_printfln("set time2=%02x-%02x-%02x %02x:%02x:%02x",hex_to_bcd(time_int[0])
-                                                                                        ,hex_to_bcd(time_int[1])
-                                                                                        ,hex_to_bcd(time_int[2])
-                                                                                        ,hex_to_bcd(time_int[3])
-                                                                                        ,hex_to_bcd(time_int[4])
-                                                                                        ,hex_to_bcd(time_int[5]) );
-                
+	if (i != 6)
+	{
+		return AT_RESULT_PARSE_FAILE;
+	}
 
-    return AT_RESULT_OK;
+	Time_Struct.Year = (time_int[0]);
+	Time_Struct.Month = (time_int[1]);
+	Time_Struct.Date = (time_int[2]);
+	Time_Struct.Hours = (time_int[3]);
+	Time_Struct.Minutes = (time_int[4]);
+	Time_Struct.Seconds = (time_int[5]);
+	// RTC_SetTime(&Time_Struct);
+	at_server_printfln("set time2=%02x-%02x-%02x %02x:%02x:%02x", hex_to_bcd(time_int[0]), hex_to_bcd(time_int[1]), hex_to_bcd(time_int[2]), hex_to_bcd(time_int[3]), hex_to_bcd(time_int[4]), hex_to_bcd(time_int[5]));
+
+	return AT_RESULT_OK;
 }
 
 AT_CMD_EXPORT("AT+XiaTIME", "=<year-mon-day hour:minu:sec>", NULL, NULL, at_time_setup, NULL);
@@ -1825,7 +1767,7 @@ AT_CMD_EXPORT("AT+XiaTIME", "=<year-mon-day hour:minu:sec>", NULL, NULL, at_time
 ////函数名称：        AT_CMD_EXPORT("AT+TIME", "=<year>-<mon>-<day> <hour>:<minu>:<sec>", NULL, NULL, at_time_setup, NULL);
 ////函数功能：        扩展指令-AT+testtime
 ////******************************************************************************************************/
-//static at_result_t at_test_time_query(void)
+// static at_result_t at_test_time_query(void)
 //{
 //	RTC_TimeTypeDef Time_Struct;
 //	RTC_GetTime(&Time_Struct);
@@ -1833,27 +1775,25 @@ AT_CMD_EXPORT("AT+XiaTIME", "=<year-mon-day hour:minu:sec>", NULL, NULL, at_time
 //	, bbb(Time_Struct.Date), bbb(Time_Struct.Hours), bbb(Time_Struct.Minutes), bbb(Time_Struct.Seconds));
 //	return AT_RESULT_OK;
 
-
-
-//	
-//	
+//
+//
 //}
-//AT_CMD_EXPORT("AT+BALANCE", "=<n>", NULL, NULL, at_balance_setup, NULL)
+// AT_CMD_EXPORT("AT+BALANCE", "=<n>", NULL, NULL, at_balance_setup, NULL)
 
 //}
 
-//static at_result_t at_test_time_setup(const char *args)
+// static at_result_t at_test_time_setup(const char *args)
 //{
-//    int i;
-//                RTC_TimeTypeDef Time_Struct;
-//                int time_int[6] = {0};
-//    i = at_req_parse_args(args, "=%d-%d-%d %d:%d:%d"
-//                          , &time_int[0]
-//                          , &time_int[1]
-//                          , &time_int[2]
-//                          , &time_int[3]
-//                          , &time_int[4]
-//                          , &time_int[5]);
+//     int i;
+//                 RTC_TimeTypeDef Time_Struct;
+//                 int time_int[6] = {0};
+//     i = at_req_parse_args(args, "=%d-%d-%d %d:%d:%d"
+//                           , &time_int[0]
+//                           , &time_int[1]
+//                           , &time_int[2]
+//                           , &time_int[3]
+//                           , &time_int[4]
+//                           , &time_int[5]);
 
 //                at_server_printfln("set time1=%02d-%02d-%02d %02d:%02d:%02d" , time_int[0]
 //																																						,time_int[1]
@@ -1861,11 +1801,11 @@ AT_CMD_EXPORT("AT+XiaTIME", "=<year-mon-day hour:minu:sec>", NULL, NULL, at_time
 //																																						,time_int[3]
 //																																						,time_int[4]
 //																																					  ,time_int[5] );
-//         
+//
 //    if (i != 6) {
 //        return AT_RESULT_PARSE_FAILE;
 //    }
-//                
+//
 
 //        Time_Struct.Year    =  (time_int[0]);
 //        Time_Struct.Month   =  (time_int[1]);
@@ -1874,7 +1814,7 @@ AT_CMD_EXPORT("AT+XiaTIME", "=<year-mon-day hour:minu:sec>", NULL, NULL, at_time
 //        Time_Struct.Minutes =  (time_int[4]);
 //        Time_Struct.Seconds =  (time_int[5]);
 //        RTC_SetTime(&Time_Struct);
-//		
+//
 
 //        at_server_printfln("set time2=%02x-%02x-%02x %02x:%02x:%02x",hex_to_bcd(time_int[0])
 //                                                                                        ,hex_to_bcd(time_int[1])
@@ -1882,144 +1822,158 @@ AT_CMD_EXPORT("AT+XiaTIME", "=<year-mon-day hour:minu:sec>", NULL, NULL, at_time
 //                                                                                        ,hex_to_bcd(time_int[3])
 //                                                                                        ,hex_to_bcd(time_int[4])
 //                                                                                        ,hex_to_bcd(time_int[5]) );
-//                
+//
 
 //    return AT_RESULT_OK;
 //}
 
-//AT_CMD_EXPORT("AT+TESTSETTIME", "=<year-mon-day hour:minu:sec>", NULL, at_test_time_query, at_test_time_setup, NULL);
+// AT_CMD_EXPORT("AT+TESTSETTIME", "=<year-mon-day hour:minu:sec>", NULL, at_test_time_query, at_test_time_setup, NULL);
 
-
-
-void RTC_Time_Set_Test(	uint32_t init_year,
-	uint32_t init_month,
-	uint32_t init_date,
-	uint32_t init_utc_hour,
-	uint32_t init_minute,
-	uint32_t init_second) 
+void RTC_Time_Set_Test(uint32_t init_year,
+					   uint32_t init_month,
+					   uint32_t init_date,
+					   uint32_t init_utc_hour,
+					   uint32_t init_minute,
+					   uint32_t init_second)
 {
-// 1. 初始化当前时间（十进制，非BCD，基于UTC时区）
-uint32_t curr_year    = init_year;
-uint32_t curr_month   = init_month;
-uint32_t curr_date    = init_date;
-uint32_t curr_utc_h   = init_utc_hour;
-uint32_t curr_min     = init_minute;
-uint32_t curr_sec     = init_second;
-// ② 处理“分→时”进位（分钟≥60则进1小时，分钟取余）
-if (curr_min >= 60) {
-curr_min -= 60;  // 分钟归零（如65→5）
-curr_utc_h += 1; // 小时+1
-}
+	// 1. 初始化当前时间（十进制，非BCD，基于UTC时区）
+	uint32_t curr_year = init_year;
+	uint32_t curr_month = init_month;
+	uint32_t curr_date = init_date;
+	uint32_t curr_utc_h = init_utc_hour;
+	uint32_t curr_min = init_minute;
+	uint32_t curr_sec = init_second;
+	// ② 处理“分→时”进位（分钟≥60则进1小时，分钟取余）
+	if (curr_min >= 60)
+	{
+		curr_min -= 60;	 // 分钟归零（如65→5）
+		curr_utc_h += 1; // 小时+1
+	}
 
-// ③ 处理“时→日”进位（UTC小时≥24则进1天，小时取余）
-if (curr_utc_h >= 24) {
-curr_utc_h -= 24; // 小时归零（如25→1）
-curr_date += 1;   // 日期+1
-}
+	// ③ 处理“时→日”进位（UTC小时≥24则进1天，小时取余）
+	if (curr_utc_h >= 24)
+	{
+		curr_utc_h -= 24; // 小时归零（如25→1）
+		curr_date += 1;	  // 日期+1
+	}
 
-// ④ 处理“日→月”进位（需先判断当月最大天数）
-// 辅助：获取当月最大天数（考虑闰年2月）
-uint32_t max_day = 31; // 默认大月（1/3/5/7/8/10/12）
-if (curr_month == 4 || curr_month == 6 || curr_month == 9 || curr_month == 11) {
-max_day = 30; // 小月（4/6/9/11）
-} else if (curr_month == 2) {
-// 闰年判断：能被4整除且不能被100整除，或能被400整除
-if ((curr_year % 4 == 0 && curr_year % 100 != 0) || (curr_year % 400 == 0)) {
-max_day = 29; // 闰年2月
-} else {
-max_day = 28; // 平年2月
-}
-}
+	// ④ 处理“日→月”进位（需先判断当月最大天数）
+	// 辅助：获取当月最大天数（考虑闰年2月）
+	uint32_t max_day = 31; // 默认大月（1/3/5/7/8/10/12）
+	if (curr_month == 4 || curr_month == 6 || curr_month == 9 || curr_month == 11)
+	{
+		max_day = 30; // 小月（4/6/9/11）
+	}
+	else if (curr_month == 2)
+	{
+		// 闰年判断：能被4整除且不能被100整除，或能被400整除
+		if ((curr_year % 4 == 0 && curr_year % 100 != 0) || (curr_year % 400 == 0))
+		{
+			max_day = 29; // 闰年2月
+		}
+		else
+		{
+			max_day = 28; // 平年2月
+		}
+	}
 
-// 日期超过当月最大天数，进1月，日期归零
-if (curr_date > max_day) {
-curr_date -= max_day; // 日期归零（如32→1，29→1（平年2月））
-curr_month += 1;      // 月份+1
+	// 日期超过当月最大天数，进1月，日期归零
+	if (curr_date > max_day)
+	{
+		curr_date -= max_day; // 日期归零（如32→1，29→1（平年2月））
+		curr_month += 1;	  // 月份+1
+	}
+
+	// ⑤ 处理“月→年”进位（月份≥13则进1年，月份取余）
+	if (curr_month >= 13)
+	{
+		curr_month -= 12; // 月份归零（如13→1）
+		curr_year += 1;	  // 年份+1
+	}
+
+	/************************** 第二步：UTC时间转+8时区 **************************/
+	uint32_t gmt8_h = curr_utc_h + 8; // UTC+8小时
+	uint32_t gmt8_date = curr_date;	  // +8时区日期（初始与UTC一致）
+	uint32_t gmt8_month = curr_month; // +8时区月份
+	uint32_t gmt8_year = curr_year;	  // +8时区年份
+
+	// 处理+8时区“时→日”进位（如UTC 16→16+8=24→0时，日期+1）
+	if (gmt8_h >= 24)
+	{
+		gmt8_h -= 24;	// 小时归零（24→0，25→1）
+		gmt8_date += 1; // 日期+1
+
+		// 重新计算+8时区日期对应的当月最大天数（避免跨月）
+		uint32_t gmt8_max_day = 31;
+		if (gmt8_month == 4 || gmt8_month == 6 || gmt8_month == 9 || gmt8_month == 11)
+		{
+			gmt8_max_day = 30;
+		}
+		else if (gmt8_month == 2)
+		{
+			if ((gmt8_year % 4 == 0 && gmt8_year % 100 != 0) || (gmt8_year % 400 == 0))
+			{
+				gmt8_max_day = 29;
+			}
+			else
+			{
+				gmt8_max_day = 28;
+			}
+		}
+
+		// +8时区日期进位（如12月31日→1月1日）
+		if (gmt8_date > gmt8_max_day)
+		{
+			gmt8_date -= gmt8_max_day;
+			gmt8_month += 1;
+			if (gmt8_month >= 13)
+			{
+				gmt8_month -= 12;
+				gmt8_year += 1;
+			}
+		}
+	}
+
+	/************************** 第三步：十进制转BCD码并设置RTC **************************/
+	// 年：4位BCD（如2024→0x2024）
+	rTime.Year = hex_to_bcd(gmt8_year);
+	// 月：2位BCD（如1→0x01，12→0x12）
+	rTime.Month = hex_to_bcd(gmt8_month);
+	// 日：2位BCD（如5→0x05，31→0x31）
+	rTime.Date = hex_to_bcd(gmt8_date);
+	// 时（+8时区）：2位BCD（如8→0x08，23→0x23）
+	rTime.Hours = hex_to_bcd(gmt8_h);
+	// 分：2位BCD（如5→0x05，59→0x59）
+	rTime.Minutes = hex_to_bcd(curr_min);
+	// 秒：2位BCD（固定初始秒值，若需自增可补充逻辑）
+	rTime.Seconds = hex_to_bcd(curr_sec);
+
+	// 设置RTC时间（RTC_INACCURATE：非精确模式，按实际需求调整）
+	RTC_SetTime(&rTime);
+	// 读取RTC时间（验证设置结果，可选）
+	RTC_GetTime(&rTime);
+
+	log_print2(LL_ALL,
+			   "%02d-%02d-%02d  %02d:%02d:%02d",
+			   rTime.Year - 2000,
+			   rTime.Month,
+			   rTime.Date,
+			   rTime.Hours,
+			   rTime.Minutes,
+			   rTime.Seconds);
 }
-
-// ⑤ 处理“月→年”进位（月份≥13则进1年，月份取余）
-if (curr_month >= 13) {
-curr_month -= 12; // 月份归零（如13→1）
-curr_year += 1;   // 年份+1
-}
-
-/************************** 第二步：UTC时间转+8时区 **************************/
-uint32_t gmt8_h = curr_utc_h + 8; // UTC+8小时
-uint32_t gmt8_date = curr_date;   // +8时区日期（初始与UTC一致）
-uint32_t gmt8_month = curr_month; // +8时区月份
-uint32_t gmt8_year = curr_year;   // +8时区年份
-
-// 处理+8时区“时→日”进位（如UTC 16→16+8=24→0时，日期+1）
-if (gmt8_h >= 24) 
-{
-gmt8_h -= 24;      // 小时归零（24→0，25→1）
-gmt8_date += 1;    // 日期+1
-
-// 重新计算+8时区日期对应的当月最大天数（避免跨月）
-uint32_t gmt8_max_day = 31;
-if (gmt8_month == 4 || gmt8_month == 6 || gmt8_month == 9 || gmt8_month == 11) {
-gmt8_max_day = 30;
-} else if (gmt8_month == 2) {
-if ((gmt8_year % 4 == 0 && gmt8_year % 100 != 0) || (gmt8_year % 400 == 0)) {
-gmt8_max_day = 29;
-} else {
-gmt8_max_day = 28;
-}
-}
-
-// +8时区日期进位（如12月31日→1月1日）
-if (gmt8_date > gmt8_max_day) {
-gmt8_date -= gmt8_max_day;
-gmt8_month += 1;
-if (gmt8_month >= 13) {
-gmt8_month -= 12;
-gmt8_year += 1;
-}
-}
-}
-
-/************************** 第三步：十进制转BCD码并设置RTC **************************/
-// 年：4位BCD（如2024→0x2024）
-rTime.Year = hex_to_bcd(gmt8_year);
-// 月：2位BCD（如1→0x01，12→0x12）
-rTime.Month = hex_to_bcd(gmt8_month);
-// 日：2位BCD（如5→0x05，31→0x31）
-rTime.Date = hex_to_bcd(gmt8_date);
-// 时（+8时区）：2位BCD（如8→0x08，23→0x23）
-rTime.Hours = hex_to_bcd(gmt8_h);
-// 分：2位BCD（如5→0x05，59→0x59）
-rTime.Minutes = hex_to_bcd(curr_min);
-// 秒：2位BCD（固定初始秒值，若需自增可补充逻辑）
-rTime.Seconds = hex_to_bcd(curr_sec);
-
-// 设置RTC时间（RTC_INACCURATE：非精确模式，按实际需求调整）
-RTC_SetTime(&rTime);
-// 读取RTC时间（验证设置结果，可选）
-RTC_GetTime(&rTime);
-
-log_print2(LL_ALL,
-"%02d-%02d-%02d  %02d:%02d:%02d",
-rTime.Year - 2000, 
-rTime.Month, 
-rTime.Date,
-rTime.Hours, 
-rTime.Minutes, 
-rTime.Seconds);
-}
-
 
 // 改表内时间
 static at_result_t meter_time_set(const char *args)
 {
-int i;
-uint32_t init_year, init_month, init_date, init_utc_hour, init_minute, init_second;
-i = at_req_parse_args(args , "=%d-%d-%d %d:%d:%d", &init_year, &init_month, &init_date, &init_utc_hour, &init_minute, &init_second);
-if ((i != 6))
-return AT_RESULT_PARSE_FAILE;
+	int i;
+	uint32_t init_year, init_month, init_date, init_utc_hour, init_minute, init_second;
+	i = at_req_parse_args(args, "=%d-%d-%d %d:%d:%d", &init_year, &init_month, &init_date, &init_utc_hour, &init_minute, &init_second);
+	if ((i != 6))
+		return AT_RESULT_PARSE_FAILE;
 
+	RTC_Time_Set_Test(init_year, init_month, init_date, init_utc_hour, init_minute, init_second);
 
-RTC_Time_Set_Test(init_year, init_month, init_date, init_utc_hour, init_minute, init_second);
-
-return AT_RESULT_OK;
+	return AT_RESULT_OK;
 }
 AT_CMD_EXPORT("AT+TIME", "=<year-mon-day hour:minu:sec>", NULL, NULL, meter_time_set, NULL)

@@ -75,6 +75,61 @@ void Alert_report_EventProc(void)
 }
 
 
+//void Alert_report_EventProc(void)
+//{
+//    if (gui_alert_report_Event & FLAG_ALERT_METER_COVER_OPEN) { // 发送上表盖开盖告警AT
+//        log_print1(LL_ALL, "AT+REALTIMEALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
+//                   (rTime.Year),
+//                   (rTime.Month),
+//                   (rTime.Date),
+//                   (rTime.Hours),
+//                   (rTime.Minutes),
+//                   (rTime.Seconds), 0x01);
+//        gui_alert_report_Event &= ~FLAG_ALERT_METER_COVER_OPEN;
+//    } else if (gui_alert_report_Event & FLAG_ALERT_TERMINAL_COVER_OPEN) { // 发送尾表盖开盖告警AT
+//        log_print1(LL_ALL, "AT+REALTIMEALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
+//                   (rTime.Year),
+//                   (rTime.Month),
+//                   (rTime.Date),
+//                   (rTime.Hours),
+//                   (rTime.Minutes),
+//                   (rTime.Seconds), 0x02);
+//        gui_alert_report_Event &= ~FLAG_ALERT_TERMINAL_COVER_OPEN;
+//    } else if (gui_alert_report_Event & FLAG_ALERT_REVERSE) {
+//        log_print1(LL_ALL, "AT+REALTIMEALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
+//                   (rTime.Year),
+//                   (rTime.Month),
+//                   (rTime.Date),
+//                   (rTime.Hours),
+//                   (rTime.Minutes),
+//                   (rTime.Seconds), 0x04);
+//        gui_alert_report_Event &= ~FLAG_ALERT_REVERSE;
+//    } else if (gui_alert_report_Event & FLAG_ALERT_POWER_ON) {
+//        //METER_WAIT_SEND_UP_ALERT_FLAG = 1;
+//        gui_alert_report_Event &= ~FLAG_ALERT_POWER_ON;
+//    } else if (gui_alert_report_Event & FLAG_ALERT_TIME_SET) {
+//        log_print1(LL_ALL, "AT+REALTIMEALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
+//                   (rTime.Year),
+//                   (rTime.Month),
+//                   (rTime.Date),
+//                   (rTime.Hours),
+//                   (rTime.Minutes),
+//                   (rTime.Seconds), 0x20);
+//        gui_alert_report_Event &= ~FLAG_ALERT_TIME_SET;
+//    }  else if (gui_alert_report_Event & FLAG_ALERT_BYPASS) {
+//        log_print1(LL_ALL, "AT+REALTIMEALERT=%02x-%02x-%02x %02x:%02x:%02x,%02x",
+//                   (rTime.Year),
+//                   (rTime.Month),
+//                   (rTime.Date),
+//                   (rTime.Hours),
+//                   (rTime.Minutes),
+//                   (rTime.Seconds), 0x40);
+//        gui_alert_report_Event &= ~FLAG_ALERT_BYPASS;
+//    } else {
+//        gui_alert_report_Event = 0; // 防止出错时,整个循环下面的处理永远被挂起
+//    }
+//}
+
 /**********************************************************************
 **函数原型:	void wdt_init(void)
 **函数作用:	看门狗初始化
