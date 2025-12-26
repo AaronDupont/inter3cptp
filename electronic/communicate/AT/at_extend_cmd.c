@@ -1381,13 +1381,13 @@ AT_CMD_EXPORT("AT+VALVE", "=<ON/OFF>", NULL, at_valve_query, at_valve_setup, NUL
 函数功能：	扩展指令-AT+REALTIMEALERTINFO?
 ******************************************************************************************************/
 /* 透传指令 */
-static at_result_t at_realtimealertinfo_query(void)
-{
-	at_server_printfln("AT+REALTIMEALERTINFO=%d", getAlarmBin(MainData.em_special.undervoltage, MainData.relay_state, top_isopen, terminal_isopen, current_reversal_end_flag, bypass_detection_flag));
-	return AT_RESULT_OK;
-}
+// static at_result_t at_realtimealertinfo_query(void)
+// {
+// 	at_server_printfln("AT+REALTIMEALERTINFO=%h", getAlarmBin(MainData.em_special.undervoltage, MainData.relay_state, top_isopen, terminal_isopen, current_reversal_end_flag, bypass_detection_flag));
+// 	return AT_RESULT_OK;
+// }
 
-AT_CMD_EXPORT("AT+REALTIMEALERTINFO", NULL, NULL, at_realtimealertinfo_query, NULL, NULL);
+// AT_CMD_EXPORT("AT+REALTIMEALERTINFO", NULL, NULL, at_realtimealertinfo_query, NULL, NULL);
 
 extern uint8_t top_isopen;
 extern uint8_t terminal_isopen;
