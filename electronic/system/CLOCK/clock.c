@@ -5,72 +5,65 @@
 ******************************************************************************************************/
 #include "clock.h"
 
-void SetPLLL_6M5(void)
+// 时钟初始化 , hclk 26M , pclk 13M
+void clock_Init(uint8_t num)
 {
-	CLK_InitTypeDef CLK_Struct;
+    if(num == 0)
+    {
+        clock_PLLL_26M();
+    }
+    else if(num == 1 || num == 2)
+    {
+        clock_PLLL_800K();
+    }
 
-  CLK_Struct.ClockType =CLK_TYPE;
-  CLK_Struct.AHBSource      = CLK_AHBSEL;
-  CLK_Struct.PLLL.Frequency = CLK_PLLL_Frequency;
-  CLK_Struct.PLLL.Source    = CLK_PLLL_Source;
-  CLK_Struct.PLLL.State     = CLK_PLLL_State;
-  CLK_Struct.HCLK.Divider   = HCLK_Divider;
-  CLK_Struct.PCLK.Divider   = PCLK_Divider;
-  CLK_ClockConfig(&CLK_Struct);
-	
+
 }
 
 
-void SetRCH_6M5(void)
+/*****************************************************************************************************
+//Name: SetPLL26M
+//Function: 正常上电下的时钟
+//Input:    nothing
+//Output:   nothing
+//Note:
+*****************************************************************************************************/
+void clock_PLLL_26M(void)
 {
-  CLK_InitTypeDef CLK_Struct;
-
-  CLK_Struct.ClockType = CLK_TYPE_AHBSRC \
-                        |CLK_TYPE_HCLK   \
-                        |CLK_TYPE_PCLK;
-  CLK_Struct.AHBSource      = CLK_AHBSEL_6_5MRC;
-  CLK_Struct.HCLK.Divider   = 8;  //时钟源除以 1
-  CLK_Struct.PCLK.Divider   = 1;  //AHB 时钟除以 1
-  CLK_ClockConfig(&CLK_Struct);
+    CLK_InitTypeDef CLK_Struct;
+    CLK_Struct.ClockType 			=	CLK_TYPE;
+    CLK_Struct.AHBSource      = CLK_AHBSEL;
+    CLK_Struct.PLLL.Frequency = CLK_PLLL_Frequency;
+    CLK_Struct.PLLL.Source    = CLK_PLLL_Source;
+    CLK_Struct.PLLL.State     = CLK_PLLL_State;
+    CLK_Struct.HCLK.Divider   = HCLK_Divider;
+    CLK_Struct.PCLK.Divider   = PCLK_Divider;
+    CLK_ClockConfig(&CLK_Struct);
 }
 
-void SetPLLL_3M2(void)
+
+
+/*****************************************************************************************************
+//Name: SetPLL
+//Function: 低功耗下的时钟
+//Input:    nothing
+//Output:   nothing
+//Note:
+*****************************************************************************************************/
+void clock_PLLL_800K(void)
 {
-  CLK_InitTypeDef CLK_Struct;
+    CLK_InitTypeDef CLK_Struct;
 
-  CLK_Struct.ClockType = CLK_TYPE_AHBSRC \
-                        |CLK_TYPE_PLLL   \
-                        |CLK_TYPE_HCLK   \
-                        |CLK_TYPE_PCLK;
-  CLK_Struct.AHBSource      = CLK_AHBSEL_LSPLL;
-  CLK_Struct.PLLL.Frequency = ANA_REG9_PLLLSEL_3_2M;
-  CLK_Struct.PLLL.Source    = CLK_PLLLSRC_XTALL;
-  CLK_Struct.PLLL.State     = CLK_PLLL_ON;
-  CLK_Struct.HCLK.Divider   = 4;  //时钟源除以 1
-  CLK_Struct.PCLK.Divider   = 1;  //AHB 时钟除以 1
-  CLK_ClockConfig(&CLK_Struct);
+    CLK_Struct.ClockType = CLK_TYPE_AHBSRC \
+                           | CLK_TYPE_PLLL   \
+                           | CLK_TYPE_HCLK   \
+                           | CLK_TYPE_PCLK;
+    CLK_Struct.AHBSource      = CLK_AHBSEL_LSPLL;
+    CLK_Struct.PLLL.Frequency = ANA_REG9_PLLLSEL_6_5M;
+    CLK_Struct.PLLL.Source    = CLK_PLLLSRC_XTALL;
+    CLK_Struct.PLLL.State     = CLK_PLLL_ON;
+    CLK_Struct.HCLK.Divider   = 1;  //时钟源除以 1
+    CLK_Struct.PCLK.Divider   = 1;  //AHB 时钟除以 1
+    CLK_ClockConfig(&CLK_Struct);
 }
-
-void clock_Init(uint8_t type)
-{
-//	CLK_InitTypeDef CLK_Struct;
-
-//  CLK_Struct.ClockType =CLK_TYPE;
-//  CLK_Struct.AHBSource      = CLK_AHBSEL;
-//  CLK_Struct.PLLL.Frequency = CLK_PLLL_Frequency;
-//  CLK_Struct.PLLL.Source    = CLK_PLLL_Source;
-//  CLK_Struct.PLLL.State     = CLK_PLLL_State;
-//  CLK_Struct.HCLK.Divider   = HCLK_Divider;
-//  CLK_Struct.PCLK.Divider   = PCLK_Divider;
-//  CLK_ClockConfig(&CLK_Struct);
-	
-	if(type == 0){
-		SetPLLL_6M5();
-	
-	}else if(type == 1){
-		SetPLLL_3M2();
-	
-	}
-}
-
 

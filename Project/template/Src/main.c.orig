@@ -1,0 +1,720 @@
+/**
+ * @file    main.c
+ * @author  Xiaye.
+ * @version V1.0.0
+ * @date    2025-04-01
+ * @brief   Main program .
+ ******************************************************************************/
+#include "main.h"
+
+volatile uint16_t gui_system_Event = 0;		  // 系统事件标记变量
+volatile uint16_t gui_timer_Event = 0;		  // 时间事件标记变量
+volatile uint16_t gui_op_Event = 0;			  // 相关操作的事件变量
+volatile uint16_t gui_delay_handle_Event = 0; // 延迟等待处理的事件变量
+volatile uint16_t gui_key_Event = 0;		  // 按键事件变量
+volatile uint32_t gui_lcd_Event = 0;		  // lcd屏幕事件变量
+volatile uint32_t gui_err_Event = 0;			// 内部故障事件
+volatile uint32_t gui_abuse_Event = 0;		// 篡改事件
+volatile uint32_t gui_read_ee_flash_Event = 0;		// 读取持久化数据事件
+volatile uint32_t gui_write_ee_flash_Event = 0;   // 持久化数据存储
+
+
+mtimer_handle_t lcd_bat_icon_handler; // lcd 图标闪烁处理结构体
+mtimer_handle_t key_time; // key处理结构体
+mtimer_handle_t uncap_time; // key处理结构体
+
+
+/**********************************************************************
+**函数原型:	void wdt_init(void)
+**函数作用:	看门狗初始化
+**入口参数:	无
+**出口参数:	无
+**备    注: 无
+************************************************************************/
+void wdt_init(void)
+{
+    WDT_Clear();
+    WDT_SetPeriod(WDT_4_SECS);
+    WDT_Enable();
+}
+
+/**********************************************************************
+**函数原型:	void err_check(void)
+**函数作用:	故障定时上报
+**入口参数:	无
+**出口参数:	无
+**备    注: 无
+************************************************************************/
+void err_check(void)
+{
+}
+
+/**********************************************************************
+**函数原型:	void SysEventProc(void)
+**函数作用:	系统事件处理
+**入口参数:	无
+**出口参数:	无
+**备    注: 无
+************************************************************************/
+void SysEventProc(void)
+{
+    if (gui_system_Event & FLAG_ET_POWERDOWN) {
+        // 掉电事件
+				enter_low_power_proc(); // 掉电处理函数(低功耗处理)
+        gui_system_Event &= ~FLAG_ET_POWERDOWN;
+
+    } else if (gui_system_Event & FLAG_ET_POWERUP) {
+        // 上电事件
+        power_up_handler(); // 上电处理函数
+        gui_system_Event &= ~FLAG_ET_POWERUP;
+			
+    } else if (gui_system_Event & FLAG_ET_READRMS) {
+        // 读取计量数据事件
+        em_data_read();
+        gui_system_Event &= ~FLAG_ET_READRMS;
+				
+    } else if (gui_system_Event & FLAG_ET_CHECKSUM) {
+        // 检测checksum
+        em_checksum(); // 芯片checksum检测
+        gui_system_Event &= ~FLAG_ET_CHECKSUM;
+    } else if (gui_system_Event & FLAG_ET_LP_RTCCAL) {
+        //rtc校时
+        gui_system_Event &= ~FLAG_ET_LP_RTCCAL;
+        rtc_cal(); // 校时
+        ENTER_LOW_POWER();   // 进入低功耗
+    } else {
+        gui_system_Event = 0; // 防止出错时,整个循环下面的处理永远被挂起
+    }
+}
+
+/**********************************************************************
+**函数原型:	void SysE2_Datasave_EventProc(void)
+**函数作用:	E2 数据保存事件处理
+**入口参数:	无
+**出口参数:	无
+**备    注: 无
+************************************************************************/
+void SysE2_Datasave_EventProc(void)
+{
+    if (METER_IIC_INIT_FLAG == 1) {
+        // 只有当e2初始化完成, 才考虑存储e2
+			
+				if(gui_write_ee_flash_Event & FLAG_WRITE_EE_POWER_DOWN_EVENT){// 存储掉电事件
+					
+					loadprofile_updateEventState(GURUX_EVENT_CODES_POWERDOWN , &loadpf_powerdown_event);
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_POWER_DOWN_EVENT;
+					
+				}else  if( gui_write_ee_flash_Event & FLAG_WRITE_EE_POWER_UP_EVENT ){// 上电事件存储
+					loadprofile_updateEventState(GURUX_EVENT_CODES_POWERUP , &loadpf_powerup_event);
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_POWER_UP_EVENT;
+					
+				}else if( gui_write_ee_flash_Event & FLAG_WRITE_EE_RTCTIMEUPDATE_EVENT ){// rtc时间更改事件
+					loadprofile_updateEventState(GURUX_EVENT_CODES_RTCTIMEUPDATE , &loadpf_rtctimeupdate_event);
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_RTCTIMEUPDATE_EVENT;
+				
+				}else if (gui_write_ee_flash_Event & FLAG_WRITE_EE_SET_UPDATE) { 
+					// 其他设置修改事件
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_SET_UPDATE;
+					loadprofile_updateEventState( GURUX_EVENT_CODES_OTHERSETUPDATE , &loadpf_otherset_update_event );
+			
+				} else if (gui_write_ee_flash_Event & FLAG_WRITE_EE_STOP_EM) {
+					// 停止计量事件
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_STOP_EM;
+					loadprofile_updateEventState( GURUX_EVENT_CODES_STOPEM , &loadpf_stopem_event );
+			
+				} else if (gui_write_ee_flash_Event & FLAG_WRITE_EE_IO_STATUS_UPDATE) {
+					// IO状态更改事件
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_IO_STATUS_UPDATE;
+					loadprofile_updateEventState( GURUX_EVENT_CODES_IOUPDATE , &loadpf_ioupdate_event );
+			
+				} else if (gui_write_ee_flash_Event & FLAG_WRITE_EE_METER_RESET) {
+					// 电表复位事件
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_METER_RESET;
+					loadprofile_updateEventState( GURUX_EVENT_CODES_METERRESET , &loadpf_meter_reset_event );
+			
+				} else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_HOLEPHIN_EVENT){
+				
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_HOLEPHIN_EVENT;
+					// 针孔按键事件
+					loadprofile_updateEventState(GURUX_EVENT_CODES_HOLEPHIN ,  &loadpf_holephin_event );
+					
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_FLASH_ERR_EVENT){
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_FLASH_ERR_EVENT;
+					// 存储一条flash异常日志			
+					loadprofile_updateEventState(GURUX_EVENT_CODES_FLASH_ERR , &loadpf_flasherr_event );
+			
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_RAM_ERR_EVENT){
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_RAM_ERR_EVENT;
+					// 存储一条ram err异常日志			
+					loadprofile_updateEventState(GURUX_EVENT_CODES_RAM_ERR , &loadpf_ramerr_event );
+			
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_RTC_LOSS_EVENT){
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_RTC_LOSS_EVENT;
+					// 存储时钟丢失日志			
+					loadprofile_updateEventState( GURUX_EVENT_CODES_RTCLOSS , &loadpf_rtcloss_event);			
+			
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_BATLOW_EVENT){ 
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_BATLOW_EVENT;
+					// 存储一条电池欠压事件日志		
+					loadprofile_updateEventState(GURUX_EVENT_CODES_LOW_BAT , &loadpf_lowbat_event);
+					
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_ERR_MCU_EVENT){ 
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_ERR_MCU_EVENT;
+					// 存储一条电池欠压事件日志		
+					loadprofile_updateEventState(GURUX_EVENT_CODES_MCU_ERR , &loadpf_mcuerr_event);
+					
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_ERR_ADC_EVENT){ 
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_ERR_ADC_EVENT;
+					// 存储一条adc 异常事件日志		
+					loadprofile_updateEventState(GURUX_EVENT_CODES_ADCERR , &loadpf_adcerr_event);
+					
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_ERR_SUPERCAP_EVENT){ 
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_ERR_SUPERCAP_EVENT;
+					// 存储一条 超容量 日志		
+					loadprofile_updateEventState(GURUX_EVENT_CODES_SUPCAPERR , &loadpf_supcaperr_event);
+					
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_ERR_RELAY_EVENT){ 
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_ERR_RELAY_EVENT;
+					// 存储一条继电器异常日志		
+					loadprofile_updateEventState(GURUX_EVENT_CODES_RELAYERR , &loadpf_relayerr_event);
+					
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_ABUSE_MCOVER_OPEN_EVENT){ 
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_ABUSE_MCOVER_OPEN_EVENT;
+					// 存储一条 主盖开盖日志		
+					loadprofile_updateEventState(GURUX_EVENT_CODES_METER_COVER_OPEN , &loadpf_meter_cover_open_event);
+					
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_TERM_COVER_OPEN_UNDERVOLT_EVENT){ 
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_TERM_COVER_OPEN_UNDERVOLT_EVENT;
+					// 每次带电终端开盖记录保存
+					loadprofile_updateEventState(GURUX_EVENT_CODES_TERM_COVER_OPEN_UNDERVOLT , &loadpf_term_cover_open_under_volt_event);					
+				
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_TERM_COVER_OPEN_WITHOUTVOLT_EVENT){ 
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_TERM_COVER_OPEN_WITHOUTVOLT_EVENT;			
+					// 每次掉电终端开盖记录保存
+					loadprofile_updateEventState(GURUX_EVENT_CODES_TERM_COVER_OPEN_WITHOUTVOLT , &loadpf_term_cover_open_without_volt_event);
+				
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_REVERSE_POWER_EVENT){ 
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_REVERSE_POWER_EVENT;			
+					// 反向功率
+					loadprofile_updateEventState(GURUX_EVENT_CODES_REVERSE_POWER , &loadpf_reverse_power_event);
+				
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_MAGNETIC_EVENT){ 
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_MAGNETIC_EVENT;			
+					// 磁检测
+					loadprofile_updateEventState(GURUX_EVENT_CODES_MAGNETIC , &loadpf_magnetic_event);
+				
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_INSCEK_EVENT){ 
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_INSCEK_EVENT;			
+					// 磁检测
+					loadprofile_updateEventState(GURUX_EVENT_CODES_INSCCEK , &loadpf_insccek_event);
+				
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_GNDCEK_EVENT){ 
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_GNDCEK_EVENT;			
+					// 磁检测
+					loadprofile_updateEventState(GURUX_EVENT_CODES_GNDCEK , &loadpf_gndcek_event);
+				
+				}else if(gui_write_ee_flash_Event & FLAG_WRITE_EE_NBTL_M6_EVENT){ 
+					gui_write_ee_flash_Event &= ~FLAG_WRITE_EE_NBTL_M6_EVENT;			
+					// 磁检测
+					loadprofile_updateEventState(GURUX_EVENT_CODES_NBTL_M6 , &loadpf_nbtl_m6_event);
+				
+				}
+				
+				
+
+				else if(gui_write_ee_flash_Event & FLAG_ABUSE_NUM_ADD_SAVE){ // 篡改事件 数量保存
+						
+						month_abuse_event_num_add_save();
+						gui_write_ee_flash_Event &= ~FLAG_ABUSE_NUM_ADD_SAVE;			
+						
+				}	
+				
+					
+				
+			
+    } else {
+        // 没初始化完e2, 不做事件保存处理
+    }
+}
+
+/**********************************************************************
+**函数原型:	void TimeEventProc(void)
+**函数作用:	时间触发事件处理
+**入口参数:	无
+**出口参数:	无
+**备    注: 无
+************************************************************************/
+void TimeEventProc(void)
+{
+    if (gui_timer_Event & FLAG_ETTIM_SEC1S) {
+        // 1s级别的事件处理
+        
+        rtc_cal(); // 校时
+        ADC_collect(); 		// 电池采集处理
+        lcd_data_transform(); // 屏幕数据更新
+			
+				reve_power_judge();	// 反向电流判断
+        current_inscheck(); // inscek 检查
+        current_gndcheck(); // gndchk
+        current_nbtl_2A_more6hour(); // 零线电流超过火线2A, 6小时判断
+				em_channel_A_or_B_switch(); // a路和b路切换 
+				mag_detection_process(); // 磁场检测
+			
+				gui_timer_Event &= ~FLAG_ETTIM_SEC1S;
+			
+    } else if (gui_timer_Event & FLAG_ETTIM_SAVERTCTIME) {
+        // rtc时间保存事件
+				time_update_storage(); // 时间备份流程
+        gui_timer_Event &= ~FLAG_ETTIM_SAVERTCTIME;
+        
+    } else if (gui_timer_Event & FLAG_ETTIM_HIS_DATA_SAVE) { // 每月月度历史数据存储
+        gui_timer_Event &= ~FLAG_ETTIM_HIS_DATA_SAVE;
+        flash_his_data_save();
+    } else if (gui_timer_Event & FLAG_ETTIM_MD_DATA_SAVE) { // 最大需量数据存储
+        gui_timer_Event &= ~FLAG_ETTIM_MD_DATA_SAVE;
+        max_demand_apparent_monthly_for_act_update(); // 视在功率需量, 存e2
+        max_demand_data_update(); 	// 各费率的正反向有功无功需量, 存flash
+    } else if (gui_timer_Event & FLAG_ETTIM_ENERGY_DATA_SAVE) { // 历史做功和月度做功存储
+        gui_timer_Event &= ~FLAG_ETTIM_ENERGY_DATA_SAVE;
+        energy_data_all_monthly_save();
+    } else if ( gui_timer_Event &  FLAG_ETTIM_LOADPROFILE ){// 
+				gui_timer_Event &= ~FLAG_ETTIM_LOADPROFILE;
+				// 生成一条loadprofile 周期数据
+				loadprofile_generate_hista();
+				
+		}
+}
+
+/**********************************************************************
+**函数原型:	void OperationEventProc(void)
+**函数作用:	操作事件处理
+**入口参数:	无
+**出口参数:	无
+**备    注: 无
+************************************************************************/
+void OperationEventProc(void)
+{
+    if (gui_op_Event & FLAG_OP_CHECK_METER) {// 处理校表操作
+        dtl645checkmeter_analysis();		  // 645校表流程
+    } else if (gui_op_Event & FLAG_OP_EM_INIT) {//计量初始化
+        gui_op_Event &= ~FLAG_OP_EM_INIT; // 清除计量初始化标记
+        LCD_backlight();				  // 亮起背光流程
+        em_init();			  // 计量初始化流程
+    } else if (gui_op_Event & FLAG_OP_OVERLOAD_TRIP) {// 过载跳闸事件
+        gui_op_Event &= ~FLAG_OP_OVERLOAD_TRIP;
+        relay_off(); // 继电器断开
+        MainData.event_data.overload_trip_nums++; // 历史累计过载跳闸数量++
+        month_trip_event_num_add_save(); // 月度跳闸事件记录
+        gui_delay_handle_Event |= FLAG_DELAY_RELAY_ON; // 等待之后开阀
+    }
+}
+
+/**********************************************************************
+**函数原型:	void Delay_handle_Event_Proc(void)
+**函数作用:	延时处理事件处理
+**入口参数:	无
+**出口参数:	无
+**备    注: 无
+************************************************************************/
+void Delay_handle_Event_Proc(void)
+{
+    uint8_t mask  = 0;
+
+    for (int8_t bit = 0; bit <= 15; bit++) {
+        mask = (1 << bit);
+
+        if (gui_delay_handle_Event & mask) {
+            switch (gui_delay_handle_Event & mask) {
+            // uart重新初始化
+            case FLAG_DELAY_UART_REINIT:
+                Reinit_usart_Event_Proc();
+                break;
+
+            // 蜂鸣器响
+            case FLAG_DELAY_BEEP_Buzzer:
+                Buzzer_Beep_handler();
+                break;
+
+            // 继电器恢复
+            case FLAG_DELAY_RELAY_ON:
+                relay_recover_handler();
+                break;
+                // ... 扩展其他事件
+            }
+        }
+    }
+}
+
+/**********************************************************************
+**函数原型:	void meter_err_event_handler(void)
+**函数作用:	电表故障事件处理
+**入口参数:	无
+**出口参数:	无
+**备    注: 无
+************************************************************************/
+void meter_err_event_proc(void)
+{
+    if (gui_err_Event & FLAG_ERR_FLASH) { // flash损坏
+        //relay_off(); 	// 继电器打开
+        BEEP(1); 			// 蜂鸣器响
+        LED_YCZS(1);	// 异常灯亮
+				gui_err_Event &= ~FLAG_ERR_FLASH;
+				
+    } else if (gui_err_Event & FLAG_ERR_RAM) {// ram错误
+        //relay_off(); 	// 继电器打开
+        BEEP(1); 			// 蜂鸣器响
+        LED_YCZS(1);	// 异常灯亮
+				gui_err_Event &= ~FLAG_ERR_RAM;
+			
+    } else if (gui_err_Event & FLAG_ERR_RTC_LOSS) { // 时钟丢失
+        // 记录丢失rtc数据
+        //relay_off(); 	// 继电器打开
+        BEEP(1); 			// 蜂鸣器响
+        LED_YCZS(1);	// 异常灯亮
+			  gui_err_Event &= ~FLAG_ERR_RTC_LOSS;
+				
+    } else if (gui_err_Event & FLAG_ERR_BATLOW) {// 电池欠压事件
+        gui_err_Event &= ~FLAG_ERR_BATLOW;		// 电池欠压标记事件取消
+        g_mtimer_info.creat(&lcd_bat_icon_handler, Lcd_bat_icon_flash, 500, 500); // 开启电池欠压闪烁定时器
+        LED_YCZS(1);
+				
+    } else if (gui_err_Event & FLAG_ERR_MCU) {// mcu异常
+        gui_err_Event &= ~FLAG_ERR_MCU;
+        //relay_off(); 	// 继电器打开
+        BEEP(1); 			// 蜂鸣器响
+        LED_YCZS(1);	// 异常灯亮
+
+    } else if (gui_err_Event & FLAG_ERR_ADC) {// adc异常事件
+        gui_err_Event &= ~FLAG_ERR_ADC;
+        //relay_off();	 // 继电器打开
+        BEEP(1); 		 	// 蜂鸣器响
+        LED_YCZS(1);	// 异常灯亮
+
+    } else if (gui_err_Event & FLAG_ERR_SUPERCAP) {// 超级电容异常事件
+        gui_err_Event &= ~FLAG_ERR_SUPERCAP;
+
+    } else if (gui_err_Event & FLAG_ERR_RELAY) {// 继电器开关异常事件
+        gui_err_Event &= ~FLAG_ERR_RELAY;
+        BEEP(1); // 蜂鸣器响
+    }
+}
+
+// 篡改事件处理
+void abuse_event_proc(void)
+{
+    if (gui_abuse_Event & FLAG_ABUSE_MCOVER_OPEN) { // 表上盖开盖
+        gui_abuse_Event &= ~FLAG_ABUSE_MCOVER_OPEN;
+        //relay_off(); // 继电器断开
+        METER_RELAY_OFF_BY_TAMPER_OTHER = 1;
+        // 记录数据
+        MainData.event_data.tampering_status |=  TEMPER_CODE_METER_COVER_OPEN; // 篡改码更新表盖开盖码
+        last_tempercode = 0;//最新篡改码
+				
+
+    } else if (gui_abuse_Event & FLAG_ABUSE_TCOVER_OPEN_UNDER_VOLT) {// 带电开尾盖
+        gui_abuse_Event &= ~FLAG_ABUSE_TCOVER_OPEN_UNDER_VOLT;
+        //relay_off(); // 继电器断开
+        METER_RELAY_OFF_BY_TAMPER_TERMINAL = 1;
+        LED_YCZS(1);
+        // 记录数据
+        MainData.event_data.tampering_status |=  TEMPER_CODE_TERMINAL_OPEN_UNDER_VOLT; // 篡改码更新带电开尾盖
+        last_tempercode = 1;//最新篡改码
+			
+    } else if (gui_abuse_Event & FLAG_ABUSE_TCOVER_OPEN_NO_VOLT) {// 掉电开尾盖
+        gui_abuse_Event &= ~FLAG_ABUSE_TCOVER_OPEN_NO_VOLT;
+        //relay_off(); // 继电器断开
+        METER_RELAY_OFF_BY_TAMPER_TERMINAL = 1;
+        // 记录数据
+        MainData.event_data.tampering_status |=  TEMPER_CODE_TERMINAL_OPEN_WITHOUT_VOLT; // 篡改码更新掉电开尾盖
+        last_tempercode = 2;//最新篡改码
+
+    } else if (gui_abuse_Event & FLAG_ABUSE_REVERSE_POWER) { //反向电流
+        gui_abuse_Event &= ~FLAG_ABUSE_REVERSE_POWER;
+        LED_YCZS(1);
+        BEEP(1);
+        // 记录数据
+        MainData.event_data.tampering_status |=  TEMPER_CODE_REVERSE_PHASE; // 篡改码更新反向电流
+        last_tempercode = 3;//最新篡改码
+			
+    } else if (gui_abuse_Event & FLAG_ABUSE_MAGNETIC) { //磁检测
+        gui_abuse_Event &= ~FLAG_ABUSE_MAGNETIC;
+        LED_YCZS(1);
+        BEEP(1);
+        // 记录数据
+        MainData.event_data.tampering_status |=  TEMPER_CODE_MAGNETIC_INDUCTION; // 篡改码更新磁检测
+        last_tempercode = 4;//最新篡改码
+			
+				
+    } else if (gui_abuse_Event & FLAG_ABUSE_INSCEK) { // 两路电流差
+        gui_abuse_Event &= ~FLAG_ABUSE_INSCEK;
+        LED_YCZS(1);
+        // 记录数据
+        MainData.event_data.tampering_status |=  TEMPER_CODE_INSCEK; // 篡改码更新两路电流差
+        last_tempercode = 5;//最新篡改码
+
+			
+    } else if (gui_abuse_Event & FLAG_ABUSE_GNDCEK) { // b路反向电流差
+        gui_abuse_Event &= ~FLAG_ABUSE_GNDCEK;
+        LED_YCZS(1);
+        // 记录数据
+        MainData.event_data.tampering_status |=  TEMPER_CODE_GNDCEK; // 篡改码更新b路反向电流差
+        last_tempercode = 6;//最新篡改码
+
+				
+			
+    } else if (gui_abuse_Event & FLAG_ABUSE_NBTL_M6) { // b路电流超2a
+        gui_abuse_Event &= ~FLAG_ABUSE_NBTL_M6;
+        LED_YCZS(1);
+        // 蜂鸣器响10分钟
+        gui_delay_handle_Event |= FLAG_DELAY_BEEP_Buzzer;
+        uw_Delay_beep_1ms = 300000; // 响5分钟
+        // 记录数据
+        MainData.event_data.tampering_status |=  TEMPER_CODE_NBTL_M6; // 篡改码更新B路电流超2A
+        last_tempercode = 7;//最新篡改码
+
+			
+    }
+}
+
+
+
+
+
+// 电表错误和篡改事件标记检查, 如果出现进行屏幕特殊模式显示事件置位
+// 没有则进行恢复
+void meter_special_err_flag_set_check(void)
+{
+    if (!METER_LCD_FULL_FLAG) {
+			
+						if (METER_OVERLOAD_FLAG | METER_OVERLOAD_MORE_5X_FLAG | 
+								// 告警
+								ALARM_FLASH_MEMEROY_ERR_FLAG |ALARM_RAM_ERR_FLAG | ALARM_CLK_LOSS_FLAG | ALARM_MCU_ERROR_FLAG |
+                ALARM_ADC_ERR_FLAG | ALARM_SUPCAP_ERR_FLAG | ALARM_RELAY_ERR_FLAG |ALARM_BATLOW_FLAG |
+								
+								KEY_UPCOVER_OPEN_FLAG | KEY_TERMINALCOVER_OPEN_UNDER_VOLT_FLAG |
+                TAMPER_REVERSE_CURRENT_FLAG | TAMPER_MAGNETIC_INDUCTION_FLAG | TAMPER_INSCEK_FLAG |
+                TAMPER_GNDCEK_FLAG | TAMPER_NBTL_M6_FLAG
+								
+
+						
+						) {
+							
+            // 1. 标记lcd 模式切换事件,显示特殊页面
+            if (Lcd_disp_mode == LCD_PAGE_DISP && uw_special_check_interval_time == 0) {
+                // 必须在非特殊页面模式且切换冷却时间到了,才能继续切换
+                uw_special_check_interval_time = 10000;
+                gui_lcd_Event |= FLAG_LCD_SPECIAL_DISP_BIT; // 屏幕显示模式切换标记
+            }
+
+            // 关闭不需要的蜂鸣器
+            if (!ALARM_FLASH_MEMEROY_ERR_FLAG && !ALARM_RAM_ERR_FLAG && !ALARM_CLK_LOSS_FLAG &&
+                    !ALARM_MCU_ERROR_FLAG && !ALARM_ADC_ERR_FLAG && !ALARM_RELAY_ERR_FLAG &&
+                    !TAMPER_REVERSE_CURRENT_FLAG && !TAMPER_MAGNETIC_INDUCTION_FLAG && !TAMPER_NBTL_M6_FLAG
+               ) {
+                if (uw_Delay_beep_1ms == 0) {
+                    BEEP(0);    // 防止蜂鸣器定时关闭的操作异常
+                }
+            }
+
+            // 关闭异常灯
+            if (!ALARM_FLASH_MEMEROY_ERR_FLAG && !ALARM_RAM_ERR_FLAG && !ALARM_CLK_LOSS_FLAG &&
+                    !ALARM_MCU_ERROR_FLAG && !ALARM_ADC_ERR_FLAG  && !TAMPER_REVERSE_CURRENT_FLAG &&
+                    !TAMPER_MAGNETIC_INDUCTION_FLAG && !TAMPER_INSCEK_FLAG && !TAMPER_GNDCEK_FLAG &&
+                    !ALARM_BATLOW_FLAG  && !TAMPER_NBTL_M6_FLAG && !KEY_TERMINALCOVER_OPEN_UNDER_VOLT_FLAG
+               ) {
+                LED_YCZS(0);
+            }
+        } else { // 没有异常情况
+            err_abuse_staus_recover();
+        }
+    }
+}
+
+
+/**********************************************************************
+**函数原型:	void Read_EE_FLASH_DATA_EventProc(void)
+**函数作用:	读取持久化数据事件处理
+**入口参数:	无
+**出口参数:	无
+**备    注: 无
+************************************************************************/
+void Read_EE_FLASH_DATA_EventProc(void)
+{
+    if (gui_read_ee_flash_Event & FLAG_READ_EE_FLASH_PRE123_MON_DATA) {
+        gui_read_ee_flash_Event &= ~FLAG_READ_EE_FLASH_PRE123_MON_DATA;
+        get_recent_pre123month_hisdata();	// 从flash中读取最近三个月数据
+    }else{
+			
+		
+		}
+		
+		
+		
+}
+
+
+
+/**********************************************************************
+**函数原型:	void main(void)
+**函数作用:	主函数
+**入口参数:	无
+**出口参数:	无
+**备    注: 大循环
+************************************************************************/
+int main()
+{
+    /************************  硬件初始化  *******************************/
+    time_update_storage_1ms = 3600000; // 时间更新存储6小时一次
+		
+    ANA_Config();
+    WDT_Clear();
+    mcu_init(0); // 正常初始化
+    rtc_init();
+  
+		g_mtimer_info.creat(&key_time, key_scan, 10, 10);
+//    g_mtimer_info.creat(&uncap_time, uncap_scan, 100, 100);
+	
+		uw_loadprofile_1ms = lp_period.loadprofile_interval_minute * 60000; // 负荷曲线更新周期时间
+    
+		while (1) {
+			
+        WDT_Clear();
+        Loopwork();
+				power_down_detection();		// 掉电电条件判断
+        QUIT_LOW_POWER_PROCESS(); // 低功耗退出函数
+        meter_special_err_flag_set_check(); // 特殊状态检测, 置位显示模式切换标记
+        menu_poweron_process();		// 上电场景的menu显示
+
+        if ((METER_BAT_INIT_FLAG != 1) && (Judge_VDCIN(3) == 1) &&  METER_SLEEP_STATUS == 0
+        && METER_TEMP_WAKE_UP_FLAG == 0) {//正常上电
+					
+            systick_time_handler();	 // systick时间处理
+            his_data_save_time_judge(); // 历史数据保存事件判断
+            my_dlms_perform();
+
+            if (gui_abuse_Event != 0x00) {
+                // 篡改事件处理
+                abuse_event_proc(); 
+								monthly_em_data.tamper_incident_event_nums++; // 月度篡改事件数量++
+								gui_write_ee_flash_Event |= FLAG_ABUSE_NUM_ADD_SAVE; // 保存 数量              
+            }
+						
+						
+						if (gui_err_Event != 0x00) {
+								// 电表错误事件处理
+								meter_err_event_proc();
+						}
+
+            if (gui_read_ee_flash_Event != 0x00) { //读取flash或者eeprom数据处理
+                Read_EE_FLASH_DATA_EventProc();
+            }
+						
+						
+
+            if (gui_write_ee_flash_Event != 0x00) { //持久化数据存储处理
+								SysE2_Datasave_EventProc();
+							
+            }	
+						
+        }
+
+        /****************    事件处理    *****************/
+        if (gui_system_Event != 0x00) {
+            // 发生系统事件
+            SysEventProc(); // 系统事件处理
+        }
+
+        if (gui_lcd_Event != 0x00) {
+            // 屏幕事件处理
+            lcd_event_proc();
+        }
+
+        if (gui_timer_Event != 0x00) {
+            // 发生定时处理的事件
+            TimeEventProc(); // 时间事件
+        }
+
+        if (gui_op_Event != 0x00) {
+            // 操作事件处理
+            OperationEventProc();
+        }
+
+        if (gui_key_Event != 0x00) {
+            // 按键事件处理
+            key_process();
+        }
+
+        if (gui_delay_handle_Event != 0x00) {
+            // 延时事件处理
+            Delay_handle_Event_Proc();
+        }
+
+
+				
+    }
+}
+
+/********************************************************************************************************
+//Name: Loopwork
+//Function:主循环while(1)中正常上电工作,有关时间的循环处理操作
+//Input:    nothing
+//Output:   nothing
+//Note:
+********************************************************************************************************/
+void Loopwork(void)
+{
+    g_mtimer_info.loop(); // 定时任务的时间循环处理
+    rtc_time_update();   //rtc更新
+	
+		if(METER_DLMS_SET_TIME_FLAG && METER_DLMS_SET_TIMEZONE_FLAG ){
+				
+			METER_DLMS_SET_TIMEZONE_FLAG = 0;
+			METER_DLMS_SET_TIME_FLAG = 0;
+
+			gui_timer_Event |= FLAG_ETTIM_SAVERTCTIME;
+			gui_write_ee_flash_Event |= FLAG_WRITE_EE_RTCTIMEUPDATE_EVENT;
+
+			ALARM_CLK_LOSS_FLAG = 0; 
+//			relay_on();
+			
+			
+		}
+		
+	
+}
+
+/*****************************************************************************************************
+//Name: Init_Var
+//Function: RAM初始化
+//Input:    nothing
+//Output:   nothing
+//Note:
+*****************************************************************************************************/
+void Init_Var(void)
+{
+    gui_system_Event = 0;			// 系统事件
+    gui_timer_Event = 0;			 // 时间事件
+    gui_op_Event |= FLAG_OP_EM_INIT; // 操作事件, 上电初始化计量
+    gui_delay_handle_Event = 0;		 // 按键事件
+    gui_key_Event = 0; //按键无操作
+    gui_read_ee_flash_Event |= FLAG_READ_EE_FLASH_PRE123_MON_DATA; // 初始化之后读取一次最近三个月的历史数据
+    gs_Channel.ucSta = SETA;	// 开始为A通道
+}
+
+
+
+
+
+// 错误或者异常状态恢复时候的关闭异常灯, 关闭蜂鸣器
+void err_abuse_staus_recover(void)
+{
+    if (uw_Delay_beep_1ms == 0) {
+        BEEP(0);    // 防止蜂鸣器定时关闭的操作异常
+    }
+
+    LED_YCZS(0); // 熄灭异常指示灯
+
+}
+
+
+

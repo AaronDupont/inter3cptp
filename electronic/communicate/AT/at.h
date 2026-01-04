@@ -65,14 +65,14 @@ extern float balance;
 ** \brief	移植函数定义
 *****************************************************************************/
 //串口单字节发送函数
-#define at_byte_send(data)                  uart2_SendData(data)
-
+#define at_byte_send(data)                  uart_infrared_sendData(data)
+#define at_buf_send(data, len)				uart_infrared_sendBuf(data, len)
 
 
 
 //LOG打印函数(未加 AT_DEBUG 标志-后期完善)
-#define at_log_printf1(...)                  log_print1(log_status.level,__VA_ARGS__)
-#define at_log_printf(...)                   log_print2(log_status.level,__VA_ARGS__)
+#define at_log_printf(...)                  log_print(log_status.level,__VA_ARGS__)
+//#define at_log_printf5(...)                 log_print5(log_status.level,__VA_ARGS__)
 //AT指令处理函数
 #define at_server_parse()					at_server_parser(at_get_server(), (char *)PC_USART_RX_BUF, &PC_USART_RX_STA)
 #define at_server_elcparse()         		at_server_parser(at_get_server(), (char *)ELC_USART_RX_BUF, &ELC_USART_RX_STA)
@@ -86,15 +86,15 @@ extern float balance;
 ** \brief	_exec_	    AT 执行功能函数名；（同上）
 *****************************************************************************/
 #define AT_CMD_EXPORT(_name_, _args_expr_, _test_, _query_, _setup_, _exec_)                               \
-    AT_USED static const struct at_cmd __at_cmd_##_test_##_query_##_setup_##_exec_ AT_SECTION("AtCmdTab") = \
-    {                                                                                                  \
-        _name_,                                                                                        \
-        _args_expr_,                                                                                   \
-        _test_,                                                                                        \
-        _query_,                                                                                       \
-        _setup_,                                                                                       \
-        _exec_,                                                                                        \
-    };
+	AT_USED static const struct at_cmd __at_cmd_##_test_##_query_##_setup_##_exec_ AT_SECTION("AtCmdTab") = \
+		{                                                                                                  \
+			_name_,                                                                                        \
+			_args_expr_,                                                                                   \
+			_test_,                                                                                        \
+			_query_,                                                                                       \
+			_setup_,                                                                                       \
+			_exec_,                                                                                        \
+	};
 // clang-format on
 
 /*****************************************************************************
@@ -102,9 +102,9 @@ extern float balance;
 *****************************************************************************/
 enum at_status
 {
-    AT_STATUS_UNINITIALIZED = 0,
-    AT_STATUS_INITIALIZED,
-    AT_STATUS_CLI,
+	AT_STATUS_UNINITIALIZED = 0,
+	AT_STATUS_INITIALIZED,
+	AT_STATUS_CLI,
 };
 typedef enum at_status at_status_t;
 
@@ -113,12 +113,12 @@ typedef enum at_status at_status_t;
 *****************************************************************************/
 enum at_result
 {
-    AT_RESULT_OK = 0,			/* AT result is no error */
-    AT_RESULT_FAILE = -1,		/* AT result have a generic error */
-    AT_RESULT_NULL = -2,		/* AT result not need return */
-    AT_RESULT_CMD_ERR = -3,		/* AT command format error or No way to execute */
-    AT_RESULT_CHECK_FAILE = -4, /* AT command expression format is error */
-    AT_RESULT_PARSE_FAILE = -5, /* AT command arguments parse is error */
+	AT_RESULT_OK = 0,			/* AT result is no error */
+	AT_RESULT_FAILE = -1,		/* AT result have a generic error */
+	AT_RESULT_NULL = -2,		/* AT result not need return */
+	AT_RESULT_CMD_ERR = -3,		/* AT command format error or No way to execute */
+	AT_RESULT_CHECK_FAILE = -4, /* AT command expression format is error */
+	AT_RESULT_PARSE_FAILE = -5, /* AT command arguments parse is error */
 };
 typedef enum at_result at_result_t;
 
@@ -133,12 +133,12 @@ typedef enum at_result at_result_t;
 *****************************************************************************/
 struct at_cmd
 {
-    char name[AT_CMD_NAME_LEN];
-    char *args_expr;
-    at_result_t (*test)(void);				//AT+<x>=?
-    at_result_t (*query)(void);				//AT+<x>?
-    at_result_t (*setup)(const char *args); //AT+<x>=...
-    at_result_t (*exec)(void);				//AT+<x>
+	char name[AT_CMD_NAME_LEN];
+	char *args_expr;
+	at_result_t (*test)(void);				//AT+<x>=?
+	at_result_t (*query)(void);				//AT+<x>?
+	at_result_t (*setup)(const char *args); //AT+<x>=...
+	at_result_t (*exec)(void);				//AT+<x>
 };
 typedef struct at_cmd *at_cmd_t;
 
@@ -147,11 +147,11 @@ typedef struct at_cmd *at_cmd_t;
 *****************************************************************************/
 struct at_server
 {
-    at_status_t status;
-    uint32_t echo_mode;
-    char recv_buffer[AT_SERVER_RECV_BUFF_LEN];
-    uint32_t cur_recv_len;
-    char end_mark[AT_END_MARK_LEN];
+	at_status_t status;
+	uint32_t echo_mode;
+	char recv_buffer[AT_SERVER_RECV_BUFF_LEN];
+	uint32_t cur_recv_len;
+	char end_mark[AT_END_MARK_LEN];
 };
 typedef struct at_server *at_server_t;
 

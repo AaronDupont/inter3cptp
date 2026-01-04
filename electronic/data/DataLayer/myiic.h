@@ -17,15 +17,20 @@
 #define iic_delay_ms	Delay_ms
 
 //IIC的SCL输出引脚
-#define IIC_SCL_Port 	GPIOB
-#define IIC_SCL_Pin 	GPIO_Pin_13
-#define IIC_SCL_HING 	GPIOBToF_SetBits(IIC_SCL_Port, IIC_SCL_Pin)
-#define IIC_SCL_LOW 	GPIOBToF_ResetBits(IIC_SCL_Port, IIC_SCL_Pin)
+#define IIC_SCL_Port 				GPIOC
+#define IIC_SCL_GPIO_DATINITTYPE 	GPIO_C
+#define IIC_SCL_Pin 				GPIO_Pin_4
+#define IIC_SCL_Pin_NUM 			4
+#define IIC_SCL_HING 				GPIO_WriteBit(IIC_SCL_GPIO_DATINITTYPE, IIC_SCL_Pin_NUM, 1)
+#define IIC_SCL_LOW 				GPIO_WriteBit(IIC_SCL_GPIO_DATINITTYPE, IIC_SCL_Pin_NUM, 0 )
+
 //IIC的SDA输出引脚
-#define IIC_SDA_Port 	GPIOB
-#define IIC_SDA_Pin 	GPIO_Pin_14
-#define IIC_SDA_HING	GPIOBToF_SetBits(IIC_SDA_Port, IIC_SDA_Pin)
-#define IIC_SDA_LOW 	GPIOBToF_ResetBits(IIC_SDA_Port, IIC_SDA_Pin)
+#define IIC_SDA_Port 				GPIOC
+#define IIC_SDA_GPIO_DATINITTYPE 	GPIO_C
+#define IIC_SDA_Pin 				GPIO_Pin_5
+#define IIC_SDA_Pin_NUM 			5
+#define IIC_SDA_HING				GPIO_WriteBit(IIC_SDA_GPIO_DATINITTYPE, IIC_SDA_Pin_NUM, 1)
+#define IIC_SDA_LOW 				GPIO_WriteBit(IIC_SDA_GPIO_DATINITTYPE, IIC_SDA_Pin_NUM, 0)
 
 extern GPIO_InitType GPIO_InitStruct_IIC_SDA;
 extern GPIO_InitType GPIO_InitStruct_IIC_SCL;
@@ -35,13 +40,13 @@ extern GPIO_InitType GPIO_InitStruct_IIC_SCL;
 
 //IIC的SDA引脚IO方向设置
 #define IIC_SDA_SET_IN		GPIO_InitStruct_IIC_SDA.GPIO_Pin = IIC_SDA_Pin;									\
-													GPIO_InitStruct_IIC_SDA.GPIO_Mode = GPIO_Mode_INPUT;						\
-													GPIO_Init( (uint32_t *)IIC_SDA_Port,&GPIO_InitStruct_IIC_SDA);	\
+													GPIO_InitStruct_IIC_SDA.GPIO_Mode = GPIO_MODE_INPUT;						\
+													GPIOBToF_Init( IIC_SDA_Port,&GPIO_InitStruct_IIC_SDA);	\
 
 
 #define IIC_SDA_SET_OUT		GPIO_InitStruct_IIC_SDA.GPIO_Pin = IIC_SDA_Pin;									\
-													GPIO_InitStruct_IIC_SDA.GPIO_Mode = GPIO_Mode_OUTPUT_CMOS;			\
-													GPIO_Init( (uint32_t *)IIC_SDA_Port,&GPIO_InitStruct_IIC_SDA);	\
+													GPIO_InitStruct_IIC_SDA.GPIO_Mode = GPIO_MODE_OUTPUT_CMOS;			\
+													GPIOBToF_Init( IIC_SDA_Port,&GPIO_InitStruct_IIC_SDA);	\
 
 
 

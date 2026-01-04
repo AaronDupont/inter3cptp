@@ -1,0 +1,10 @@
+.\objects\curve.o: ..\..\..\electronic\protocol\dlms\src\curve.c
+.\objects\curve.o: ..\..\..\electronic\protocol\dlms\src\../include/curve.h
+.\objects\curve.o: ..\..\..\electronic\protocol\dlms\src\../include/gxignore.h
+.\objects\curve.o: ..\..\..\electronic\protocol\dlms\src\../include/enums.h
+.\objects\curve.o: ..\..\..\electronic\protocol\dlms\src\../include/bigInteger.h
+.\objects\curve.o: ..\..\..\electronic\protocol\dlms\src\../include/bytebuffer.h
+.\objects\curve.o: ..\..\..\electronic\protocol\dlms\src\../include/gxint.h
+.\objects\curve.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\curve.o: ..\..\..\electronic\protocol\dlms\src\../include/eccPoint.h
+.\objects\curve.o: ..\..\..\electronic\protocol\dlms\src\../include/errorcodes.h

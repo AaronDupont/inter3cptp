@@ -1,0 +1,82 @@
+/*****************************************************************************************************
+****公司名称：■无锡中仪智能科技有限公司
+****文件名称：■rtc.c
+****摘    要：■rtc时钟模块
+******************************************************************************************************/
+#include "main.h"
+uint8_t combineLastFourBits(uint8_t num1, uint8_t num2);
+
+uint8_t combineLastFourBits(uint8_t num1, uint8_t num2)
+{
+    // 取出num1和num2的后四位
+    uint8_t lastFourBits_num1 = num1 & 0xF;
+    uint8_t lastFourBits_num2 = num2 & 0xF;
+
+    // 将两个数的后四位合并
+    uint8_t combined = (lastFourBits_num1 << 4) | lastFourBits_num2;
+
+    return combined;
+}
+
+RTC_TimeTypeDef rTime = {0};
+
+ 
+void rtc_init(void)
+{
+		RTC_TimeTypeDef Time_Struct;
+
+		/* Initializes FLASH 1USCYCLE. */
+		FLASH_CycleInit();
+
+		Time_Struct.Year    = 0x17;
+		Time_Struct.Month   = 0x10;
+		Time_Struct.Date    = 0x10;
+		Time_Struct.Hours   = 0x10;
+		Time_Struct.Minutes = 0x10;
+		Time_Struct.Seconds = 0x10;
+		Time_Struct.WeekDay = 0x02;
+		RTC_SetTime(&Time_Struct,RTC_ACCURATE ); 
+	
+	
+		// 5s 唤醒一次, 低功耗是校时后继续进入睡眠模式
+
+		RTC_WKUSecondsConfig(1); // rtc初始化, 设置1s的rtc中断, 进行1s计时
+		PMU_SleepWKUSRCConfig_RTC(PMU_RTCEVT_WKUSEC , 0);
+	
+
+}
+
+
+
+
+
+void RTC_IRQHandler(void)
+{
+	if(RTC_GetINTStatus(RTC_INTSTS_WKUSEC)){//睡眠模式下, 校时结束就睡眠
+			RTC_ClearINTStatus(RTC_INTSTS_WKUSEC);	
+			
+			if( PMU_GetVDCINDropStatus() == 1 && METER_SLEEP_STATUS == 1)
+			{//掉电且当前为低功耗模式	
+					gui_system_Event |= FLAG_ET_LP_RTCCAL; // 低功耗哦rtc唤醒校时事件标志
+			}
+		
+		
+  }
+  
+
+
+}
+/**********************************************************************
+**函数原型:	void rtc_time_update(void)
+**函数作用:	rtc时间加载
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+ void rtc_time_update(void)
+{
+    RTC_GetTime(&rTime,RTC_INACCURATE);
+
+}
+
+

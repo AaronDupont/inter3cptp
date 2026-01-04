@@ -1,0 +1,1536 @@
+Component: ARM Compiler 5.06 update 7 (build 960) Tool: armlink [4d3601]
+
+==============================================================================
+
+Section Cross References
+
+    main.o(i.Clock_Init) refers to lib_clk.o(i.CLK_ClockConfig) for CLK_ClockConfig
+    main.o(i.Delay_ms) refers to main.o(i.Delay_us) for Delay_us
+    main.o(i.JumpToApp) refers to common.o(i.Serial_PutString) for Serial_PutString
+    main.o(i.JumpToApp) refers to common.o(i.Main_Menu) for Main_Menu
+    main.o(i.JumpToApp) refers to common.o(.data) for JumpAddress
+    main.o(i.finish_upgrade) refers to main.o(i.set_clear_upgrade_flag) for set_clear_upgrade_flag
+    main.o(i.main) refers to main.o(i.Clock_Init) for Clock_Init
+    main.o(i.main) refers to lib_wdt.o(i.WDT_Disable) for WDT_Disable
+    main.o(i.main) refers to lib_flash.o(i.FLASH_CycleInit) for FLASH_CycleInit
+    main.o(i.main) refers to common.o(i.FLASH_Unlock) for FLASH_Unlock
+    main.o(i.main) refers to lib_clk.o(i.CLK_GetPCLKFreq) for CLK_GetPCLKFreq
+    main.o(i.main) refers to uidiv.o(.text) for __aeabi_uidivmod
+    main.o(i.main) refers to main.o(i.Delay_ms) for Delay_ms
+    main.o(i.main) refers to common.o(i.SerialKeyPressed) for SerialKeyPressed
+    main.o(i.main) refers to common.o(i.Main_Menu) for Main_Menu
+    main.o(i.main) refers to main.o(i.JumpToApp) for JumpToApp
+    main.o(i.main) refers to lib_wdt.o(i.WDT_Clear) for WDT_Clear
+    main.o(i.main) refers to main.o(.data) for test_success
+    main.o(i.set_clear_upgrade_flag) refers to lib_flash.o(i.FLASH_SectorErase) for FLASH_SectorErase
+    main.o(i.set_clear_upgrade_flag) refers to lib_flash.o(i.FLASH_ProgramWord) for FLASH_ProgramWord
+    main.o(i.set_clear_upgrade_flag) refers to main.o(.constdata) for .constdata
+    target_isr.o(i.ANA_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.DMA_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.FLASH_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.HardFault_Handler) refers to common.o(i.Serial_PutString) for Serial_PutString
+    target_isr.o(i.I2C_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.ISO78160_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.ISO78161_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.NMI_Handler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.PMU_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.PWM0_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.PWM1_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.PWM2_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.PWM3_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.PendSV_Handler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.RTC_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.SPI1_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.SPI2_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.SPI3_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.SVC_Handler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.SysTick_Handler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.TMR0_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.TMR1_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.TMR2_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.TMR3_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.U32K0_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.U32K1_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.UART0_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.UART1_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.UART2_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.UART3_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.UART4_IRQHandler) refers to main.o(.data) for g_bAppRun
+    target_isr.o(i.UART5_IRQHandler) refers to main.o(.data) for g_bAppRun
+    v_stdio.o(i.Stdio_Init) refers to lib_clk.o(i.CLK_GetPCLKFreq) for CLK_GetPCLKFreq
+    v_stdio.o(i.Stdio_Init) refers to uidiv.o(.text) for __aeabi_uidivmod
+    ymodem.o(i.Cal_CRC16) refers to ymodem.o(i.UpdateCRC16) for UpdateCRC16
+    ymodem.o(i.Receive_Byte) refers to common.o(i.SerialKeyPressed) for SerialKeyPressed
+    ymodem.o(i.Receive_Packet) refers to ymodem.o(i.Receive_Byte) for Receive_Byte
+    ymodem.o(i.Ymodem_PrepareIntialPacket) refers to common.o(i.Int2Str) for Int2Str
+    ymodem.o(i.Ymodem_Receive) refers to ymodem.o(i.Receive_Packet) for Receive_Packet
+    ymodem.o(i.Ymodem_Receive) refers to common.o(i.SerialPutChar) for SerialPutChar
+    ymodem.o(i.Ymodem_Receive) refers to common.o(i.Str2Int) for Str2Int
+    ymodem.o(i.Ymodem_Receive) refers to common.o(i.FLASH_PagesMask) for FLASH_PagesMask
+    ymodem.o(i.Ymodem_Receive) refers to common.o(i.FLASH_SectorEraseUnderUnlock) for FLASH_SectorEraseUnderUnlock
+    ymodem.o(i.Ymodem_Receive) refers to memcpya.o(.text) for __aeabi_memcpy
+    ymodem.o(i.Ymodem_Receive) refers to common.o(i.FLASH_ProgramOneWord) for FLASH_ProgramOneWord
+    ymodem.o(i.Ymodem_Receive) refers to ymodem.o(.data) for FlashDestination
+    ymodem.o(i.Ymodem_Receive) refers to ymodem.o(.bss) for packet_data
+    ymodem.o(i.Ymodem_SendPacket) refers to common.o(i.SerialPutChar) for SerialPutChar
+    ymodem.o(i.Ymodem_Transmit) refers to ymodem.o(i.Ymodem_PrepareIntialPacket) for Ymodem_PrepareIntialPacket
+    ymodem.o(i.Ymodem_Transmit) refers to ymodem.o(i.Ymodem_SendPacket) for Ymodem_SendPacket
+    ymodem.o(i.Ymodem_Transmit) refers to ymodem.o(i.Cal_CRC16) for Cal_CRC16
+    ymodem.o(i.Ymodem_Transmit) refers to common.o(i.SerialPutChar) for SerialPutChar
+    ymodem.o(i.Ymodem_Transmit) refers to ymodem.o(i.CalChecksum) for CalChecksum
+    ymodem.o(i.Ymodem_Transmit) refers to ymodem.o(i.Receive_Byte) for Receive_Byte
+    ymodem.o(i.Ymodem_Transmit) refers to ymodem.o(i.Ymodem_PreparePacket) for Ymodem_PreparePacket
+    ymodem.o(i.Ymodem_Transmit) refers to ymodem.o(.bss) for packet_data
+    upload.o(i.SerialUpload) refers to common.o(i.Serial_PutString) for Serial_PutString
+    upload.o(i.SerialUpload) refers to common.o(i.GetKey) for GetKey
+    upload.o(i.SerialUpload) refers to ymodem.o(i.Ymodem_Transmit) for Ymodem_Transmit
+    download.o(i.SerialDownload) refers to common.o(i.Serial_PutString) for Serial_PutString
+    download.o(i.SerialDownload) refers to ymodem.o(i.Ymodem_Receive) for Ymodem_Receive
+    download.o(i.SerialDownload) refers to download.o(.bss) for tab_1024
+    common.o(i.GetInputString) refers to common.o(i.GetKey) for GetKey
+    common.o(i.GetInputString) refers to common.o(i.Serial_PutString) for Serial_PutString
+    common.o(i.GetInputString) refers to common.o(i.SerialPutChar) for SerialPutChar
+    common.o(i.GetIntegerInput) refers to common.o(i.GetInputString) for GetInputString
+    common.o(i.GetIntegerInput) refers to common.o(i.Serial_PutString) for Serial_PutString
+    common.o(i.GetIntegerInput) refers to common.o(i.Str2Int) for Str2Int
+    common.o(i.GetKey) refers to common.o(i.SerialKeyPressed) for SerialKeyPressed
+    common.o(i.Int2Str) refers to uidiv.o(.text) for __aeabi_uidivmod
+    common.o(i.Main_Menu) refers to common.o(i.Serial_PutString) for Serial_PutString
+    common.o(i.Main_Menu) refers to common.o(i.GetKey) for GetKey
+    common.o(i.Main_Menu) refers to download.o(i.SerialDownload) for SerialDownload
+    common.o(i.Main_Menu) refers to upload.o(i.SerialUpload) for SerialUpload
+    common.o(i.Main_Menu) refers to main.o(i.finish_upgrade) for finish_upgrade
+    common.o(i.Main_Menu) refers to common.o(i.FLASH_Unlock) for FLASH_Unlock
+    common.o(i.Main_Menu) refers to main.o(.data) for g_bAppRun
+    common.o(i.Main_Menu) refers to common.o(.data) for JumpAddress
+    common.o(i.Main_Menu) refers to common.o(.conststring) for .conststring
+    common.o(i.Serial_PutString) refers to common.o(i.SerialPutChar) for SerialPutChar
+    startup_target.o(RESET) refers to startup_target.o(STACK) for __initial_sp
+    startup_target.o(RESET) refers to startup_target.o(.ARM.__AT_0xC0) for Reset_Handler
+    startup_target.o(RESET) refers to target_isr.o(i.NMI_Handler) for NMI_Handler
+    startup_target.o(RESET) refers to target_isr.o(i.HardFault_Handler) for HardFault_Handler
+    startup_target.o(RESET) refers to target_isr.o(i.SVC_Handler) for SVC_Handler
+    startup_target.o(RESET) refers to target_isr.o(i.PendSV_Handler) for PendSV_Handler
+    startup_target.o(RESET) refers to target_isr.o(i.SysTick_Handler) for SysTick_Handler
+    startup_target.o(RESET) refers to target_isr.o(i.PMU_IRQHandler) for PMU_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.RTC_IRQHandler) for RTC_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.U32K0_IRQHandler) for U32K0_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.U32K1_IRQHandler) for U32K1_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.I2C_IRQHandler) for I2C_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.SPI1_IRQHandler) for SPI1_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.UART0_IRQHandler) for UART0_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.UART1_IRQHandler) for UART1_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.UART2_IRQHandler) for UART2_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.UART3_IRQHandler) for UART3_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.UART4_IRQHandler) for UART4_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.UART5_IRQHandler) for UART5_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.ISO78160_IRQHandler) for ISO78160_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.ISO78161_IRQHandler) for ISO78161_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.TMR0_IRQHandler) for TMR0_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.TMR1_IRQHandler) for TMR1_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.TMR2_IRQHandler) for TMR2_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.TMR3_IRQHandler) for TMR3_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.PWM0_IRQHandler) for PWM0_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.PWM1_IRQHandler) for PWM1_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.PWM2_IRQHandler) for PWM2_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.PWM3_IRQHandler) for PWM3_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.DMA_IRQHandler) for DMA_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.FLASH_IRQHandler) for FLASH_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.ANA_IRQHandler) for ANA_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.SPI2_IRQHandler) for SPI2_IRQHandler
+    startup_target.o(RESET) refers to target_isr.o(i.SPI3_IRQHandler) for SPI3_IRQHandler
+    startup_target.o(.ARM.__AT_0xC0) refers to system_target.o(i.SystemInit) for SystemInit
+    startup_target.o(.ARM.__AT_0xC0) refers to entry.o(.ARM.Collect$$$$00000000) for __main
+    system_target.o(i.SystemInit) refers to lib_rtc.o(i.RTC_WriteRegisters) for RTC_WriteRegisters
+    lib_adc.o(i.ADC_CalculateValue) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc.o(i.ADC_CalculateValue) refers to lib_loadnvr.o(i.NVR_GetTempParameters) for NVR_GetTempParameters
+    lib_adc.o(i.ADC_CalculateValue) refers to lib_loadnvr.o(i.NVR_GetVoltageParameters) for NVR_GetVoltageParameters
+    lib_adc.o(i.ADC_CalculateValue) refers to fflti.o(.text) for __aeabi_i2f
+    lib_adc.o(i.ADC_CalculateValue) refers to fmul.o(.text) for __aeabi_fmul
+    lib_adc.o(i.ADC_CalculateValue) refers to fadd.o(.text) for __aeabi_fadd
+    lib_adc.o(i.ADC_CalculateValue) refers to ffixi.o(.text) for __aeabi_f2iz
+    lib_adc.o(i.ADC_Calibration) refers to lib_adc.o(.data) for adc_timeout_cb
+    lib_adc.o(i.ADC_ClearFlag) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc.o(i.ADC_ClearINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc.o(i.ADC_Cmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc.o(i.ADC_DeInit) refers to lib_adc.o(i.ADC_Cmd) for ADC_Cmd
+    lib_adc.o(i.ADC_DeInit) refers to lib_rtc.o(i.RTC_WriteRegisters) for RTC_WriteRegisters
+    lib_adc.o(i.ADC_GetADCConversionValue) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc.o(i.ADC_GetFlag) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc.o(i.ADC_GetINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc.o(i.ADC_GetTHDFlag) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc.o(i.ADC_INTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc.o(i.ADC_Init) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc.o(i.ADC_Init) refers to lib_rtc.o(i.RTC_WriteRegisters) for RTC_WriteRegisters
+    lib_adc.o(i.ADC_LowerTHDCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc.o(i.ADC_SoftReset) refers to lib_adc.o(i.ADC_Calibration) for ADC_Calibration
+    lib_adc.o(i.ADC_SoftReset) refers to lib_adc.o(i.ADC_Init) for ADC_Init
+    lib_adc.o(i.ADC_SoftReset) refers to lib_adc.o(i.ADC_Cmd) for ADC_Cmd
+    lib_adc.o(i.ADC_THDInit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc.o(i.ADC_UpperTHDCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc.o(i.ADC_WaitForAuto) refers to lib_adc.o(i.ADC_GetINTStatus) for ADC_GetINTStatus
+    lib_adc.o(i.ADC_WaitForAuto) refers to lib_adc.o(i.ADC_ClearINTStatus) for ADC_ClearINTStatus
+    lib_adc.o(i.ADC_WaitForManual) refers to lib_adc.o(i.ADC_GetINTStatus) for ADC_GetINTStatus
+    lib_adc.o(i.ADC_WaitForManual) refers to lib_adc.o(i.ADC_ClearINTStatus) for ADC_ClearINTStatus
+    lib_adc_tiny.o(i.TADC_Cmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc_tiny.o(i.TADC_INTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc_tiny.o(i.TADC_Init) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_adc_tiny.o(i.TADC_IntTHConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_ana.o(i.ANA_ClearINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_ana.o(i.ANA_GetINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_ana.o(i.ANA_GetStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_ana.o(i.ANA_INTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_clk.o(i.CLK_AHBPeriphralCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_clk.o(i.CLK_APBPeriphralCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_clk.o(i.CLK_ClockConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_clk.o(i.CLK_ClockConfig) refers to lib_rtc.o(i.RTC_PrescalerConfig) for RTC_PrescalerConfig
+    lib_clk.o(i.CLK_GetHCLKFreq) refers to lib_clk.o(i.__ARM_common_switch8) for __ARM_common_switch8
+    lib_clk.o(i.CLK_GetHCLKFreq) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_clk.o(i.CLK_GetPCLKFreq) refers to lib_clk.o(i.CLK_GetHCLKFreq) for CLK_GetHCLKFreq
+    lib_clk.o(i.CLK_GetPCLKFreq) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_clk.o(i.CLK_GetPLLLFreq) refers to lib_clk.o(i.__ARM_common_switch8) for __ARM_common_switch8
+    lib_clk.o(i.CLK_GetPLLLockStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_crypt.o(i.CRYPT_AddressAConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_crypt.o(i.CRYPT_AddressBConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_crypt.o(i.CRYPT_AddressOConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_crypt.o(i.CRYPT_StartAdd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_crypt.o(i.CRYPT_StartMultiply) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_crypt.o(i.CRYPT_StartRShift1) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_crypt.o(i.CRYPT_StartSub) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_dma.o(i.DMA_AESCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_dma.o(i.DMA_AESInit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_dma.o(i.DMA_ClearINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_dma.o(i.DMA_Cmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_dma.o(i.DMA_DeInit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_dma.o(i.DMA_GetFrameLenTransferred) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_dma.o(i.DMA_GetINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_dma.o(i.DMA_GetPackLenTransferred) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_dma.o(i.DMA_INTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_dma.o(i.DMA_Init) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_dma.o(i.DMA_StopTransmit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_flash.o(i.FLASH_ClearINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_flash.o(i.FLASH_CycleInit) refers to lib_clk.o(i.CLK_GetHCLKFreq) for CLK_GetHCLKFreq
+    lib_flash.o(i.FLASH_CycleInit) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_flash.o(i.FLASH_GetINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_flash.o(i.FLASH_GetProtectionStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_flash.o(i.FLASH_ICEProtection) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_flash.o(i.FLASH_ICEProtection) refers to lib_flash.o(i.FLASH_SectorErase) for FLASH_SectorErase
+    lib_flash.o(i.FLASH_ICEProtection) refers to lib_cortex.o(i.CORTEX_NVIC_SystemReset) for CORTEX_NVIC_SystemReset
+    lib_flash.o(i.FLASH_INTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_flash.o(i.FLASH_Init) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_flash.o(i.FLASH_ProgramByte) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_flash.o(i.FLASH_ProgramHWord) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_flash.o(i.FLASH_ProgramWord) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_flash.o(i.FLASH_SectorErase) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_flash.o(i.FLASH_SetCheckSumRange) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_flash.o(i.FLASH_SetReadProtection) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_flash.o(i.FLASH_WriteProtection) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIOA_AFConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIOA_DeGlitchCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIOA_Init) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIOA_ReadInputData) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIOA_ReadInputDataBit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIOA_ReadOutputData) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIOA_ReadOutputDataBit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIOA_Write) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIOBToF_AFConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIOBToF_Init) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIOBToF_ReadInputData) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIOBToF_ReadInputDataBit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIOBToF_ReadOutputData) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIOBToF_ReadOutputDataBit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIOBToF_Write) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIO_PLLDIVConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIO_PinRemapConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_gpio.o(i.GPIO_WriteBit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_i2c.o(i.I2C_AssertAcknowledgeConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_i2c.o(i.I2C_CheckState) refers to lib_i2c.o(i.I2C_GetStatusCode) for I2C_GetStatusCode
+    lib_i2c.o(i.I2C_Cmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_i2c.o(i.I2C_DeInit) refers to lib_i2c.o(i.I2C_ClearBus) for I2C_ClearBus
+    lib_i2c.o(i.I2C_GenerateSTART) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_i2c.o(i.I2C_GenerateSTOP) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_i2c.o(i.I2C_INTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_i2c.o(i.I2C_Init) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_i2c.o(i.I2C_MasterReadBytes) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_i2c.o(i.I2C_MasterReadBytes) refers to lib_i2c.o(i.I2C_AssertAcknowledgeConfig) for I2C_AssertAcknowledgeConfig
+    lib_i2c.o(i.I2C_MasterReadBytes) refers to lib_i2c.o(i.I2C_SendStart) for I2C_SendStart
+    lib_i2c.o(i.I2C_MasterReadBytes) refers to lib_i2c.o(i.I2C_CheckState) for I2C_CheckState
+    lib_i2c.o(i.I2C_MasterReadBytes) refers to lib_i2c.o(i.I2C_SendByte) for I2C_SendByte
+    lib_i2c.o(i.I2C_MasterReadBytes) refers to lib_i2c.o(i.I2C_SendRestart) for I2C_SendRestart
+    lib_i2c.o(i.I2C_MasterReadBytes) refers to lib_i2c.o(i.I2C_ReceiveByte) for I2C_ReceiveByte
+    lib_i2c.o(i.I2C_MasterReadBytes) refers to lib_i2c.o(i.I2C_SendStop) for I2C_SendStop
+    lib_i2c.o(i.I2C_MasterWriteBytes) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_i2c.o(i.I2C_MasterWriteBytes) refers to lib_i2c.o(i.I2C_AssertAcknowledgeConfig) for I2C_AssertAcknowledgeConfig
+    lib_i2c.o(i.I2C_MasterWriteBytes) refers to lib_i2c.o(i.I2C_SendStart) for I2C_SendStart
+    lib_i2c.o(i.I2C_MasterWriteBytes) refers to lib_i2c.o(i.I2C_CheckState) for I2C_CheckState
+    lib_i2c.o(i.I2C_MasterWriteBytes) refers to lib_i2c.o(i.I2C_SendByte) for I2C_SendByte
+    lib_i2c.o(i.I2C_MasterWriteBytes) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_i2c.o(i.I2C_MasterWriteBytes) refers to lib_i2c.o(i.I2C_SendStop) for I2C_SendStop
+    lib_i2c.o(i.I2C_MasterWriteBytes) refers to lib_i2c.o(i.I2C_WaitForCrossPage) for I2C_WaitForCrossPage
+    lib_i2c.o(i.I2C_ReceiveByte) refers to lib_i2c.o(i.I2C_ClearINTStatus) for I2C_ClearINTStatus
+    lib_i2c.o(i.I2C_ReceiveByte) refers to lib_i2c.o(i.I2C_GetINTStatus) for I2C_GetINTStatus
+    lib_i2c.o(i.I2C_ReceiveByte) refers to lib_i2c.o(i.I2C_ReceiveData) for I2C_ReceiveData
+    lib_i2c.o(i.I2C_SendByte) refers to lib_i2c.o(i.I2C_SendData) for I2C_SendData
+    lib_i2c.o(i.I2C_SendByte) refers to lib_i2c.o(i.I2C_ClearINTStatus) for I2C_ClearINTStatus
+    lib_i2c.o(i.I2C_SendByte) refers to lib_i2c.o(i.I2C_GetINTStatus) for I2C_GetINTStatus
+    lib_i2c.o(i.I2C_SendRestart) refers to lib_i2c.o(i.I2C_GenerateSTART) for I2C_GenerateSTART
+    lib_i2c.o(i.I2C_SendRestart) refers to lib_i2c.o(i.I2C_ClearINTStatus) for I2C_ClearINTStatus
+    lib_i2c.o(i.I2C_SendRestart) refers to lib_i2c.o(i.I2C_GetINTStatus) for I2C_GetINTStatus
+    lib_i2c.o(i.I2C_SendStart) refers to lib_i2c.o(i.I2C_GenerateSTART) for I2C_GenerateSTART
+    lib_i2c.o(i.I2C_SendStart) refers to lib_i2c.o(i.I2C_GetINTStatus) for I2C_GetINTStatus
+    lib_i2c.o(i.I2C_SendStop) refers to lib_i2c.o(i.I2C_GenerateSTOP) for I2C_GenerateSTOP
+    lib_i2c.o(i.I2C_SendStop) refers to lib_i2c.o(i.I2C_ClearINTStatus) for I2C_ClearINTStatus
+    lib_i2c.o(i.I2C_WaitForCrossPage) refers to lib_i2c.o(i.I2C_SendRestart) for I2C_SendRestart
+    lib_i2c.o(i.I2C_WaitForCrossPage) refers to lib_i2c.o(i.I2C_SendByte) for I2C_SendByte
+    lib_i2c.o(i.I2C_WaitForCrossPage) refers to lib_i2c.o(i.I2C_GetStatusCode) for I2C_GetStatusCode
+    lib_i2c.o(i.I2C_WaitForCrossPage) refers to lib_i2c.o(i.I2C_SendStop) for I2C_SendStop
+    lib_iso7816.o(i.ISO7816_BaudrateConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_iso7816.o(i.ISO7816_BaudrateConfig) refers to lib_clk.o(i.CLK_GetPCLKFreq) for CLK_GetPCLKFreq
+    lib_iso7816.o(i.ISO7816_BaudrateConfig) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_iso7816.o(i.ISO7816_CLKDIVConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_iso7816.o(i.ISO7816_CLKOutputCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_iso7816.o(i.ISO7816_ClearFlag) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_iso7816.o(i.ISO7816_ClearINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_iso7816.o(i.ISO7816_Cmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_iso7816.o(i.ISO7816_DeInit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_iso7816.o(i.ISO7816_GetFlag) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_iso7816.o(i.ISO7816_GetINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_iso7816.o(i.ISO7816_GetLastReceiveCHKSUM) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_iso7816.o(i.ISO7816_GetLastTransmitACK) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_iso7816.o(i.ISO7816_INTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_iso7816.o(i.ISO7816_Init) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_iso7816.o(i.ISO7816_Init) refers to lib_clk.o(i.CLK_GetPCLKFreq) for CLK_GetPCLKFreq
+    lib_iso7816.o(i.ISO7816_Init) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_iso7816.o(i.ISO7816_ReceiveData) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_iso7816.o(i.ISO7816_SendData) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_lcd.o(i.LCD_BiasModeConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_lcd.o(i.LCD_Cmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_lcd.o(i.LCD_Cmd) refers to lib_lcd.o(.constdata) for lcd_comio
+    lib_lcd.o(i.LCD_Init) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_lcd.o(i.LCD_VoltageConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_misc.o(i.MISC_ClearFlag) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_misc.o(i.MISC_GetFlag) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_misc.o(i.MISC_HardFaultCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_misc.o(i.MISC_INTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_misc.o(i.MISC_IRCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_misc.o(i.MISC_LockResetCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_misc.o(i.MISC_SRAMParityCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_AVCCCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_AVCCLVDetectorCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_AVCCOutputCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_BATDischargeConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_BGPCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_ClearINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_ClearIOAINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_ClearResetSource) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_DeepSleepWKUSRCConfig_IOA) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_DeepSleepWKUSRCConfig_IOA) refers to lib_pmu.o(i.PMU_WakeUpPinConfig) for PMU_WakeUpPinConfig
+    lib_pmu.o(i.PMU_DeepSleepWKUSRCConfig_RTC) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_EnterDSleepMode) refers to lib_clk.o(i.CLK_GetHCLKFreq) for CLK_GetHCLKFreq
+    lib_pmu.o(i.PMU_EnterDSleepMode) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_pmu.o(i.PMU_EnterDSleep_LowPower) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_EnterDSleep_LowPower) refers to lib_clk.o(i.CLK_GetHCLKFreq) for CLK_GetHCLKFreq
+    lib_pmu.o(i.PMU_EnterDSleep_LowPower) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_pmu.o(i.PMU_EnterIdle_LowPower) refers to lib_clk.o(i.CLK_GetHCLKFreq) for CLK_GetHCLKFreq
+    lib_pmu.o(i.PMU_EnterIdle_LowPower) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_pmu.o(i.PMU_EnterIdle_LowPower) refers to lib_coderam.o(i.PMU_EnterIdle_FlashDSTB) for PMU_EnterIdle_FlashDSTB
+    lib_pmu.o(i.PMU_EnterSleepMode) refers to lib_clk.o(i.CLK_GetHCLKFreq) for CLK_GetHCLKFreq
+    lib_pmu.o(i.PMU_EnterSleepMode) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_pmu.o(i.PMU_EnterSleep_LowPower) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_EnterSleep_LowPower) refers to lib_clk.o(i.CLK_GetHCLKFreq) for CLK_GetHCLKFreq
+    lib_pmu.o(i.PMU_EnterSleep_LowPower) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_pmu.o(i.PMU_GetCrystalStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_GetDSleepWKUSource) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_GetINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_GetIOAINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_GetResetSource) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_INTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_PDNDSleepConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_PWRDEBSel) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_SleepWKUSRCConfig_IOA) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_SleepWKUSRCConfig_IOA) refers to lib_pmu.o(i.__NVIC_DisableIRQ) for __NVIC_DisableIRQ
+    lib_pmu.o(i.PMU_SleepWKUSRCConfig_IOA) refers to lib_pmu.o(i.PMU_WakeUpPinConfig) for PMU_WakeUpPinConfig
+    lib_pmu.o(i.PMU_SleepWKUSRCConfig_IOA) refers to lib_cortex.o(i.CORTEX_SetPriority_ClearPending_EnableIRQ) for CORTEX_SetPriority_ClearPending_EnableIRQ
+    lib_pmu.o(i.PMU_SleepWKUSRCConfig_RTC) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_SleepWKUSRCConfig_RTC) refers to lib_pmu.o(i.__NVIC_DisableIRQ) for __NVIC_DisableIRQ
+    lib_pmu.o(i.PMU_SleepWKUSRCConfig_RTC) refers to lib_cortex.o(i.CORTEX_SetPriority_ClearPending_EnableIRQ) for CORTEX_SetPriority_ClearPending_EnableIRQ
+    lib_pmu.o(i.PMU_VDCINDetectorCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_VDCINHYSConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_VDDAlarmTHConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_VDDDetectorCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_WakeUpPinConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pmu.o(i.PMU_WakeUpPinConfig) refers to lib_clk.o(i.__ARM_common_switch8) for __ARM_common_switch8
+    lib_pwm.o(i.PWM_BaseINTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_BaseInit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_CCRConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_ChannelINTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_ClearBaseINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_ClearChannelINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_ClearCounter) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_GetBaseINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_GetCapture) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_GetChannelINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_GetSCCI) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_ICInit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_ILineConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_OCInit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_OLineConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_OutputCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_pwm.o(i.PWM_SetOutLevel) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_AlarmAccurateCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_AlarmAccurateCmd) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_AlarmAccurateCmd) refers to lib_rtc.o(i.RTC_WriteProtection) for RTC_WriteProtection
+    lib_rtc.o(i.RTC_AlarmCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_AlarmCmd) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_AlarmCmd) refers to lib_rtc.o(i.RTC_WriteProtection) for RTC_WriteProtection
+    lib_rtc.o(i.RTC_ClearINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_GetAlarm) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_GetINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_GetTime) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_GetTime) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_GetTime) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_rtc.o(i.RTC_INTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_PLLDIVConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_PLLDIVConfig) refers to lib_clk.o(i.CLK_GetPLLLFreq) for CLK_GetPLLLFreq
+    lib_rtc.o(i.RTC_PLLDIVConfig) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_rtc.o(i.RTC_PLLDIVConfig) refers to lib_clk.o(i.CLK_GetPCLKFreq) for CLK_GetPCLKFreq
+    lib_rtc.o(i.RTC_PLLDIVOutputCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_PrescalerConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_PrescalerConfig) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_PrescalerConfig) refers to lib_rtc.o(i.RTC_WriteProtection) for RTC_WriteProtection
+    lib_rtc.o(i.RTC_ReadRegisters) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_ReadRegisters) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_SetAlarm) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_SetAlarm) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_SetAlarm) refers to lib_rtc.o(i.RTC_WriteProtection) for RTC_WriteProtection
+    lib_rtc.o(i.RTC_SetTime) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_SetTime) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_rtc.o(i.RTC_SetTime) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_SetTime) refers to lib_rtc.o(i.RTC_WriteProtection) for RTC_WriteProtection
+    lib_rtc.o(i.RTC_SubSecondCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_SubSecondCmd) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_SubSecondCmd) refers to lib_rtc.o(i.RTC_WriteProtection) for RTC_WriteProtection
+    lib_rtc.o(i.RTC_WAKE_ITV) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_WAKE_ITV) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_WAKE_ITV) refers to lib_rtc.o(i.RTC_WriteProtection) for RTC_WriteProtection
+    lib_rtc.o(i.RTC_WAKE_SITV) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_WAKE_SITV) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_WAKE_SITV) refers to lib_rtc.o(i.RTC_WriteProtection) for RTC_WriteProtection
+    lib_rtc.o(i.RTC_WKUCounterConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_WKUCounterConfig) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_WKUCounterConfig) refers to lib_rtc.o(i.RTC_WriteProtection) for RTC_WriteProtection
+    lib_rtc.o(i.RTC_WKUHoursConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_WKUHoursConfig) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_WKUHoursConfig) refers to lib_rtc.o(i.RTC_WriteProtection) for RTC_WriteProtection
+    lib_rtc.o(i.RTC_WKUMinutesConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_WKUMinutesConfig) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_WKUMinutesConfig) refers to lib_rtc.o(i.RTC_WriteProtection) for RTC_WriteProtection
+    lib_rtc.o(i.RTC_WKUSecondsConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_WKUSecondsConfig) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_WKUSecondsConfig) refers to lib_rtc.o(i.RTC_WriteProtection) for RTC_WriteProtection
+    lib_rtc.o(i.RTC_WriteProtection) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_WriteRegisters) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_rtc.o(i.RTC_WriteRegisters) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_rtc.o(i.RTC_WriteRegisters) refers to lib_rtc.o(i.RTC_WriteProtection) for RTC_WriteProtection
+    lib_spi.o(i.SPI_ClearStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_spi.o(i.SPI_Cmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_spi.o(i.SPI_DeviceInit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_spi.o(i.SPI_GetReceiveFIFOLevel) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_spi.o(i.SPI_GetStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_spi.o(i.SPI_GetTransmitFIFOLevel) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_spi.o(i.SPI_INTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_spi.o(i.SPI_Init) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_spi.o(i.SPI_OverWriteModeCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_spi.o(i.SPI_ReceiveData) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_spi.o(i.SPI_ReceiveFIFOLevelConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_spi.o(i.SPI_SendData) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_spi.o(i.SPI_SmartModeCmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_spi.o(i.SPI_TransmitFIFOLevelConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_tmr.o(i.TMR_ClearINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_tmr.o(i.TMR_Cmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_tmr.o(i.TMR_DeInit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_tmr.o(i.TMR_GetCurrentValue) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_tmr.o(i.TMR_GetINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_tmr.o(i.TMR_INTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_tmr.o(i.TMR_Init) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_u32k.o(i.U32K_BaudrateConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_u32k.o(i.U32K_ClearINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_u32k.o(i.U32K_Cmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_u32k.o(i.U32K_DeInit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_u32k.o(i.U32K_GetINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_u32k.o(i.U32K_INTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_u32k.o(i.U32K_Init) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_u32k.o(i.U32K_LineConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_u32k.o(i.U32K_ReceiveData) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_u32k.o(i.U32K_WKUModeConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_uart.o(i.UART_BaudrateConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_uart.o(i.UART_BaudrateConfig) refers to lib_clk.o(i.CLK_GetPCLKFreq) for CLK_GetPCLKFreq
+    lib_uart.o(i.UART_BaudrateConfig) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_uart.o(i.UART_ClearFlag) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_uart.o(i.UART_ClearINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_uart.o(i.UART_Cmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_uart.o(i.UART_DeInit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_uart.o(i.UART_GetConfigINFO) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_uart.o(i.UART_GetConfigINFO) refers to lib_clk.o(i.CLK_GetPCLKFreq) for CLK_GetPCLKFreq
+    lib_uart.o(i.UART_GetConfigINFO) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_uart.o(i.UART_GetFlag) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_uart.o(i.UART_GetINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_uart.o(i.UART_INTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_uart.o(i.UART_Init) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_uart.o(i.UART_Init) refers to lib_clk.o(i.CLK_GetPCLKFreq) for CLK_GetPCLKFreq
+    lib_uart.o(i.UART_Init) refers to uidiv.o(.text) for __aeabi_uidivmod
+    lib_uart.o(i.UART_ReceiveData) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_uart.o(i.UART_SendData) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_wdt.o(i.WDT_SetPeriod) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cmp.o(i.CMP_ClearCNTValue) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cmp.o(i.CMP_ClearINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cmp.o(i.CMP_Cmd) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cmp.o(i.CMP_CountInit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cmp.o(i.CMP_DeInit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cmp.o(i.CMP_GetCNTValue) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cmp.o(i.CMP_GetINTStatus) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cmp.o(i.CMP_GetOutputValue) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cmp.o(i.CMP_INTConfig) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cmp.o(i.CMP_INTInit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cmp.o(i.CMP_Init) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cmp.o(i.CMP_OutputInit) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cortex.o(i.CORTEX_NVIC_ClearPendingIRQ) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cortex.o(i.CORTEX_NVIC_ClearPendingIRQ) refers to lib_cortex.o(i.__NVIC_ClearPendingIRQ) for __NVIC_ClearPendingIRQ
+    lib_cortex.o(i.CORTEX_NVIC_DisableIRQ) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cortex.o(i.CORTEX_NVIC_EnableIRQ) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cortex.o(i.CORTEX_NVIC_EnableIRQ) refers to lib_cortex.o(i.__NVIC_EnableIRQ) for __NVIC_EnableIRQ
+    lib_cortex.o(i.CORTEX_NVIC_GetPendingIRQ) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cortex.o(i.CORTEX_NVIC_SetPendingIRQ) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cortex.o(i.CORTEX_NVIC_SetPriority) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cortex.o(i.CORTEX_NVIC_SetPriority) refers to lib_cortex.o(i.__NVIC_SetPriority) for __NVIC_SetPriority
+    lib_cortex.o(i.CORTEX_SetPriority_ClearPending_EnableIRQ) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_cortex.o(i.CORTEX_SetPriority_ClearPending_EnableIRQ) refers to lib_cortex.o(i.__NVIC_ClearPendingIRQ) for __NVIC_ClearPendingIRQ
+    lib_cortex.o(i.CORTEX_SetPriority_ClearPending_EnableIRQ) refers to lib_cortex.o(i.__NVIC_SetPriority) for __NVIC_SetPriority
+    lib_cortex.o(i.CORTEX_SetPriority_ClearPending_EnableIRQ) refers to lib_cortex.o(i.__NVIC_EnableIRQ) for __NVIC_EnableIRQ
+    lib_cortex.o(i.CORTEX_SystemTick_Config) refers to lib_cortex.o(i.__NVIC_SetPriority) for __NVIC_SetPriority
+    lib_loadnvr.o(i.NVR_GetInfo_LoadRTCData) refers to lib_rtc.o(i.RTC_WaitForSynchro) for RTC_WaitForSynchro
+    lib_loadnvr.o(i.NVR_GetInfo_LoadRTCData) refers to lib_rtc.o(i.RTC_WriteProtection) for RTC_WriteProtection
+    lib_loadnvr.o(i.NVR_GetInfo_LoadRTCData) refers to dfltui.o(.text) for __aeabi_ui2d
+    lib_loadnvr.o(i.NVR_GetInfo_LoadRTCData) refers to ddiv.o(.text) for __aeabi_ddiv
+    lib_loadnvr.o(i.NVR_GetInfo_LoadRTCData) refers to d2f.o(.text) for __aeabi_d2f
+    lib_loadnvr.o(i.NVR_GetInfo_LoadRTCData) refers to ffltui.o(.text) for __aeabi_ui2f
+    lib_loadnvr.o(i.NVR_GetInfo_LoadRTCData) refers to fmul.o(.text) for __aeabi_fmul
+    lib_loadnvr.o(i.NVR_GetInfo_LoadRTCData) refers to ffixi.o(.text) for __aeabi_f2iz
+    lib_loadnvr.o(i.NVR_GetVoltageParameters) refers to main.o(i.assert_errhandler) for assert_errhandler
+    lib_loadnvr.o(i.NVR_GetVoltageParameters) refers to dflti.o(.text) for __aeabi_i2d
+    lib_loadnvr.o(i.NVR_GetVoltageParameters) refers to ddiv.o(.text) for __aeabi_ddiv
+    lib_loadnvr.o(i.NVR_GetVoltageParameters) refers to d2f.o(.text) for __aeabi_d2f
+    lib_loadnvr.o(i.NVR_GetVoltageParameters) refers to fflti.o(.text) for __aeabi_i2f
+    entry.o(.ARM.Collect$$$$00000000) refers (Special) to entry10a.o(.ARM.Collect$$$$0000000F) for __rt_final_cpp
+    entry.o(.ARM.Collect$$$$00000000) refers (Special) to entry11a.o(.ARM.Collect$$$$00000011) for __rt_final_exit
+    entry.o(.ARM.Collect$$$$00000000) refers (Special) to entry12b.o(.ARM.Collect$$$$0000000E) for __rt_lib_shutdown_fini
+    entry.o(.ARM.Collect$$$$00000000) refers (Special) to entry7b.o(.ARM.Collect$$$$00000008) for _main_clock
+    entry.o(.ARM.Collect$$$$00000000) refers (Special) to entry8b.o(.ARM.Collect$$$$0000000A) for _main_cpp_init
+    entry.o(.ARM.Collect$$$$00000000) refers (Special) to entry9a.o(.ARM.Collect$$$$0000000B) for _main_init
+    entry.o(.ARM.Collect$$$$00000000) refers (Special) to entry5.o(.ARM.Collect$$$$00000004) for _main_scatterload
+    entry.o(.ARM.Collect$$$$00000000) refers (Special) to entry2.o(.ARM.Collect$$$$00000001) for _main_stk
+    fadd.o(.text) refers (Special) to iusefp.o(.text) for __I$use$fp
+    fadd.o(.text) refers to fepilogue.o(.text) for _float_epilogue
+    fmul.o(.text) refers (Special) to iusefp.o(.text) for __I$use$fp
+    ddiv.o(.text) refers (Special) to iusefp.o(.text) for __I$use$fp
+    ddiv.o(.text) refers to depilogue.o(.text) for _double_round
+    fflti.o(.text) refers (Special) to iusefp.o(.text) for __I$use$fp
+    fflti.o(.text) refers to fepilogue.o(.text) for _float_epilogue
+    ffltui.o(.text) refers (Special) to iusefp.o(.text) for __I$use$fp
+    ffltui.o(.text) refers to fepilogue.o(.text) for _float_epilogue
+    dflti.o(.text) refers (Special) to iusefp.o(.text) for __I$use$fp
+    dflti.o(.text) refers to depilogue.o(.text) for _double_epilogue
+    dfltui.o(.text) refers (Special) to iusefp.o(.text) for __I$use$fp
+    dfltui.o(.text) refers to depilogue.o(.text) for _double_epilogue
+    ffixi.o(.text) refers (Special) to iusefp.o(.text) for __I$use$fp
+    d2f.o(.text) refers (Special) to iusefp.o(.text) for __I$use$fp
+    d2f.o(.text) refers to fepilogue.o(.text) for _float_round
+    entry2.o(.ARM.Collect$$$$00000001) refers to entry2.o(.ARM.Collect$$$$00002712) for __lit__00000000
+    entry2.o(.ARM.Collect$$$$00002712) refers to startup_target.o(STACK) for __initial_sp
+    entry2.o(__vectab_stack_and_reset_area) refers to startup_target.o(STACK) for __initial_sp
+    entry2.o(__vectab_stack_and_reset_area) refers to entry.o(.ARM.Collect$$$$00000000) for __main
+    entry5.o(.ARM.Collect$$$$00000004) refers to init.o(.text) for __scatterload
+    entry9a.o(.ARM.Collect$$$$0000000B) refers to main.o(i.main) for main
+    entry9b.o(.ARM.Collect$$$$0000000C) refers to main.o(i.main) for main
+    depilogue.o(.text) refers to depilogue.o(i.__ARM_clz) for __ARM_clz
+    depilogue.o(.text) refers to llshl.o(.text) for __aeabi_llsl
+    depilogue.o(.text) refers to llushr.o(.text) for __aeabi_llsr
+    init.o(.text) refers to entry5.o(.ARM.Collect$$$$00000004) for __main_after_scatterload
+
+
+==============================================================================
+
+Removing Unused input sections from the image.
+
+    Removing main.o(.rev16_text), (4 bytes).
+    Removing main.o(.revsh_text), (4 bytes).
+    Removing target_isr.o(.rev16_text), (4 bytes).
+    Removing target_isr.o(.revsh_text), (4 bytes).
+    Removing v_stdio.o(.rev16_text), (4 bytes).
+    Removing v_stdio.o(.revsh_text), (4 bytes).
+    Removing v_stdio.o(i.Stdio_Init), (32 bytes).
+    Removing v_stdio.o(i.fputc), (32 bytes).
+    Removing ymodem.o(.rev16_text), (4 bytes).
+    Removing ymodem.o(.revsh_text), (4 bytes).
+    Removing ymodem.o(i.Ymodem_CheckResponse), (6 bytes).
+    Removing upload.o(.rev16_text), (4 bytes).
+    Removing upload.o(.revsh_text), (4 bytes).
+    Removing download.o(.rev16_text), (4 bytes).
+    Removing download.o(.revsh_text), (4 bytes).
+    Removing common.o(.rev16_text), (4 bytes).
+    Removing common.o(.revsh_text), (4 bytes).
+    Removing common.o(i.FLASH_Lock), (12 bytes).
+    Removing common.o(i.GetInputString), (132 bytes).
+    Removing common.o(i.GetIntegerInput), (132 bytes).
+    Removing startup_target.o(HEAP), (512 bytes).
+    Removing startup_target.o(.text), (12 bytes).
+    Removing system_target.o(.rev16_text), (4 bytes).
+    Removing system_target.o(.revsh_text), (4 bytes).
+    Removing system_target.o(i.SystemUpdate), (2 bytes).
+    Removing lib_adc.o(.rev16_text), (4 bytes).
+    Removing lib_adc.o(.revsh_text), (4 bytes).
+    Removing lib_adc.o(i.ADC_CalculateValue), (240 bytes).
+    Removing lib_adc.o(i.ADC_Calibration), (412 bytes).
+    Removing lib_adc.o(i.ADC_ClearFlag), (160 bytes).
+    Removing lib_adc.o(i.ADC_ClearINTStatus), (100 bytes).
+    Removing lib_adc.o(i.ADC_Cmd), (216 bytes).
+    Removing lib_adc.o(i.ADC_DeInit), (476 bytes).
+    Removing lib_adc.o(i.ADC_GetADCConversionValue), (196 bytes).
+    Removing lib_adc.o(i.ADC_GetFlag), (108 bytes).
+    Removing lib_adc.o(i.ADC_GetINTStatus), (148 bytes).
+    Removing lib_adc.o(i.ADC_GetTHDFlag), (140 bytes).
+    Removing lib_adc.o(i.ADC_INTConfig), (144 bytes).
+    Removing lib_adc.o(i.ADC_Init), (764 bytes).
+    Removing lib_adc.o(i.ADC_LowerTHDCmd), (152 bytes).
+    Removing lib_adc.o(i.ADC_SoftReset), (32 bytes).
+    Removing lib_adc.o(i.ADC_StartManual), (20 bytes).
+    Removing lib_adc.o(i.ADC_StructInit), (24 bytes).
+    Removing lib_adc.o(i.ADC_THDInit), (460 bytes).
+    Removing lib_adc.o(i.ADC_THDStructInit), (16 bytes).
+    Removing lib_adc.o(i.ADC_UpperTHDCmd), (152 bytes).
+    Removing lib_adc.o(i.ADC_WaitForAuto), (46 bytes).
+    Removing lib_adc.o(i.ADC_WaitForManual), (60 bytes).
+    Removing lib_adc.o(.data), (4 bytes).
+    Removing lib_adc_tiny.o(.rev16_text), (4 bytes).
+    Removing lib_adc_tiny.o(.revsh_text), (4 bytes).
+    Removing lib_adc_tiny.o(i.TADC_ClearINTStatus), (16 bytes).
+    Removing lib_adc_tiny.o(i.TADC_Cmd), (112 bytes).
+    Removing lib_adc_tiny.o(i.TADC_DeInit), (52 bytes).
+    Removing lib_adc_tiny.o(i.TADC_GetINTStatus), (28 bytes).
+    Removing lib_adc_tiny.o(i.TADC_GetOutput), (20 bytes).
+    Removing lib_adc_tiny.o(i.TADC_INTConfig), (112 bytes).
+    Removing lib_adc_tiny.o(i.TADC_Init), (184 bytes).
+    Removing lib_adc_tiny.o(i.TADC_IntTHConfig), (112 bytes).
+    Removing lib_adc_tiny.o(i.TADC_StructInit), (12 bytes).
+    Removing lib_ana.o(.rev16_text), (4 bytes).
+    Removing lib_ana.o(.revsh_text), (4 bytes).
+    Removing lib_ana.o(i.ANA_ClearINTStatus), (96 bytes).
+    Removing lib_ana.o(i.ANA_GetINTStatus), (184 bytes).
+    Removing lib_ana.o(i.ANA_GetStatus), (120 bytes).
+    Removing lib_ana.o(i.ANA_INTConfig), (136 bytes).
+    Removing lib_clk.o(.rev16_text), (4 bytes).
+    Removing lib_clk.o(.revsh_text), (4 bytes).
+    Removing lib_clk.o(i.CLK_AHBPeriphralCmd), (140 bytes).
+    Removing lib_clk.o(i.CLK_APBPeriphralCmd), (140 bytes).
+    Removing lib_clk.o(i.CLK_GetClockConfig), (120 bytes).
+    Removing lib_clk.o(i.CLK_GetPLLLFreq), (104 bytes).
+    Removing lib_clk.o(i.CLK_GetPLLLockStatus), (96 bytes).
+    Removing lib_clk.o(i.CLK_GetXTALHStatus), (24 bytes).
+    Removing lib_clk.o(i.CLK_GetXTALLStatus), (24 bytes).
+    Removing lib_crypt.o(.rev16_text), (4 bytes).
+    Removing lib_crypt.o(.revsh_text), (4 bytes).
+    Removing lib_crypt.o(i.CRYPT_AddressAConfig), (88 bytes).
+    Removing lib_crypt.o(i.CRYPT_AddressBConfig), (88 bytes).
+    Removing lib_crypt.o(i.CRYPT_AddressOConfig), (88 bytes).
+    Removing lib_crypt.o(i.CRYPT_GetCarryBorrowBit), (24 bytes).
+    Removing lib_crypt.o(i.CRYPT_StartAdd), (236 bytes).
+    Removing lib_crypt.o(i.CRYPT_StartMultiply), (236 bytes).
+    Removing lib_crypt.o(i.CRYPT_StartRShift1), (236 bytes).
+    Removing lib_crypt.o(i.CRYPT_StartSub), (236 bytes).
+    Removing lib_crypt.o(i.CRYPT_WaitForLastOperation), (20 bytes).
+    Removing lib_dma.o(.rev16_text), (4 bytes).
+    Removing lib_dma.o(.revsh_text), (4 bytes).
+    Removing lib_dma.o(i.DMA_AESCmd), (112 bytes).
+    Removing lib_dma.o(i.DMA_AESDeInit), (36 bytes).
+    Removing lib_dma.o(i.DMA_AESInit), (228 bytes).
+    Removing lib_dma.o(i.DMA_ClearINTStatus), (96 bytes).
+    Removing lib_dma.o(i.DMA_Cmd), (136 bytes).
+    Removing lib_dma.o(i.DMA_DeInit), (208 bytes).
+    Removing lib_dma.o(i.DMA_GetFrameLenTransferred), (104 bytes).
+    Removing lib_dma.o(i.DMA_GetINTStatus), (168 bytes).
+    Removing lib_dma.o(i.DMA_GetPackLenTransferred), (96 bytes).
+    Removing lib_dma.o(i.DMA_INTConfig), (136 bytes).
+    Removing lib_dma.o(i.DMA_Init), (720 bytes).
+    Removing lib_dma.o(i.DMA_StopTransmit), (140 bytes).
+    Removing lib_dma.o(i.DMA_StructInit), (24 bytes).
+    Removing lib_flash.o(.rev16_text), (4 bytes).
+    Removing lib_flash.o(.revsh_text), (4 bytes).
+    Removing lib_flash.o(i.FLASH_ChipErase), (40 bytes).
+    Removing lib_flash.o(i.FLASH_ClearINTStatus), (88 bytes).
+    Removing lib_flash.o(i.FLASH_GetAllProtectionStatus), (24 bytes).
+    Removing lib_flash.o(i.FLASH_GetCheckSum), (12 bytes).
+    Removing lib_flash.o(i.FLASH_GetINTStatus), (96 bytes).
+    Removing lib_flash.o(i.FLASH_GetProtectionStatus), (312 bytes).
+    Removing lib_flash.o(i.FLASH_ICEProtection), (144 bytes).
+    Removing lib_flash.o(i.FLASH_INTConfig), (120 bytes).
+    Removing lib_flash.o(i.FLASH_Init), (112 bytes).
+    Removing lib_flash.o(i.FLASH_ProgramByte), (204 bytes).
+    Removing lib_flash.o(i.FLASH_ProgramHWord), (168 bytes).
+    Removing lib_flash.o(i.FLASH_SetCheckSumCompValue), (12 bytes).
+    Removing lib_flash.o(i.FLASH_SetCheckSumRange), (100 bytes).
+    Removing lib_flash.o(i.FLASH_SetReadProtection), (136 bytes).
+    Removing lib_flash.o(i.FLASH_WriteProtection), (132 bytes).
+    Removing lib_gpio.o(.rev16_text), (4 bytes).
+    Removing lib_gpio.o(.revsh_text), (4 bytes).
+    Removing lib_gpio.o(i.GPIOA_AFConfig), (136 bytes).
+    Removing lib_gpio.o(i.GPIOA_DeGlitchCmd), (132 bytes).
+    Removing lib_gpio.o(i.GPIOA_Init), (240 bytes).
+    Removing lib_gpio.o(i.GPIOA_ReadInputData), (80 bytes).
+    Removing lib_gpio.o(i.GPIOA_ReadInputDataBit), (184 bytes).
+    Removing lib_gpio.o(i.GPIOA_ReadOutputData), (80 bytes).
+    Removing lib_gpio.o(i.GPIOA_ReadOutputDataBit), (184 bytes).
+    Removing lib_gpio.o(i.GPIOA_Write), (80 bytes).
+    Removing lib_gpio.o(i.GPIOBToF_AFConfig), (220 bytes).
+    Removing lib_gpio.o(i.GPIOBToF_Init), (272 bytes).
+    Removing lib_gpio.o(i.GPIOBToF_ReadInputData), (112 bytes).
+    Removing lib_gpio.o(i.GPIOBToF_ReadInputDataBit), (216 bytes).
+    Removing lib_gpio.o(i.GPIOBToF_ReadOutputData), (112 bytes).
+    Removing lib_gpio.o(i.GPIOBToF_ReadOutputDataBit), (216 bytes).
+    Removing lib_gpio.o(i.GPIOBToF_Write), (112 bytes).
+    Removing lib_gpio.o(i.GPIO_PLLDIVConfig), (108 bytes).
+    Removing lib_gpio.o(i.GPIO_PinRemapConfig), (124 bytes).
+    Removing lib_gpio.o(i.GPIO_WriteBit), (172 bytes).
+    Removing lib_i2c.o(.rev16_text), (4 bytes).
+    Removing lib_i2c.o(.revsh_text), (4 bytes).
+    Removing lib_i2c.o(i.I2C_AssertAcknowledgeConfig), (108 bytes).
+    Removing lib_i2c.o(i.I2C_CheckState), (30 bytes).
+    Removing lib_i2c.o(i.I2C_ClearBus), (376 bytes).
+    Removing lib_i2c.o(i.I2C_ClearINTStatus), (20 bytes).
+    Removing lib_i2c.o(i.I2C_Cmd), (112 bytes).
+    Removing lib_i2c.o(i.I2C_DeInit), (36 bytes).
+    Removing lib_i2c.o(i.I2C_GenerateSTART), (112 bytes).
+    Removing lib_i2c.o(i.I2C_GenerateSTOP), (108 bytes).
+    Removing lib_i2c.o(i.I2C_GetINTStatus), (24 bytes).
+    Removing lib_i2c.o(i.I2C_GetStatusCode), (16 bytes).
+    Removing lib_i2c.o(i.I2C_INTConfig), (108 bytes).
+    Removing lib_i2c.o(i.I2C_Init), (196 bytes).
+    Removing lib_i2c.o(i.I2C_MasterReadBytes), (576 bytes).
+    Removing lib_i2c.o(i.I2C_MasterWriteBytes), (820 bytes).
+    Removing lib_i2c.o(i.I2C_ReceiveByte), (22 bytes).
+    Removing lib_i2c.o(i.I2C_ReceiveData), (12 bytes).
+    Removing lib_i2c.o(i.I2C_SendByte), (26 bytes).
+    Removing lib_i2c.o(i.I2C_SendData), (12 bytes).
+    Removing lib_i2c.o(i.I2C_SendRestart), (30 bytes).
+    Removing lib_i2c.o(i.I2C_SendStart), (26 bytes).
+    Removing lib_i2c.o(i.I2C_SendStop), (20 bytes).
+    Removing lib_i2c.o(i.I2C_StructInit), (12 bytes).
+    Removing lib_i2c.o(i.I2C_WaitForCrossPage), (30 bytes).
+    Removing lib_iso7816.o(.rev16_text), (4 bytes).
+    Removing lib_iso7816.o(.revsh_text), (4 bytes).
+    Removing lib_iso7816.o(i.ISO7816_BaudrateConfig), (144 bytes).
+    Removing lib_iso7816.o(i.ISO7816_CLKDIVConfig), (120 bytes).
+    Removing lib_iso7816.o(i.ISO7816_CLKOutputCmd), (128 bytes).
+    Removing lib_iso7816.o(i.ISO7816_ClearFlag), (132 bytes).
+    Removing lib_iso7816.o(i.ISO7816_ClearINTStatus), (144 bytes).
+    Removing lib_iso7816.o(i.ISO7816_Cmd), (128 bytes).
+    Removing lib_iso7816.o(i.ISO7816_DeInit), (116 bytes).
+    Removing lib_iso7816.o(i.ISO7816_GetFlag), (124 bytes).
+    Removing lib_iso7816.o(i.ISO7816_GetINTStatus), (140 bytes).
+    Removing lib_iso7816.o(i.ISO7816_GetLastReceiveCHKSUM), (104 bytes).
+    Removing lib_iso7816.o(i.ISO7816_GetLastTransmitACK), (104 bytes).
+    Removing lib_iso7816.o(i.ISO7816_INTConfig), (164 bytes).
+    Removing lib_iso7816.o(i.ISO7816_Init), (460 bytes).
+    Removing lib_iso7816.o(i.ISO7816_ReceiveData), (92 bytes).
+    Removing lib_iso7816.o(i.ISO7816_SendData), (92 bytes).
+    Removing lib_iso7816.o(i.ISO7816_StructInit), (26 bytes).
+    Removing lib_lcd.o(.rev16_text), (4 bytes).
+    Removing lib_lcd.o(.revsh_text), (4 bytes).
+    Removing lib_lcd.o(i.LCD_BiasModeConfig), (96 bytes).
+    Removing lib_lcd.o(i.LCD_Cmd), (956 bytes).
+    Removing lib_lcd.o(i.LCD_DeInit), (32 bytes).
+    Removing lib_lcd.o(i.LCD_Init), (272 bytes).
+    Removing lib_lcd.o(i.LCD_StructInit), (16 bytes).
+    Removing lib_lcd.o(i.LCD_VoltageConfig), (156 bytes).
+    Removing lib_lcd.o(.constdata), (64 bytes).
+    Removing lib_misc.o(.rev16_text), (4 bytes).
+    Removing lib_misc.o(.revsh_text), (4 bytes).
+    Removing lib_misc.o(i.MISC_ClearFlag), (92 bytes).
+    Removing lib_misc.o(i.MISC_GetAHBErrAddr), (12 bytes).
+    Removing lib_misc.o(i.MISC_GetAPBErrAddr), (16 bytes).
+    Removing lib_misc.o(i.MISC_GetFlag), (100 bytes).
+    Removing lib_misc.o(i.MISC_GetSRAMPEAddr), (20 bytes).
+    Removing lib_misc.o(i.MISC_HardFaultCmd), (108 bytes).
+    Removing lib_misc.o(i.MISC_INTConfig), (132 bytes).
+    Removing lib_misc.o(i.MISC_IRCmd), (132 bytes).
+    Removing lib_misc.o(i.MISC_IRDutyConfig), (12 bytes).
+    Removing lib_misc.o(i.MISC_IRQLATConfig), (28 bytes).
+    Removing lib_misc.o(i.MISC_LockResetCmd), (108 bytes).
+    Removing lib_misc.o(i.MISC_SRAMParityCmd), (108 bytes).
+    Removing lib_pmu.o(.rev16_text), (4 bytes).
+    Removing lib_pmu.o(.revsh_text), (4 bytes).
+    Removing lib_pmu.o(i.PMU_AVCCCmd), (112 bytes).
+    Removing lib_pmu.o(i.PMU_AVCCLVDetectorCmd), (112 bytes).
+    Removing lib_pmu.o(i.PMU_AVCCOutputCmd), (112 bytes).
+    Removing lib_pmu.o(i.PMU_BATDischargeConfig), (128 bytes).
+    Removing lib_pmu.o(i.PMU_BGPCmd), (112 bytes).
+    Removing lib_pmu.o(i.PMU_ClearINTStatus), (88 bytes).
+    Removing lib_pmu.o(i.PMU_ClearIOAINTStatus), (88 bytes).
+    Removing lib_pmu.o(i.PMU_ClearResetSource), (100 bytes).
+    Removing lib_pmu.o(i.PMU_DeepSleepWKUSRCConfig_IOA), (204 bytes).
+    Removing lib_pmu.o(i.PMU_DeepSleepWKUSRCConfig_RTC), (108 bytes).
+    Removing lib_pmu.o(i.PMU_EnterDSleepMode), (100 bytes).
+    Removing lib_pmu.o(i.PMU_EnterDSleep_LowPower), (692 bytes).
+    Removing lib_pmu.o(i.PMU_EnterIdleMode), (20 bytes).
+    Removing lib_pmu.o(i.PMU_EnterIdle_LowPower), (52 bytes).
+    Removing lib_pmu.o(i.PMU_EnterSleepMode), (88 bytes).
+    Removing lib_pmu.o(i.PMU_EnterSleep_LowPower), (684 bytes).
+    Removing lib_pmu.o(i.PMU_GetAVCCLVStatus), (28 bytes).
+    Removing lib_pmu.o(i.PMU_GetAllDSleepWKUSource), (16 bytes).
+    Removing lib_pmu.o(i.PMU_GetAllResetSource), (16 bytes).
+    Removing lib_pmu.o(i.PMU_GetCrystalStatus), (92 bytes).
+    Removing lib_pmu.o(i.PMU_GetDSleepWKUSource), (128 bytes).
+    Removing lib_pmu.o(i.PMU_GetINTStatus), (92 bytes).
+    Removing lib_pmu.o(i.PMU_GetIOAAllINTStatus), (12 bytes).
+    Removing lib_pmu.o(i.PMU_GetIOAINTStatus), (168 bytes).
+    Removing lib_pmu.o(i.PMU_GetModeStatus), (28 bytes).
+    Removing lib_pmu.o(i.PMU_GetPowerStatus), (24 bytes).
+    Removing lib_pmu.o(i.PMU_GetResetSource), (120 bytes).
+    Removing lib_pmu.o(i.PMU_GetVDCINDropStatus), (28 bytes).
+    Removing lib_pmu.o(i.PMU_GetVDDAlarmStatus), (24 bytes).
+    Removing lib_pmu.o(i.PMU_INTConfig), (132 bytes).
+    Removing lib_pmu.o(i.PMU_PDNDSleepConfig), (128 bytes).
+    Removing lib_pmu.o(i.PMU_PWRDEBSel), (92 bytes).
+    Removing lib_pmu.o(i.PMU_SleepWKUSRCConfig_IOA), (232 bytes).
+    Removing lib_pmu.o(i.PMU_SleepWKUSRCConfig_RTC), (124 bytes).
+    Removing lib_pmu.o(i.PMU_VDCINDetectorCmd), (112 bytes).
+    Removing lib_pmu.o(i.PMU_VDCINHYSConfig), (104 bytes).
+    Removing lib_pmu.o(i.PMU_VDDAlarmTHConfig), (124 bytes).
+    Removing lib_pmu.o(i.PMU_VDDDetectorCmd), (164 bytes).
+    Removing lib_pmu.o(i.PMU_WakeUpPinConfig), (384 bytes).
+    Removing lib_pmu.o(i.__NVIC_DisableIRQ), (32 bytes).
+    Removing lib_pwm.o(.rev16_text), (4 bytes).
+    Removing lib_pwm.o(.revsh_text), (4 bytes).
+    Removing lib_pwm.o(i.PWM_BaseINTConfig), (136 bytes).
+    Removing lib_pwm.o(i.PWM_BaseInit), (216 bytes).
+    Removing lib_pwm.o(i.PWM_BaseStructInit), (10 bytes).
+    Removing lib_pwm.o(i.PWM_CCRConfig), (136 bytes).
+    Removing lib_pwm.o(i.PWM_ChannelINTConfig), (176 bytes).
+    Removing lib_pwm.o(i.PWM_ClearBaseINTStatus), (108 bytes).
+    Removing lib_pwm.o(i.PWM_ClearChannelINTStatus), (184 bytes).
+    Removing lib_pwm.o(i.PWM_ClearCounter), (108 bytes).
+    Removing lib_pwm.o(i.PWM_GetBaseINTStatus), (116 bytes).
+    Removing lib_pwm.o(i.PWM_GetCapture), (136 bytes).
+    Removing lib_pwm.o(i.PWM_GetChannelINTStatus), (168 bytes).
+    Removing lib_pwm.o(i.PWM_GetSCCI), (152 bytes).
+    Removing lib_pwm.o(i.PWM_ICInit), (212 bytes).
+    Removing lib_pwm.o(i.PWM_ICStructInit), (8 bytes).
+    Removing lib_pwm.o(i.PWM_ILineConfig), (200 bytes).
+    Removing lib_pwm.o(i.PWM_OCInit), (252 bytes).
+    Removing lib_pwm.o(i.PWM_OCStructInit), (10 bytes).
+    Removing lib_pwm.o(i.PWM_OLineConfig), (204 bytes).
+    Removing lib_pwm.o(i.PWM_OutputCmd), (188 bytes).
+    Removing lib_pwm.o(i.PWM_SetOutLevel), (176 bytes).
+    Removing lib_rtc.o(.rev16_text), (4 bytes).
+    Removing lib_rtc.o(.revsh_text), (4 bytes).
+    Removing lib_rtc.o(i.RTC_AlarmAccurateCmd), (128 bytes).
+    Removing lib_rtc.o(i.RTC_AlarmCmd), (120 bytes).
+    Removing lib_rtc.o(i.RTC_ClearINTStatus), (96 bytes).
+    Removing lib_rtc.o(i.RTC_GetAlarm), (32 bytes).
+    Removing lib_rtc.o(i.RTC_GetINTStatus), (128 bytes).
+    Removing lib_rtc.o(i.RTC_GetTime), (252 bytes).
+    Removing lib_rtc.o(i.RTC_GetWKUCounterValue), (12 bytes).
+    Removing lib_rtc.o(i.RTC_INTConfig), (140 bytes).
+    Removing lib_rtc.o(i.RTC_PLLDIVConfig), (176 bytes).
+    Removing lib_rtc.o(i.RTC_PLLDIVOutputCmd), (112 bytes).
+    Removing lib_rtc.o(i.RTC_ReadRegisters), (120 bytes).
+    Removing lib_rtc.o(i.RTC_SetAlarm), (160 bytes).
+    Removing lib_rtc.o(i.RTC_SetTime), (364 bytes).
+    Removing lib_rtc.o(i.RTC_SubSecondCmd), (124 bytes).
+    Removing lib_rtc.o(i.RTC_WAKE_ITV), (140 bytes).
+    Removing lib_rtc.o(i.RTC_WAKE_SITV), (124 bytes).
+    Removing lib_rtc.o(i.RTC_WKUCounterConfig), (168 bytes).
+    Removing lib_rtc.o(i.RTC_WKUHoursConfig), (108 bytes).
+    Removing lib_rtc.o(i.RTC_WKUMinutesConfig), (108 bytes).
+    Removing lib_rtc.o(i.RTC_WKUSecondsConfig), (104 bytes).
+    Removing lib_spi.o(.rev16_text), (4 bytes).
+    Removing lib_spi.o(.revsh_text), (4 bytes).
+    Removing lib_spi.o(i.SPI_ClearStatus), (176 bytes).
+    Removing lib_spi.o(i.SPI_Cmd), (140 bytes).
+    Removing lib_spi.o(i.SPI_DeviceInit), (144 bytes).
+    Removing lib_spi.o(i.SPI_GetReceiveFIFOLevel), (104 bytes).
+    Removing lib_spi.o(i.SPI_GetStatus), (280 bytes).
+    Removing lib_spi.o(i.SPI_GetTransmitFIFOLevel), (104 bytes).
+    Removing lib_spi.o(i.SPI_INTConfig), (236 bytes).
+    Removing lib_spi.o(i.SPI_Init), (336 bytes).
+    Removing lib_spi.o(i.SPI_OverWriteModeCmd), (144 bytes).
+    Removing lib_spi.o(i.SPI_ReceiveData), (100 bytes).
+    Removing lib_spi.o(i.SPI_ReceiveFIFOLevelConfig), (160 bytes).
+    Removing lib_spi.o(i.SPI_SendData), (100 bytes).
+    Removing lib_spi.o(i.SPI_SmartModeCmd), (144 bytes).
+    Removing lib_spi.o(i.SPI_StructInit), (18 bytes).
+    Removing lib_spi.o(i.SPI_TransmitFIFOLevelConfig), (160 bytes).
+    Removing lib_tmr.o(.rev16_text), (4 bytes).
+    Removing lib_tmr.o(.revsh_text), (4 bytes).
+    Removing lib_tmr.o(i.TMR_ClearINTStatus), (104 bytes).
+    Removing lib_tmr.o(i.TMR_Cmd), (140 bytes).
+    Removing lib_tmr.o(i.TMR_DeInit), (120 bytes).
+    Removing lib_tmr.o(i.TMR_GetCurrentValue), (100 bytes).
+    Removing lib_tmr.o(i.TMR_GetINTStatus), (116 bytes).
+    Removing lib_tmr.o(i.TMR_INTConfig), (140 bytes).
+    Removing lib_tmr.o(i.TMR_Init), (172 bytes).
+    Removing lib_tmr.o(i.TMR_StructInit), (10 bytes).
+    Removing lib_u32k.o(.rev16_text), (4 bytes).
+    Removing lib_u32k.o(.revsh_text), (4 bytes).
+    Removing lib_u32k.o(i.U32K_BaudrateConfig), (164 bytes).
+    Removing lib_u32k.o(i.U32K_ClearINTStatus), (112 bytes).
+    Removing lib_u32k.o(i.U32K_Cmd), (120 bytes).
+    Removing lib_u32k.o(i.U32K_DeInit), (108 bytes).
+    Removing lib_u32k.o(i.U32K_GetINTStatus), (120 bytes).
+    Removing lib_u32k.o(i.U32K_INTConfig), (152 bytes).
+    Removing lib_u32k.o(i.U32K_Init), (368 bytes).
+    Removing lib_u32k.o(i.U32K_LineConfig), (132 bytes).
+    Removing lib_u32k.o(i.U32K_ReceiveData), (88 bytes).
+    Removing lib_u32k.o(i.U32K_StructInit), (22 bytes).
+    Removing lib_u32k.o(i.U32K_WKUModeConfig), (132 bytes).
+    Removing lib_uart.o(.rev16_text), (4 bytes).
+    Removing lib_uart.o(.revsh_text), (4 bytes).
+    Removing lib_uart.o(i.UART_BaudrateConfig), (180 bytes).
+    Removing lib_uart.o(i.UART_ClearFlag), (148 bytes).
+    Removing lib_uart.o(i.UART_ClearINTStatus), (148 bytes).
+    Removing lib_uart.o(i.UART_Cmd), (188 bytes).
+    Removing lib_uart.o(i.UART_DeInit), (144 bytes).
+    Removing lib_uart.o(i.UART_GetConfigINFO), (224 bytes).
+    Removing lib_uart.o(i.UART_GetFlag), (168 bytes).
+    Removing lib_uart.o(i.UART_GetINTStatus), (160 bytes).
+    Removing lib_uart.o(i.UART_INTConfig), (188 bytes).
+    Removing lib_uart.o(i.UART_Init), (316 bytes).
+    Removing lib_uart.o(i.UART_ReceiveData), (120 bytes).
+    Removing lib_uart.o(i.UART_SendData), (120 bytes).
+    Removing lib_uart.o(i.UART_StructInit), (16 bytes).
+    Removing lib_version.o(.rev16_text), (4 bytes).
+    Removing lib_version.o(.revsh_text), (4 bytes).
+    Removing lib_version.o(i.Target_GetDriveVersion), (8 bytes).
+    Removing lib_wdt.o(.rev16_text), (4 bytes).
+    Removing lib_wdt.o(.revsh_text), (4 bytes).
+    Removing lib_wdt.o(i.WDT_Enable), (44 bytes).
+    Removing lib_wdt.o(i.WDT_GetCounterValue), (12 bytes).
+    Removing lib_wdt.o(i.WDT_SetPeriod), (116 bytes).
+    Removing lib_cmp.o(.rev16_text), (4 bytes).
+    Removing lib_cmp.o(.revsh_text), (4 bytes).
+    Removing lib_cmp.o(i.CMP_ClearCNTValue), (96 bytes).
+    Removing lib_cmp.o(i.CMP_ClearINTStatus), (100 bytes).
+    Removing lib_cmp.o(i.CMP_Cmd), (156 bytes).
+    Removing lib_cmp.o(i.CMP_CountInit), (264 bytes).
+    Removing lib_cmp.o(i.CMP_CountStructInit), (10 bytes).
+    Removing lib_cmp.o(i.CMP_DeInit), (336 bytes).
+    Removing lib_cmp.o(i.CMP_GetCNTValue), (92 bytes).
+    Removing lib_cmp.o(i.CMP_GetINTStatus), (108 bytes).
+    Removing lib_cmp.o(i.CMP_GetOutputValue), (104 bytes).
+    Removing lib_cmp.o(i.CMP_INTConfig), (136 bytes).
+    Removing lib_cmp.o(i.CMP_INTInit), (252 bytes).
+    Removing lib_cmp.o(i.CMP_INTStructInit), (10 bytes).
+    Removing lib_cmp.o(i.CMP_Init), (748 bytes).
+    Removing lib_cmp.o(i.CMP_OutputInit), (252 bytes).
+    Removing lib_cmp.o(i.CMP_OutputStructInit), (8 bytes).
+    Removing lib_cmp.o(i.CMP_StructInit), (10 bytes).
+    Removing lib_coderam.o(.rev16_text), (4 bytes).
+    Removing lib_coderam.o(.revsh_text), (4 bytes).
+    Removing lib_cortex.o(.rev16_text), (4 bytes).
+    Removing lib_cortex.o(.revsh_text), (4 bytes).
+    Removing lib_cortex.o(i.CORTEX_Delay_nSysClock), (68 bytes).
+    Removing lib_cortex.o(i.CORTEX_NVIC_ClearPendingIRQ), (76 bytes).
+    Removing lib_cortex.o(i.CORTEX_NVIC_DisableIRQ), (100 bytes).
+    Removing lib_cortex.o(i.CORTEX_NVIC_EnableIRQ), (76 bytes).
+    Removing lib_cortex.o(i.CORTEX_NVIC_GetPendingIRQ), (108 bytes).
+    Removing lib_cortex.o(i.CORTEX_NVIC_GetPriority), (72 bytes).
+    Removing lib_cortex.o(i.CORTEX_NVIC_SetPendingIRQ), (92 bytes).
+    Removing lib_cortex.o(i.CORTEX_NVIC_SetPriority), (80 bytes).
+    Removing lib_cortex.o(i.CORTEX_NVIC_SystemReset), (32 bytes).
+    Removing lib_cortex.o(i.CORTEX_SetPriority_ClearPending_EnableIRQ), (104 bytes).
+    Removing lib_cortex.o(i.CORTEX_SystemTick_Config), (56 bytes).
+    Removing lib_cortex.o(i.__NVIC_ClearPendingIRQ), (24 bytes).
+    Removing lib_cortex.o(i.__NVIC_EnableIRQ), (32 bytes).
+    Removing lib_cortex.o(i.__NVIC_SetPriority), (120 bytes).
+    Removing lib_loadnvr.o(.rev16_text), (4 bytes).
+    Removing lib_loadnvr.o(.revsh_text), (4 bytes).
+    Removing lib_loadnvr.o(i.NVR_GetChipID), (64 bytes).
+    Removing lib_loadnvr.o(i.NVR_GetInfo_LoadRTCData), (1084 bytes).
+    Removing lib_loadnvr.o(i.NVR_GetMISCGain), (112 bytes).
+    Removing lib_loadnvr.o(i.NVR_GetTempParameters), (268 bytes).
+    Removing lib_loadnvr.o(i.NVR_GetVoltageParameters), (876 bytes).
+    Removing lib_loadnvr.o(i.NVR_LoadANADataManual), (160 bytes).
+    Removing fadd.o(.text), (178 bytes).
+    Removing fmul.o(.text), (122 bytes).
+    Removing ddiv.o(.text), (240 bytes).
+    Removing fflti.o(.text), (22 bytes).
+    Removing ffltui.o(.text), (14 bytes).
+    Removing dflti.o(.text), (40 bytes).
+    Removing dfltui.o(.text), (28 bytes).
+    Removing ffixi.o(.text), (50 bytes).
+    Removing d2f.o(.text), (56 bytes).
+    Removing fepilogue.o(.text), (130 bytes).
+    Removing depilogue.o(.text), (190 bytes).
+    Removing depilogue.o(i.__ARM_clz), (46 bytes).
+
+409 unused section(s) (total 47768 bytes) removed from the image.
+
+==============================================================================
+
+Image Symbol Table
+
+    Local Symbols
+
+    Symbol Name                              Value     Ov Type        Size  Object(Section)
+
+    RESET                                    0x00000000   Section      192  startup_target.o(RESET)
+    ../clib/microlib/division.c              0x00000000   Number         0  uidiv.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry10b.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry9a.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry10a.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry8b.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry8a.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry7b.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry7a.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry9b.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry5.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry2.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry12b.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry12a.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry11b.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry11a.o ABSOLUTE
+    ../clib/microlib/longlong.c              0x00000000   Number         0  llushr.o ABSOLUTE
+    ../clib/microlib/longlong.c              0x00000000   Number         0  llshl.o ABSOLUTE
+    ../clib/microlib/string/memcpy.c         0x00000000   Number         0  memcpya.o ABSOLUTE
+    ../clib/microlib/string/memcpy.c         0x00000000   Number         0  memcpyb.o ABSOLUTE
+    ../clib/microlib/stubs.s                 0x00000000   Number         0  iusefp.o ABSOLUTE
+    ../fplib/microlib/d2f.c                  0x00000000   Number         0  d2f.o ABSOLUTE
+    ../fplib/microlib/fpadd.c                0x00000000   Number         0  fadd.o ABSOLUTE
+    ../fplib/microlib/fpdiv.c                0x00000000   Number         0  ddiv.o ABSOLUTE
+    ../fplib/microlib/fpepilogue.c           0x00000000   Number         0  depilogue.o ABSOLUTE
+    ../fplib/microlib/fpepilogue.c           0x00000000   Number         0  fepilogue.o ABSOLUTE
+    ../fplib/microlib/fpfix.c                0x00000000   Number         0  ffixi.o ABSOLUTE
+    ../fplib/microlib/fpflt.c                0x00000000   Number         0  fflti.o ABSOLUTE
+    ../fplib/microlib/fpflt.c                0x00000000   Number         0  dfltui.o ABSOLUTE
+    ../fplib/microlib/fpflt.c                0x00000000   Number         0  dflti.o ABSOLUTE
+    ../fplib/microlib/fpflt.c                0x00000000   Number         0  ffltui.o ABSOLUTE
+    ../fplib/microlib/fpmul.c                0x00000000   Number         0  fmul.o ABSOLUTE
+    ..\..\..\..\Libraries\CMSIS\device\lib_CodeRAM.c 0x00000000   Number         0  lib_coderam.o ABSOLUTE
+    ..\..\..\..\Libraries\CMSIS\device\lib_LoadNVR.c 0x00000000   Number         0  lib_loadnvr.o ABSOLUTE
+    ..\..\..\..\Libraries\CMSIS\device\lib_cortex.c 0x00000000   Number         0  lib_cortex.o ABSOLUTE
+    ..\..\..\..\Libraries\CMSIS\device\system_target.c 0x00000000   Number         0  system_target.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_adc.c 0x00000000   Number         0  lib_adc.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_adc_tiny.c 0x00000000   Number         0  lib_adc_tiny.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_ana.c 0x00000000   Number         0  lib_ana.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_clk.c 0x00000000   Number         0  lib_clk.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_cmp.c 0x00000000   Number         0  lib_cmp.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_crypt.c 0x00000000   Number         0  lib_crypt.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_dma.c 0x00000000   Number         0  lib_dma.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_flash.c 0x00000000   Number         0  lib_flash.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_gpio.c 0x00000000   Number         0  lib_gpio.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_i2c.c 0x00000000   Number         0  lib_i2c.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_iso7816.c 0x00000000   Number         0  lib_iso7816.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_lcd.c 0x00000000   Number         0  lib_lcd.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_misc.c 0x00000000   Number         0  lib_misc.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_pmu.c 0x00000000   Number         0  lib_pmu.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_pwm.c 0x00000000   Number         0  lib_pwm.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_rtc.c 0x00000000   Number         0  lib_rtc.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_spi.c 0x00000000   Number         0  lib_spi.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_tmr.c 0x00000000   Number         0  lib_tmr.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_u32k.c 0x00000000   Number         0  lib_u32k.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_uart.c 0x00000000   Number         0  lib_uart.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_version.c 0x00000000   Number         0  lib_version.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib_Driver\src\lib_wdt.c 0x00000000   Number         0  lib_wdt.o ABSOLUTE
+    ..\Src\common.c                          0x00000000   Number         0  common.o ABSOLUTE
+    ..\Src\download.c                        0x00000000   Number         0  download.o ABSOLUTE
+    ..\Src\main.c                            0x00000000   Number         0  main.o ABSOLUTE
+    ..\Src\target_isr.c                      0x00000000   Number         0  target_isr.o ABSOLUTE
+    ..\Src\upload.c                          0x00000000   Number         0  upload.o ABSOLUTE
+    ..\Src\v_stdio.c                         0x00000000   Number         0  v_stdio.o ABSOLUTE
+    ..\Src\ymodem.c                          0x00000000   Number         0  ymodem.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\CMSIS\\device\\lib_CodeRAM.c 0x00000000   Number         0  lib_coderam.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\CMSIS\\device\\lib_LoadNVR.c 0x00000000   Number         0  lib_loadnvr.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\CMSIS\\device\\lib_cortex.c 0x00000000   Number         0  lib_cortex.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\CMSIS\\device\\system_target.c 0x00000000   Number         0  system_target.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_adc.c 0x00000000   Number         0  lib_adc.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_adc_tiny.c 0x00000000   Number         0  lib_adc_tiny.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_ana.c 0x00000000   Number         0  lib_ana.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_clk.c 0x00000000   Number         0  lib_clk.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_cmp.c 0x00000000   Number         0  lib_cmp.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_crypt.c 0x00000000   Number         0  lib_crypt.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_dma.c 0x00000000   Number         0  lib_dma.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_flash.c 0x00000000   Number         0  lib_flash.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_gpio.c 0x00000000   Number         0  lib_gpio.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_i2c.c 0x00000000   Number         0  lib_i2c.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_iso7816.c 0x00000000   Number         0  lib_iso7816.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_lcd.c 0x00000000   Number         0  lib_lcd.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_misc.c 0x00000000   Number         0  lib_misc.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_pmu.c 0x00000000   Number         0  lib_pmu.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_pwm.c 0x00000000   Number         0  lib_pwm.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_rtc.c 0x00000000   Number         0  lib_rtc.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_spi.c 0x00000000   Number         0  lib_spi.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_tmr.c 0x00000000   Number         0  lib_tmr.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_u32k.c 0x00000000   Number         0  lib_u32k.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_uart.c 0x00000000   Number         0  lib_uart.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_version.c 0x00000000   Number         0  lib_version.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib_Driver\\src\\lib_wdt.c 0x00000000   Number         0  lib_wdt.o ABSOLUTE
+    ..\\Src\\common.c                        0x00000000   Number         0  common.o ABSOLUTE
+    ..\\Src\\download.c                      0x00000000   Number         0  download.o ABSOLUTE
+    ..\\Src\\main.c                          0x00000000   Number         0  main.o ABSOLUTE
+    ..\\Src\\target_isr.c                    0x00000000   Number         0  target_isr.o ABSOLUTE
+    ..\\Src\\upload.c                        0x00000000   Number         0  upload.o ABSOLUTE
+    ..\\Src\\v_stdio.c                       0x00000000   Number         0  v_stdio.o ABSOLUTE
+    ..\\Src\\ymodem.c                        0x00000000   Number         0  ymodem.o ABSOLUTE
+    dc.s                                     0x00000000   Number         0  dc.o ABSOLUTE
+    handlers.s                               0x00000000   Number         0  handlers.o ABSOLUTE
+    init.s                                   0x00000000   Number         0  init.o ABSOLUTE
+    startup_target.s                         0x00000000   Number         0  startup_target.o ABSOLUTE
+    .ARM.__AT_0xC0                           0x000000c0   Section      624  startup_target.o(.ARM.__AT_0xC0)
+    __CHIP_INIT                              0x000000d9   Thumb Code   420  startup_target.o(.ARM.__AT_0xC0)
+    .ARM.Collect$$$$00000000                 0x00000330   Section        0  entry.o(.ARM.Collect$$$$00000000)
+    .ARM.Collect$$$$00000001                 0x00000330   Section        4  entry2.o(.ARM.Collect$$$$00000001)
+    .ARM.Collect$$$$00000004                 0x00000334   Section        4  entry5.o(.ARM.Collect$$$$00000004)
+    .ARM.Collect$$$$00000008                 0x00000338   Section        0  entry7b.o(.ARM.Collect$$$$00000008)
+    .ARM.Collect$$$$0000000A                 0x00000338   Section        0  entry8b.o(.ARM.Collect$$$$0000000A)
+    .ARM.Collect$$$$0000000B                 0x00000338   Section        8  entry9a.o(.ARM.Collect$$$$0000000B)
+    .ARM.Collect$$$$0000000E                 0x00000340   Section        4  entry12b.o(.ARM.Collect$$$$0000000E)
+    .ARM.Collect$$$$0000000F                 0x00000344   Section        0  entry10a.o(.ARM.Collect$$$$0000000F)
+    .ARM.Collect$$$$00000011                 0x00000344   Section        0  entry11a.o(.ARM.Collect$$$$00000011)
+    .ARM.Collect$$$$00002712                 0x00000344   Section        4  entry2.o(.ARM.Collect$$$$00002712)
+    __lit__00000000                          0x00000344   Data           4  entry2.o(.ARM.Collect$$$$00002712)
+    .text                                    0x00000348   Section        0  uidiv.o(.text)
+    .text                                    0x00000374   Section        0  memcpya.o(.text)
+    .text                                    0x00000398   Section       36  init.o(.text)
+    i.ANA_IRQHandler                         0x000003bc   Section        0  target_isr.o(i.ANA_IRQHandler)
+    i.CLK_ClockConfig                        0x000003d4   Section        0  lib_clk.o(i.CLK_ClockConfig)
+    i.CLK_GetHCLKFreq                        0x00000794   Section        0  lib_clk.o(i.CLK_GetHCLKFreq)
+    i.CLK_GetPCLKFreq                        0x0000098c   Section        0  lib_clk.o(i.CLK_GetPCLKFreq)
+    i.CalChecksum                            0x000009a8   Section        0  ymodem.o(i.CalChecksum)
+    i.Cal_CRC16                              0x000009c0   Section        0  ymodem.o(i.Cal_CRC16)
+    i.Clock_Init                             0x000009f4   Section        0  main.o(i.Clock_Init)
+    i.DMA_IRQHandler                         0x00000a20   Section        0  target_isr.o(i.DMA_IRQHandler)
+    i.Delay_ms                               0x00000a38   Section        0  main.o(i.Delay_ms)
+    i.Delay_us                               0x00000a54   Section        0  main.o(i.Delay_us)
+    i.FLASH_CycleInit                        0x00000a88   Section        0  lib_flash.o(i.FLASH_CycleInit)
+    i.FLASH_IRQHandler                       0x00000ab8   Section        0  target_isr.o(i.FLASH_IRQHandler)
+    i.FLASH_PagesMask                        0x00000ad0   Section        0  common.o(i.FLASH_PagesMask)
+    i.FLASH_ProgramOneWord                   0x00000ae8   Section        0  common.o(i.FLASH_ProgramOneWord)
+    i.FLASH_ProgramWord                      0x00000af4   Section        0  lib_flash.o(i.FLASH_ProgramWord)
+    i.FLASH_SectorErase                      0x00000b80   Section        0  lib_flash.o(i.FLASH_SectorErase)
+    i.FLASH_SectorEraseUnderUnlock           0x00000bf4   Section        0  common.o(i.FLASH_SectorEraseUnderUnlock)
+    i.FLASH_Unlock                           0x00000c14   Section        0  common.o(i.FLASH_Unlock)
+    i.GetKey                                 0x00000c24   Section        0  common.o(i.GetKey)
+    i.HardFault_Handler                      0x00000c44   Section        0  target_isr.o(i.HardFault_Handler)
+    i.I2C_IRQHandler                         0x00000c84   Section        0  target_isr.o(i.I2C_IRQHandler)
+    i.ISO78160_IRQHandler                    0x00000ca0   Section        0  target_isr.o(i.ISO78160_IRQHandler)
+    i.ISO78161_IRQHandler                    0x00000cbc   Section        0  target_isr.o(i.ISO78161_IRQHandler)
+    i.Int2Str                                0x00000cd8   Section        0  common.o(i.Int2Str)
+    i.JumpToApp                              0x00000d48   Section        0  main.o(i.JumpToApp)
+    JumpToApp                                0x00000d49   Thumb Code    78  main.o(i.JumpToApp)
+    i.Main_Menu                              0x00000dd8   Section        0  common.o(i.Main_Menu)
+    i.NMI_Handler                            0x00001064   Section        0  target_isr.o(i.NMI_Handler)
+    i.PMU_IRQHandler                         0x0000107c   Section        0  target_isr.o(i.PMU_IRQHandler)
+    i.PWM0_IRQHandler                        0x00001098   Section        0  target_isr.o(i.PWM0_IRQHandler)
+    i.PWM1_IRQHandler                        0x000010b0   Section        0  target_isr.o(i.PWM1_IRQHandler)
+    i.PWM2_IRQHandler                        0x000010c8   Section        0  target_isr.o(i.PWM2_IRQHandler)
+    i.PWM3_IRQHandler                        0x000010e0   Section        0  target_isr.o(i.PWM3_IRQHandler)
+    i.PendSV_Handler                         0x000010f8   Section        0  target_isr.o(i.PendSV_Handler)
+    i.RTC_IRQHandler                         0x00001110   Section        0  target_isr.o(i.RTC_IRQHandler)
+    i.RTC_PrescalerConfig                    0x0000112c   Section        0  lib_rtc.o(i.RTC_PrescalerConfig)
+    i.RTC_WaitForSynchro                     0x000011a0   Section        0  lib_rtc.o(i.RTC_WaitForSynchro)
+    i.RTC_WriteProtection                    0x000011b4   Section        0  lib_rtc.o(i.RTC_WriteProtection)
+    i.RTC_WriteRegisters                     0x00001220   Section        0  lib_rtc.o(i.RTC_WriteRegisters)
+    i.Receive_Byte                           0x00001294   Section        0  ymodem.o(i.Receive_Byte)
+    Receive_Byte                             0x00001295   Thumb Code    34  ymodem.o(i.Receive_Byte)
+    i.Receive_Packet                         0x000012b6   Section        0  ymodem.o(i.Receive_Packet)
+    Receive_Packet                           0x000012b7   Thumb Code   192  ymodem.o(i.Receive_Packet)
+    i.SPI1_IRQHandler                        0x00001378   Section        0  target_isr.o(i.SPI1_IRQHandler)
+    i.SPI2_IRQHandler                        0x00001394   Section        0  target_isr.o(i.SPI2_IRQHandler)
+    i.SPI3_IRQHandler                        0x000013ac   Section        0  target_isr.o(i.SPI3_IRQHandler)
+    i.SVC_Handler                            0x000013c4   Section        0  target_isr.o(i.SVC_Handler)
+    i.SerialDownload                         0x000013dc   Section        0  download.o(i.SerialDownload)
+    i.SerialKeyPressed                       0x00001508   Section        0  common.o(i.SerialKeyPressed)
+    i.SerialPutChar                          0x00001528   Section        0  common.o(i.SerialPutChar)
+    i.SerialUpload                           0x0000154c   Section        0  upload.o(i.SerialUpload)
+    i.Serial_PutString                       0x00001644   Section        0  common.o(i.Serial_PutString)
+    i.Str2Int                                0x0000165a   Section        0  common.o(i.Str2Int)
+    i.SysTick_Handler                        0x00001764   Section        0  target_isr.o(i.SysTick_Handler)
+    i.SystemInit                             0x0000177c   Section        0  system_target.o(i.SystemInit)
+    i.TMR0_IRQHandler                        0x00001828   Section        0  target_isr.o(i.TMR0_IRQHandler)
+    i.TMR1_IRQHandler                        0x00001844   Section        0  target_isr.o(i.TMR1_IRQHandler)
+    i.TMR2_IRQHandler                        0x00001860   Section        0  target_isr.o(i.TMR2_IRQHandler)
+    i.TMR3_IRQHandler                        0x00001878   Section        0  target_isr.o(i.TMR3_IRQHandler)
+    i.U32K0_IRQHandler                       0x00001890   Section        0  target_isr.o(i.U32K0_IRQHandler)
+    i.U32K1_IRQHandler                       0x000018ac   Section        0  target_isr.o(i.U32K1_IRQHandler)
+    i.UART0_IRQHandler                       0x000018c8   Section        0  target_isr.o(i.UART0_IRQHandler)
+    i.UART1_IRQHandler                       0x000018e4   Section        0  target_isr.o(i.UART1_IRQHandler)
+    i.UART2_IRQHandler                       0x00001900   Section        0  target_isr.o(i.UART2_IRQHandler)
+    i.UART3_IRQHandler                       0x0000191c   Section        0  target_isr.o(i.UART3_IRQHandler)
+    i.UART4_IRQHandler                       0x00001938   Section        0  target_isr.o(i.UART4_IRQHandler)
+    i.UART5_IRQHandler                       0x00001954   Section        0  target_isr.o(i.UART5_IRQHandler)
+    i.UpdateCRC16                            0x00001970   Section        0  ymodem.o(i.UpdateCRC16)
+    i.WDT_Clear                              0x000019b0   Section        0  lib_wdt.o(i.WDT_Clear)
+    i.WDT_Disable                            0x000019c0   Section        0  lib_wdt.o(i.WDT_Disable)
+    i.Ymodem_PrepareIntialPacket             0x000019e8   Section        0  ymodem.o(i.Ymodem_PrepareIntialPacket)
+    i.Ymodem_PreparePacket                   0x00001a5a   Section        0  ymodem.o(i.Ymodem_PreparePacket)
+    i.Ymodem_Receive                         0x00001ac0   Section        0  ymodem.o(i.Ymodem_Receive)
+    i.Ymodem_SendPacket                      0x00001d14   Section        0  ymodem.o(i.Ymodem_SendPacket)
+    i.Ymodem_Transmit                        0x00001d30   Section        0  ymodem.o(i.Ymodem_Transmit)
+    i.__ARM_common_switch8                   0x00001f8c   Section        0  lib_clk.o(i.__ARM_common_switch8)
+    i.__scatterload_copy                     0x00001fa8   Section       14  handlers.o(i.__scatterload_copy)
+    i.__scatterload_null                     0x00001fb6   Section        2  handlers.o(i.__scatterload_null)
+    i.__scatterload_zeroinit                 0x00001fb8   Section       14  handlers.o(i.__scatterload_zeroinit)
+    i.assert_errhandler                      0x00001fc6   Section        0  main.o(i.assert_errhandler)
+    i.finish_upgrade                         0x00001fcc   Section        0  main.o(i.finish_upgrade)
+    i.main                                   0x00001ff0   Section        0  main.o(i.main)
+    i.set_clear_upgrade_flag                 0x00002064   Section        0  main.o(i.set_clear_upgrade_flag)
+    .constdata                               0x00002098   Section        8  main.o(.constdata)
+    .conststring                             0x000020a0   Section       65  common.o(.conststring)
+    i.PMU_EnterIdle_FlashDSTB                0x20000100   Section        0  lib_coderam.o(i.PMU_EnterIdle_FlashDSTB)
+    __tagsym$$used                           0x20000101   Number         0  lib_coderam.o(i.PMU_EnterIdle_FlashDSTB)
+    .data                                    0x20000128   Section        8  main.o(.data)
+    .data                                    0x20000130   Section       20  ymodem.o(.data)
+    .data                                    0x20000144   Section        8  common.o(.data)
+    .bss                                     0x2000014c   Section     1285  ymodem.o(.bss)
+    .bss                                     0x20000654   Section     1024  download.o(.bss)
+    STACK                                    0x20000a58   Section     1024  startup_target.o(STACK)
+
+    Global Symbols
+
+    Symbol Name                              Value     Ov Type        Size  Object(Section)
+
+    BuildAttributes$$THM_ISAv3M$S$PE$A:L22$X:L11$S22$IEEE1$IW$USESV6$~STKCKD$USESV7$~SHL$OTIME$ROPI$EBA8$MICROLIB$REQ8$PRES8$EABIv2 0x00000000   Number         0  anon$$obj.o ABSOLUTE
+    __ARM_use_no_argv                        0x00000000   Number         0  main.o ABSOLUTE
+    __Vectors                                0x00000000   Data           4  startup_target.o(RESET)
+    __arm_fini_                               - Undefined Weak Reference
+    __cpp_initialize__aeabi_                  - Undefined Weak Reference
+    __cxa_finalize                            - Undefined Weak Reference
+    __decompress                              - Undefined Weak Reference
+    _clock_init                               - Undefined Weak Reference
+    _microlib_exit                            - Undefined Weak Reference
+    Reset_Handler                            0x000000c1   Thumb Code    12  startup_target.o(.ARM.__AT_0xC0)
+    __Vectors_End                            0x000000c0   Data           0  startup_target.o(RESET)
+    __Vectors_Size                           0x000000c0   Number         0  startup_target.o ABSOLUTE
+    __main                                   0x00000331   Thumb Code     0  entry.o(.ARM.Collect$$$$00000000)
+    _main_stk                                0x00000331   Thumb Code     0  entry2.o(.ARM.Collect$$$$00000001)
+    _main_scatterload                        0x00000335   Thumb Code     0  entry5.o(.ARM.Collect$$$$00000004)
+    __main_after_scatterload                 0x00000339   Thumb Code     0  entry5.o(.ARM.Collect$$$$00000004)
+    _main_clock                              0x00000339   Thumb Code     0  entry7b.o(.ARM.Collect$$$$00000008)
+    _main_cpp_init                           0x00000339   Thumb Code     0  entry8b.o(.ARM.Collect$$$$0000000A)
+    _main_init                               0x00000339   Thumb Code     0  entry9a.o(.ARM.Collect$$$$0000000B)
+    __rt_lib_shutdown_fini                   0x00000341   Thumb Code     0  entry12b.o(.ARM.Collect$$$$0000000E)
+    __rt_final_cpp                           0x00000345   Thumb Code     0  entry10a.o(.ARM.Collect$$$$0000000F)
+    __rt_final_exit                          0x00000345   Thumb Code     0  entry11a.o(.ARM.Collect$$$$00000011)
+    __aeabi_uidiv                            0x00000349   Thumb Code     0  uidiv.o(.text)
+    __aeabi_uidivmod                         0x00000349   Thumb Code    44  uidiv.o(.text)
+    __aeabi_memcpy                           0x00000375   Thumb Code    36  memcpya.o(.text)
+    __aeabi_memcpy4                          0x00000375   Thumb Code     0  memcpya.o(.text)
+    __aeabi_memcpy8                          0x00000375   Thumb Code     0  memcpya.o(.text)
+    __scatterload                            0x00000399   Thumb Code    28  init.o(.text)
+    __scatterload_rt2                        0x00000399   Thumb Code     0  init.o(.text)
+    ANA_IRQHandler                           0x000003bd   Thumb Code    20  target_isr.o(i.ANA_IRQHandler)
+    CLK_ClockConfig                          0x000003d5   Thumb Code   900  lib_clk.o(i.CLK_ClockConfig)
+    CLK_GetHCLKFreq                          0x00000795   Thumb Code   478  lib_clk.o(i.CLK_GetHCLKFreq)
+    CLK_GetPCLKFreq                          0x0000098d   Thumb Code    24  lib_clk.o(i.CLK_GetPCLKFreq)
+    CalChecksum                              0x000009a9   Thumb Code    24  ymodem.o(i.CalChecksum)
+    Cal_CRC16                                0x000009c1   Thumb Code    52  ymodem.o(i.Cal_CRC16)
+    Clock_Init                               0x000009f5   Thumb Code    42  main.o(i.Clock_Init)
+    DMA_IRQHandler                           0x00000a21   Thumb Code    20  target_isr.o(i.DMA_IRQHandler)
+    Delay_ms                                 0x00000a39   Thumb Code    22  main.o(i.Delay_ms)
+    Delay_us                                 0x00000a55   Thumb Code    50  main.o(i.Delay_us)
+    FLASH_CycleInit                          0x00000a89   Thumb Code    38  lib_flash.o(i.FLASH_CycleInit)
+    FLASH_IRQHandler                         0x00000ab9   Thumb Code    20  target_isr.o(i.FLASH_IRQHandler)
+    FLASH_PagesMask                          0x00000ad1   Thumb Code    24  common.o(i.FLASH_PagesMask)
+    FLASH_ProgramOneWord                     0x00000ae9   Thumb Code     8  common.o(i.FLASH_ProgramOneWord)
+    FLASH_ProgramWord                        0x00000af5   Thumb Code    80  lib_flash.o(i.FLASH_ProgramWord)
+    FLASH_SectorErase                        0x00000b81   Thumb Code    54  lib_flash.o(i.FLASH_SectorErase)
+    FLASH_SectorEraseUnderUnlock             0x00000bf5   Thumb Code    22  common.o(i.FLASH_SectorEraseUnderUnlock)
+    FLASH_Unlock                             0x00000c15   Thumb Code     8  common.o(i.FLASH_Unlock)
+    GetKey                                   0x00000c25   Thumb Code    30  common.o(i.GetKey)
+    HardFault_Handler                        0x00000c45   Thumb Code    30  target_isr.o(i.HardFault_Handler)
+    I2C_IRQHandler                           0x00000c85   Thumb Code    18  target_isr.o(i.I2C_IRQHandler)
+    ISO78160_IRQHandler                      0x00000ca1   Thumb Code    18  target_isr.o(i.ISO78160_IRQHandler)
+    ISO78161_IRQHandler                      0x00000cbd   Thumb Code    18  target_isr.o(i.ISO78161_IRQHandler)
+    Int2Str                                  0x00000cd9   Thumb Code   108  common.o(i.Int2Str)
+    Main_Menu                                0x00000dd9   Thumb Code   184  common.o(i.Main_Menu)
+    NMI_Handler                              0x00001065   Thumb Code    20  target_isr.o(i.NMI_Handler)
+    PMU_IRQHandler                           0x0000107d   Thumb Code    18  target_isr.o(i.PMU_IRQHandler)
+    PWM0_IRQHandler                          0x00001099   Thumb Code    20  target_isr.o(i.PWM0_IRQHandler)
+    PWM1_IRQHandler                          0x000010b1   Thumb Code    20  target_isr.o(i.PWM1_IRQHandler)
+    PWM2_IRQHandler                          0x000010c9   Thumb Code    20  target_isr.o(i.PWM2_IRQHandler)
+    PWM3_IRQHandler                          0x000010e1   Thumb Code    20  target_isr.o(i.PWM3_IRQHandler)
+    PendSV_Handler                           0x000010f9   Thumb Code    20  target_isr.o(i.PendSV_Handler)
+    RTC_IRQHandler                           0x00001111   Thumb Code    18  target_isr.o(i.RTC_IRQHandler)
+    RTC_PrescalerConfig                      0x0000112d   Thumb Code    64  lib_rtc.o(i.RTC_PrescalerConfig)
+    RTC_WaitForSynchro                       0x000011a1   Thumb Code    16  lib_rtc.o(i.RTC_WaitForSynchro)
+    RTC_WriteProtection                      0x000011b5   Thumb Code    50  lib_rtc.o(i.RTC_WriteProtection)
+    RTC_WriteRegisters                       0x00001221   Thumb Code    66  lib_rtc.o(i.RTC_WriteRegisters)
+    SPI1_IRQHandler                          0x00001379   Thumb Code    18  target_isr.o(i.SPI1_IRQHandler)
+    SPI2_IRQHandler                          0x00001395   Thumb Code    20  target_isr.o(i.SPI2_IRQHandler)
+    SPI3_IRQHandler                          0x000013ad   Thumb Code    20  target_isr.o(i.SPI3_IRQHandler)
+    SVC_Handler                              0x000013c5   Thumb Code    20  target_isr.o(i.SVC_Handler)
+    SerialDownload                           0x000013dd   Thumb Code    80  download.o(i.SerialDownload)
+    SerialKeyPressed                         0x00001509   Thumb Code    28  common.o(i.SerialKeyPressed)
+    SerialPutChar                            0x00001529   Thumb Code    30  common.o(i.SerialPutChar)
+    SerialUpload                             0x0000154d   Thumb Code    62  upload.o(i.SerialUpload)
+    Serial_PutString                         0x00001645   Thumb Code    22  common.o(i.Serial_PutString)
+    Str2Int                                  0x0000165b   Thumb Code   266  common.o(i.Str2Int)
+    SysTick_Handler                          0x00001765   Thumb Code    20  target_isr.o(i.SysTick_Handler)
+    SystemInit                               0x0000177d   Thumb Code   154  system_target.o(i.SystemInit)
+    TMR0_IRQHandler                          0x00001829   Thumb Code    18  target_isr.o(i.TMR0_IRQHandler)
+    TMR1_IRQHandler                          0x00001845   Thumb Code    18  target_isr.o(i.TMR1_IRQHandler)
+    TMR2_IRQHandler                          0x00001861   Thumb Code    20  target_isr.o(i.TMR2_IRQHandler)
+    TMR3_IRQHandler                          0x00001879   Thumb Code    20  target_isr.o(i.TMR3_IRQHandler)
+    U32K0_IRQHandler                         0x00001891   Thumb Code    18  target_isr.o(i.U32K0_IRQHandler)
+    U32K1_IRQHandler                         0x000018ad   Thumb Code    18  target_isr.o(i.U32K1_IRQHandler)
+    UART0_IRQHandler                         0x000018c9   Thumb Code    18  target_isr.o(i.UART0_IRQHandler)
+    UART1_IRQHandler                         0x000018e5   Thumb Code    18  target_isr.o(i.UART1_IRQHandler)
+    UART2_IRQHandler                         0x00001901   Thumb Code    18  target_isr.o(i.UART2_IRQHandler)
+    UART3_IRQHandler                         0x0000191d   Thumb Code    18  target_isr.o(i.UART3_IRQHandler)
+    UART4_IRQHandler                         0x00001939   Thumb Code    18  target_isr.o(i.UART4_IRQHandler)
+    UART5_IRQHandler                         0x00001955   Thumb Code    18  target_isr.o(i.UART5_IRQHandler)
+    UpdateCRC16                              0x00001971   Thumb Code    58  ymodem.o(i.UpdateCRC16)
+    WDT_Clear                                0x000019b1   Thumb Code     8  lib_wdt.o(i.WDT_Clear)
+    WDT_Disable                              0x000019c1   Thumb Code    32  lib_wdt.o(i.WDT_Disable)
+    Ymodem_PrepareIntialPacket               0x000019e9   Thumb Code   114  ymodem.o(i.Ymodem_PrepareIntialPacket)
+    Ymodem_PreparePacket                     0x00001a5b   Thumb Code   102  ymodem.o(i.Ymodem_PreparePacket)
+    Ymodem_Receive                           0x00001ac1   Thumb Code   562  ymodem.o(i.Ymodem_Receive)
+    Ymodem_SendPacket                        0x00001d15   Thumb Code    26  ymodem.o(i.Ymodem_SendPacket)
+    Ymodem_Transmit                          0x00001d31   Thumb Code   586  ymodem.o(i.Ymodem_Transmit)
+    __ARM_common_switch8                     0x00001f8d   Thumb Code    28  lib_clk.o(i.__ARM_common_switch8)
+    __scatterload_copy                       0x00001fa9   Thumb Code    14  handlers.o(i.__scatterload_copy)
+    __scatterload_null                       0x00001fb7   Thumb Code     2  handlers.o(i.__scatterload_null)
+    __scatterload_zeroinit                   0x00001fb9   Thumb Code    14  handlers.o(i.__scatterload_zeroinit)
+    assert_errhandler                        0x00001fc7   Thumb Code     4  main.o(i.assert_errhandler)
+    finish_upgrade                           0x00001fcd   Thumb Code    28  main.o(i.finish_upgrade)
+    main                                     0x00001ff1   Thumb Code   104  main.o(i.main)
+    set_clear_upgrade_flag                   0x00002065   Thumb Code    42  main.o(i.set_clear_upgrade_flag)
+    Region$$Table$$Base                      0x000020e4   Number         0  anon$$obj.o(Region$$Table)
+    Region$$Table$$Limit                     0x00002114   Number         0  anon$$obj.o(Region$$Table)
+    PMU_EnterIdle_FlashDSTB                  0x20000101   Thumb Code    26  lib_coderam.o(i.PMU_EnterIdle_FlashDSTB)
+    test_success                             0x20000128   Data           1  main.o(.data)
+    g_bAppRun                                0x2000012c   Data           4  main.o(.data)
+    FlashDestination                         0x20000130   Data           4  ymodem.o(.data)
+    PageSize                                 0x20000134   Data           2  ymodem.o(.data)
+    EraseCounter                             0x20000138   Data           4  ymodem.o(.data)
+    NbrOfPage                                0x2000013c   Data           4  ymodem.o(.data)
+    RamSource                                0x20000140   Data           4  ymodem.o(.data)
+    Jump_To_Application                      0x20000144   Data           4  common.o(.data)
+    JumpAddress                              0x20000148   Data           4  common.o(.data)
+    file_name                                0x2000014c   Data         256  ymodem.o(.bss)
+    packet_data                              0x2000024c   Data        1029  ymodem.o(.bss)
+    tab_1024                                 0x20000654   Data        1024  download.o(.bss)
+    __initial_sp                             0x20000e58   Data           0  startup_target.o(STACK)
+
+
+
+==============================================================================
+
+Memory Map of the image
+
+  Image Entry point : 0x00000331
+
+  Load Region LR_IROM1 (Base: 0x00000000, Size: 0x00002160, Max: 0x00004000, ABSOLUTE)
+
+    Execution Region ER_IROM1 (Exec base: 0x00000000, Load base: 0x00000000, Size: 0x00002114, Max: 0x00004000, ABSOLUTE)
+
+    Exec Addr    Load Addr    Size         Type   Attr      Idx    E Section Name        Object
+
+    0x00000000   0x00000000   0x000000c0   Data   RO          767    RESET               startup_target.o
+    0x000000c0   0x000000c0   0x00000270   Code   RO          768    .ARM.__AT_0xC0      startup_target.o
+    0x00000330   0x00000330   0x00000000   Code   RO         3152  * .ARM.Collect$$$$00000000  mc_p.l(entry.o)
+    0x00000330   0x00000330   0x00000004   Code   RO         3179    .ARM.Collect$$$$00000001  mc_p.l(entry2.o)
+    0x00000334   0x00000334   0x00000004   Code   RO         3182    .ARM.Collect$$$$00000004  mc_p.l(entry5.o)
+    0x00000338   0x00000338   0x00000000   Code   RO         3184    .ARM.Collect$$$$00000008  mc_p.l(entry7b.o)
+    0x00000338   0x00000338   0x00000000   Code   RO         3186    .ARM.Collect$$$$0000000A  mc_p.l(entry8b.o)
+    0x00000338   0x00000338   0x00000008   Code   RO         3187    .ARM.Collect$$$$0000000B  mc_p.l(entry9a.o)
+    0x00000340   0x00000340   0x00000004   Code   RO         3194    .ARM.Collect$$$$0000000E  mc_p.l(entry12b.o)
+    0x00000344   0x00000344   0x00000000   Code   RO         3189    .ARM.Collect$$$$0000000F  mc_p.l(entry10a.o)
+    0x00000344   0x00000344   0x00000000   Code   RO         3191    .ARM.Collect$$$$00000011  mc_p.l(entry11a.o)
+    0x00000344   0x00000344   0x00000004   Code   RO         3180    .ARM.Collect$$$$00002712  mc_p.l(entry2.o)
+    0x00000348   0x00000348   0x0000002c   Code   RO         3155    .text               mc_p.l(uidiv.o)
+    0x00000374   0x00000374   0x00000024   Code   RO         3157    .text               mc_p.l(memcpya.o)
+    0x00000398   0x00000398   0x00000024   Code   RO         3202    .text               mc_p.l(init.o)
+    0x000003bc   0x000003bc   0x00000018   Code   RO          193    i.ANA_IRQHandler    target_isr.o
+    0x000003d4   0x000003d4   0x000003c0   Code   RO         1055    i.CLK_ClockConfig   lib_clk.o
+    0x00000794   0x00000794   0x000001f8   Code   RO         1057    i.CLK_GetHCLKFreq   lib_clk.o
+    0x0000098c   0x0000098c   0x0000001c   Code   RO         1058    i.CLK_GetPCLKFreq   lib_clk.o
+    0x000009a8   0x000009a8   0x00000018   Code   RO          537    i.CalChecksum       ymodem.o
+    0x000009c0   0x000009c0   0x00000034   Code   RO          538    i.Cal_CRC16         ymodem.o
+    0x000009f4   0x000009f4   0x0000002a   Code   RO            3    i.Clock_Init        main.o
+    0x00000a1e   0x00000a1e   0x00000002   PAD
+    0x00000a20   0x00000a20   0x00000018   Code   RO          194    i.DMA_IRQHandler    target_isr.o
+    0x00000a38   0x00000a38   0x0000001c   Code   RO            4    i.Delay_ms          main.o
+    0x00000a54   0x00000a54   0x00000032   Code   RO            5    i.Delay_us          main.o
+    0x00000a86   0x00000a86   0x00000002   PAD
+    0x00000a88   0x00000a88   0x00000030   Code   RO         1291    i.FLASH_CycleInit   lib_flash.o
+    0x00000ab8   0x00000ab8   0x00000018   Code   RO          195    i.FLASH_IRQHandler  target_isr.o
+    0x00000ad0   0x00000ad0   0x00000018   Code   RO          665    i.FLASH_PagesMask   common.o
+    0x00000ae8   0x00000ae8   0x0000000c   Code   RO          666    i.FLASH_ProgramOneWord  common.o
+    0x00000af4   0x00000af4   0x0000008c   Code   RO         1301    i.FLASH_ProgramWord  lib_flash.o
+    0x00000b80   0x00000b80   0x00000074   Code   RO         1302    i.FLASH_SectorErase  lib_flash.o
+    0x00000bf4   0x00000bf4   0x00000020   Code   RO          667    i.FLASH_SectorEraseUnderUnlock  common.o
+    0x00000c14   0x00000c14   0x00000010   Code   RO          668    i.FLASH_Unlock      common.o
+    0x00000c24   0x00000c24   0x0000001e   Code   RO          671    i.GetKey            common.o
+    0x00000c42   0x00000c42   0x00000002   PAD
+    0x00000c44   0x00000c44   0x00000040   Code   RO          196    i.HardFault_Handler  target_isr.o
+    0x00000c84   0x00000c84   0x0000001c   Code   RO          197    i.I2C_IRQHandler    target_isr.o
+    0x00000ca0   0x00000ca0   0x0000001c   Code   RO          198    i.ISO78160_IRQHandler  target_isr.o
+    0x00000cbc   0x00000cbc   0x0000001c   Code   RO          199    i.ISO78161_IRQHandler  target_isr.o
+    0x00000cd8   0x00000cd8   0x00000070   Code   RO          672    i.Int2Str           common.o
+    0x00000d48   0x00000d48   0x00000090   Code   RO            6    i.JumpToApp         main.o
+    0x00000dd8   0x00000dd8   0x0000028c   Code   RO          673    i.Main_Menu         common.o
+    0x00001064   0x00001064   0x00000018   Code   RO          200    i.NMI_Handler       target_isr.o
+    0x0000107c   0x0000107c   0x0000001c   Code   RO          201    i.PMU_IRQHandler    target_isr.o
+    0x00001098   0x00001098   0x00000018   Code   RO          202    i.PWM0_IRQHandler   target_isr.o
+    0x000010b0   0x000010b0   0x00000018   Code   RO          203    i.PWM1_IRQHandler   target_isr.o
+    0x000010c8   0x000010c8   0x00000018   Code   RO          204    i.PWM2_IRQHandler   target_isr.o
+    0x000010e0   0x000010e0   0x00000018   Code   RO          205    i.PWM3_IRQHandler   target_isr.o
+    0x000010f8   0x000010f8   0x00000018   Code   RO          206    i.PendSV_Handler    target_isr.o
+    0x00001110   0x00001110   0x0000001c   Code   RO          207    i.RTC_IRQHandler    target_isr.o
+    0x0000112c   0x0000112c   0x00000074   Code   RO         2326    i.RTC_PrescalerConfig  lib_rtc.o
+    0x000011a0   0x000011a0   0x00000014   Code   RO         2337    i.RTC_WaitForSynchro  lib_rtc.o
+    0x000011b4   0x000011b4   0x0000006c   Code   RO         2338    i.RTC_WriteProtection  lib_rtc.o
+    0x00001220   0x00001220   0x00000074   Code   RO         2339    i.RTC_WriteRegisters  lib_rtc.o
+    0x00001294   0x00001294   0x00000022   Code   RO          539    i.Receive_Byte      ymodem.o
+    0x000012b6   0x000012b6   0x000000c0   Code   RO          540    i.Receive_Packet    ymodem.o
+    0x00001376   0x00001376   0x00000002   PAD
+    0x00001378   0x00001378   0x0000001c   Code   RO          208    i.SPI1_IRQHandler   target_isr.o
+    0x00001394   0x00001394   0x00000018   Code   RO          209    i.SPI2_IRQHandler   target_isr.o
+    0x000013ac   0x000013ac   0x00000018   Code   RO          210    i.SPI3_IRQHandler   target_isr.o
+    0x000013c4   0x000013c4   0x00000018   Code   RO          211    i.SVC_Handler       target_isr.o
+    0x000013dc   0x000013dc   0x0000012c   Code   RO          640    i.SerialDownload    download.o
+    0x00001508   0x00001508   0x00000020   Code   RO          674    i.SerialKeyPressed  common.o
+    0x00001528   0x00001528   0x00000024   Code   RO          675    i.SerialPutChar     common.o
+    0x0000154c   0x0000154c   0x000000f8   Code   RO          620    i.SerialUpload      upload.o
+    0x00001644   0x00001644   0x00000016   Code   RO          676    i.Serial_PutString  common.o
+    0x0000165a   0x0000165a   0x0000010a   Code   RO          677    i.Str2Int           common.o
+    0x00001764   0x00001764   0x00000018   Code   RO          212    i.SysTick_Handler   target_isr.o
+    0x0000177c   0x0000177c   0x000000ac   Code   RO          778    i.SystemInit        system_target.o
+    0x00001828   0x00001828   0x0000001c   Code   RO          213    i.TMR0_IRQHandler   target_isr.o
+    0x00001844   0x00001844   0x0000001c   Code   RO          214    i.TMR1_IRQHandler   target_isr.o
+    0x00001860   0x00001860   0x00000018   Code   RO          215    i.TMR2_IRQHandler   target_isr.o
+    0x00001878   0x00001878   0x00000018   Code   RO          216    i.TMR3_IRQHandler   target_isr.o
+    0x00001890   0x00001890   0x0000001c   Code   RO          217    i.U32K0_IRQHandler  target_isr.o
+    0x000018ac   0x000018ac   0x0000001c   Code   RO          218    i.U32K1_IRQHandler  target_isr.o
+    0x000018c8   0x000018c8   0x0000001c   Code   RO          219    i.UART0_IRQHandler  target_isr.o
+    0x000018e4   0x000018e4   0x0000001c   Code   RO          220    i.UART1_IRQHandler  target_isr.o
+    0x00001900   0x00001900   0x0000001c   Code   RO          221    i.UART2_IRQHandler  target_isr.o
+    0x0000191c   0x0000191c   0x0000001c   Code   RO          222    i.UART3_IRQHandler  target_isr.o
+    0x00001938   0x00001938   0x0000001c   Code   RO          223    i.UART4_IRQHandler  target_isr.o
+    0x00001954   0x00001954   0x0000001c   Code   RO          224    i.UART5_IRQHandler  target_isr.o
+    0x00001970   0x00001970   0x00000040   Code   RO          541    i.UpdateCRC16       ymodem.o
+    0x000019b0   0x000019b0   0x00000010   Code   RO         2832    i.WDT_Clear         lib_wdt.o
+    0x000019c0   0x000019c0   0x00000028   Code   RO         2833    i.WDT_Disable       lib_wdt.o
+    0x000019e8   0x000019e8   0x00000072   Code   RO          543    i.Ymodem_PrepareIntialPacket  ymodem.o
+    0x00001a5a   0x00001a5a   0x00000066   Code   RO          544    i.Ymodem_PreparePacket  ymodem.o
+    0x00001ac0   0x00001ac0   0x00000254   Code   RO          545    i.Ymodem_Receive    ymodem.o
+    0x00001d14   0x00001d14   0x0000001a   Code   RO          546    i.Ymodem_SendPacket  ymodem.o
+    0x00001d2e   0x00001d2e   0x00000002   PAD
+    0x00001d30   0x00001d30   0x0000025c   Code   RO          547    i.Ymodem_Transmit   ymodem.o
+    0x00001f8c   0x00001f8c   0x0000001c   Code   RO         1122    i.__ARM_common_switch8  lib_clk.o
+    0x00001fa8   0x00001fa8   0x0000000e   Code   RO         3210    i.__scatterload_copy  mc_p.l(handlers.o)
+    0x00001fb6   0x00001fb6   0x00000002   Code   RO         3211    i.__scatterload_null  mc_p.l(handlers.o)
+    0x00001fb8   0x00001fb8   0x0000000e   Code   RO         3212    i.__scatterload_zeroinit  mc_p.l(handlers.o)
+    0x00001fc6   0x00001fc6   0x00000004   Code   RO            7    i.assert_errhandler  main.o
+    0x00001fca   0x00001fca   0x00000002   PAD
+    0x00001fcc   0x00001fcc   0x00000024   Code   RO            8    i.finish_upgrade    main.o
+    0x00001ff0   0x00001ff0   0x00000074   Code   RO            9    i.main              main.o
+    0x00002064   0x00002064   0x00000034   Code   RO           10    i.set_clear_upgrade_flag  main.o
+    0x00002098   0x00002098   0x00000008   Data   RO           11    .constdata          main.o
+    0x000020a0   0x000020a0   0x00000041   Data   RO          678    .conststring        common.o
+    0x000020e1   0x000020e1   0x00000003   PAD
+    0x000020e4   0x000020e4   0x00000030   Data   RO         3208    Region$$Table       anon$$obj.o
+
+
+    Execution Region RW_IRAM1 (Exec base: 0x20000100, Load base: 0x00002114, Size: 0x00000d58, Max: 0x00001f00, ABSOLUTE)
+
+    Exec Addr    Load Addr    Size         Type   Attr      Idx    E Section Name        Object
+
+    0x20000100   0x00002114   0x00000028   Code   RO         2986    i.PMU_EnterIdle_FlashDSTB  lib_coderam.o
+    0x20000128   0x0000213c   0x00000008   Data   RW           12    .data               main.o
+    0x20000130   0x00002144   0x00000014   Data   RW          549    .data               ymodem.o
+    0x20000144   0x00002158   0x00000008   Data   RW          679    .data               common.o
+    0x2000014c        -       0x00000505   Zero   RW          548    .bss                ymodem.o
+    0x20000651   0x00002160   0x00000003   PAD
+    0x20000654        -       0x00000400   Zero   RW          641    .bss                download.o
+    0x20000a54   0x00002160   0x00000004   PAD
+    0x20000a58        -       0x00000400   Zero   RW          765    STACK               startup_target.o
+
+
+==============================================================================
+
+Image component sizes
+
+
+      Code (inc. data)   RO Data    RW Data    ZI Data      Debug   Object Name
+
+      1234        504         65          8          0       7965   common.o
+       300        220          0          0       1024       1352   download.o
+      1520        126          0          0          0       3578   lib_clk.o
+        40         14          0          0          0        590   lib_coderam.o
+       304        132          0          0          0       2766   lib_flash.o
+       360        164          0          0          0       3314   lib_rtc.o
+        56         16          0          0          0       1110   lib_wdt.o
+       472        102          8          8          0     125739   main.o
+       624        192        192          0       1024        660   startup_target.o
+       172         18          0          0          0        933   system_target.o
+       872        254          0          0          0     117301   target_isr.o
+       248        186          0          0          0        583   upload.o
+      1808         58          0         20       1285      10441   ymodem.o
+
+    ----------------------------------------------------------------------
+      8022       1986        316         36       3340     276332   Object Totals
+         0          0         48          0          0          0   (incl. Generated)
+        12          0          3          0          7          0   (incl. Padding)
+
+    ----------------------------------------------------------------------
+
+      Code (inc. data)   RO Data    RW Data    ZI Data      Debug   Library Member Name
+
+         0          0          0          0          0          0   entry.o
+         0          0          0          0          0          0   entry10a.o
+         0          0          0          0          0          0   entry11a.o
+         4          0          0          0          0          0   entry12b.o
+         8          4          0          0          0          0   entry2.o
+         4          0          0          0          0          0   entry5.o
+         0          0          0          0          0          0   entry7b.o
+         0          0          0          0          0          0   entry8b.o
+         8          4          0          0          0          0   entry9a.o
+        30          0          0          0          0          0   handlers.o
+        36          8          0          0          0         68   init.o
+        36          0          0          0          0         60   memcpya.o
+        44          0          0          0          0         72   uidiv.o
+
+    ----------------------------------------------------------------------
+       170         16          0          0          0        200   Library Totals
+         0          0          0          0          0          0   (incl. Padding)
+
+    ----------------------------------------------------------------------
+
+      Code (inc. data)   RO Data    RW Data    ZI Data      Debug   Library Name
+
+       170         16          0          0          0        200   mc_p.l
+
+    ----------------------------------------------------------------------
+       170         16          0          0          0        200   Library Totals
+
+    ----------------------------------------------------------------------
+
+==============================================================================
+
+
+      Code (inc. data)   RO Data    RW Data    ZI Data      Debug   
+
+      8192       2002        316         36       3340     273384   Grand Totals
+      8192       2002        316         36       3340     273384   ELF Image Totals
+      8192       2002        316         36          0          0   ROM Totals
+
+==============================================================================
+
+    Total RO  Size (Code + RO Data)                 8508 (   8.31kB)
+    Total RW  Size (RW Data + ZI Data)              3376 (   3.30kB)
+    Total ROM Size (Code + RO Data + RW Data)       8544 (   8.34kB)
+
+==============================================================================
+

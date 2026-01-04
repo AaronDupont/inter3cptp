@@ -314,7 +314,7 @@ void DLMS_sever_program(void)
 		
 		if(reply.size)
 		{
-			uart2_sendbuf((uint8_t *)reply.data,reply.size);
+			uart1_sendbuf((uint8_t *)reply.data,reply.size);
 			uart0_SendBuf((uint8_t *)reply.data,reply.size);
 		}
   }

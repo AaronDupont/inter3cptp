@@ -2,7 +2,7 @@
 #define __PROTOCOL_ENERGY_H
 #include "v_stdio.h"
 #include "datalayer.h"
-#include "ele62056_21.h"
+
 
 
 #define double_energy_register_map \

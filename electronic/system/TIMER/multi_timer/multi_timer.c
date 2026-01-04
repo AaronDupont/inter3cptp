@@ -9,16 +9,16 @@
  **** @brief   : using log
 ******************************************************************************************************/
 #ifdef LOG_ALL_ON_USING
-#define MULTI_TIMER_DEBUG
+    #define MULTI_TIMER_DEBUG
 #endif
 
 #ifdef MULTI_TIMER_DEBUG
-#define LOG_TAG "mtim"
-#ifdef EASY_LOGGER_USING
-#include "elog.h"
-#else
-#include "pcusart.h"
-#endif
+    #define LOG_TAG "mtim"
+    #ifdef EASY_LOGGER_USING
+        #include "elog.h"
+    #else
+        #include "pcusart.h"
+    #endif
 #endif
 
 /*****************************************************************************************************
@@ -29,7 +29,8 @@ static mtimer_handle_t *head_handle = NULL;
 /*****************************************************************************************************
  **** @brief   : 对外操作方式
 ******************************************************************************************************/
-mtimer_ops_t g_mtimer_info = {
+mtimer_ops_t g_mtimer_info =
+{
     .creat      = mtimer_init,
     .start      = mtimer_start,
     .stop       = mtimer_stop,
@@ -56,9 +57,9 @@ static void mtimer_init(mtimer_handle_t *handle, mtimeout_cb_t timeout_cb, uint3
     handle->timeout    = timeout;
     handle->repeat     = repeat;
 
-#ifdef MULTI_TIMER_DEBUG
+    #ifdef MULTI_TIMER_DEBUG
     log_i("[CREAT] [ID: %u]", id++);
-#endif
+    #endif
 
     //默认打开定时器
     mtimer_start(handle);
@@ -73,24 +74,27 @@ static void mtimer_init(mtimer_handle_t *handle, mtimeout_cb_t timeout_cb, uint3
 static int mtimer_start(mtimer_handle_t *handle)
 {
     mtimer_handle_t *target = head_handle;
+
     while (target)
     {
         if (target == handle)
         {
-#ifdef MULTI_TIMER_DEBUG
+            #ifdef MULTI_TIMER_DEBUG
             log_i("[ALREADY EXIST]");
-#endif
+            #endif
 
             return -1;  //already exist.
         }
+
         target = target->next;
     }
+
     handle->next = head_handle;
     head_handle  = handle;
 
-#ifdef MULTI_TIMER_DEBUG
+    #ifdef MULTI_TIMER_DEBUG
     log_i("[START]");
-#endif
+    #endif
 
     return 0;
 }
@@ -117,9 +121,9 @@ static void mtimer_stop(mtimer_handle_t *handle)
             curr = &entry->next;
     }
 
-#ifdef MULTI_TIMER_DEBUG
+    #ifdef MULTI_TIMER_DEBUG
     log_i("[STOP]");
-#endif
+    #endif
 }
 
 /*****************************************************************************************************

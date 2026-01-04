@@ -48,16 +48,16 @@
 ** \brief 变量声明-EEPROM_PAGE_NUM规格
 *****************************************************************************/
 // clang-format off
-#define AT24C01_PAGE_NUM		8				//128Byte -->page:  8byte
-#define AT24C02_PAGE_NUM		8				//256Byte -->page:  8byte
-#define AT24C04_PAGE_NUM		16				//512Byte -->page: 16byte
-#define AT24C08_PAGE_NUM		16				//1KByte  -->page: 16byte
-#define AT24C16_PAGE_NUM		16				//2KByte  -->page: 16byte
-#define AT24C32_PAGE_NUM		32				//4KByte  -->page: 32byte
-#define AT24C64_PAGE_NUM		32				//8KByte  -->page: 32byte
-#define AT24C128_PAGE_NUM		64				//16KByte -->page: 64byte
-#define AT24C256_PAGE_NUM		64				//32KByte -->page: 64byte
-#define AT24C512_PAGE_NUM		128				//64KByte -->page:128byte
+#define AT24C01_PAGE_NUM			8				//128Byte -->page:  8byte
+#define AT24C02_PAGE_NUM			8				//256Byte -->page:  8byte
+#define AT24C04_PAGE_NUM			16				//512Byte -->page: 16byte
+#define AT24C08_PAGE_NUM			16				//1KByte  -->page: 16byte
+#define AT24C16_PAGE_NUM			16				//2KByte  -->page: 16byte
+#define AT24C32_PAGE_NUM			32				//4KByte  -->page: 32byte
+#define AT24C64_PAGE_NUM			32				//8KByte  -->page: 32byte
+#define AT24C128_PAGE_NUM			64				//16KByte -->page: 64byte
+#define AT24C256_PAGE_NUM			64				//32KByte -->page: 64byte
+#define AT24C512_PAGE_NUM			128				//64KByte -->page:128byte
 #define AT24C1024_PAGE_NUM		128				//128KByte-->page:128byte
 // clang-format on
 
@@ -76,8 +76,9 @@
 #define EEPROM_CMD_WRITE		0xA0			//写操作
 #define EEPROM_CMD_READ			0xA1			//读操作
 
-#define EEPROM_RESET			0x12345678 //修改其他值，复位EEPROM 
-//0x56789BA4 - 叙利亚三相电表生产20250116
+#define EEPROM_RESET			0x12345677 // 测试修改的e2值
+//#define EEPROM_RESET			0x12345678 // 固定的e2值 
+
 // clang-format on
 
 /*****************************************************************************

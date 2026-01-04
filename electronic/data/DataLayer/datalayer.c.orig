@@ -1,0 +1,527 @@
+/*****************************************************************************************************
+****公司名称：■无锡中仪智能科技有限公司
+****文件名称：■maindata.c
+****摘    要：■
+****作	  者：■xiaye
+****联系方式：■1xx xxxx xxxx
+****更新记录：
+******************************************************************************************************/
+#include "main.h" 
+
+MainData_t MainData;
+
+
+
+// 当需要清理eeprom中除了校表相关数据之外的所有数据,并且将e2中必须的数据写入初始值
+void eeprom_data_init(void)
+{
+	
+		/************************* 数据清空操作 **************************/
+		// 1. 清空做功数据
+		memset(&em_data, 0 , ENERGY_DATA_NUM);
+		eeprom_global_data_2_e2(DATA_OP_ENERGY);
+	
+		// 2. 清空电表状态 数据
+		memset(&EM_SPECIAL, 0 , SPECIAL_DATA_NUM);
+		eeprom_global_data_2_e2(DATA_OP_SPECIAL);
+		
+		// 3. 清空事件数量和索引
+		memset(&event_num_index , 0 , EVENT_NUM_INDEX_DATA_NUM );
+		eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+		
+
+		// 4. 清空月度需量数据
+		monthly_apperent_md_reset();
+		
+
+		// 5. 清空月度事件的数量
+		memset(&monthly_em_data.meter_off_event_nums ,  0 , MONTHLY_EVENT_DATA_NUM - 2   );
+		eeprom_global_data_2_e2(DATA_OP_MONTHLY_EVENT_NUM_DATA);
+		
+		// 6. 清除月度数据和flash中的索引
+		memset(&em_his_data_num_index ,  0 ,  MONTHLY_HISDATA_NUM_INDEX_DATA_NUM   );
+		eeprom_global_data_2_e2(DATA_OP_MONTHLY_DATA_NUM_INDEX);
+		
+		/************************* 数据初始化写入操作 **************************/
+		
+		// 7. 计量涉及到的周期时间默认值写入
+		em_period_data.md_interval_minute = 15; // 最大需量的检测周期间隔默认为15min
+		eeprom_global_data_2_e2(DATA_OP_EM_PERIOD_DATA);
+		
+		
+	
+}
+
+
+/*****************************************************************************************************
+函数名称：	uint8_t	eeprom_e2_data_2_global(DataLayer_operation_t operation)
+函数功能：	将eeprom数据初始化到全局变量,读取时不检查crc_code
+输入参数：	operation:		数组选项
+返回参数：	0/1    成功/失败
+******************************************************************************************************/
+uint8_t	eeprom_e2_data_2_global(DataLayer_operation_t operation)
+{
+    uint32_t addr; // 地址
+    uint32_t num;	// 数量
+    uint8_t ret = 0;
+
+    switch (operation) {
+			/****************** 不清除的数据  ***********************/
+		case DATA_OP_JBPM:	// 校表参数
+        addr = EEP_JBTOTAL_ADDR;
+        num = JBTOTAL_DATA_NUM;
+        DataLayer_storage_read(addr, (uint8_t *)&gs_JbPm, num);
+        break;
+		
+		case DATA_OP_METER_INFO: // 表号
+				addr = EEP_METER_INFO_ADDR;
+				num = METER_INFO_DATA_NUM;
+				DataLayer_storage_read(addr, (uint8_t *)&MainData.meter_info, num); 
+			break;
+		
+		case DATA_OP_EM_PERIOD_DATA : // 计量涉及到的计费周期
+				addr = EEP_EM_PERIOD_ADDR;
+				num = EM_PERIOD_DATA_NUM;
+				DataLayer_storage_read(addr, (uint8_t *)&em_period_data, num); 
+			break;
+		
+		/****************** 可以 清除的数据  ***********************/
+		
+		case DATA_OP_ENERGY:// 做功数据
+				addr =  EEP_ENERGY_ADDR;
+				num  =	ENERGY_DATA_NUM;
+				DataLayer_storage_read(addr, (uint8_t *)&em_data, num); 
+			break;
+		
+		case DATA_OP_SPECIAL: // 电表状态 
+				addr = EEP_SPECIAL_ADDR;
+				num = SPECIAL_DATA_NUM;
+				DataLayer_storage_read(addr, (uint8_t *)&EM_SPECIAL, num); 
+			break;
+		
+		case DATA_OP_EVENT_NUM_INDEX: // 事件的数量和索引
+				addr = EEP_EVENT_NUM_INDEX_ADDR;
+				num = EVENT_NUM_INDEX_DATA_NUM;
+				DataLayer_storage_read(addr, (uint8_t *)&event_num_index, num); 
+			break;
+		
+		
+		case DATA_OP_MONTHLY_MD_DATA : 	//月度需量数据
+				addr = EEP_MONTHLY_MD_ADDR;
+				num =  MONTHLY_MD_DATA_NUM;
+				DataLayer_storage_read(addr, (uint8_t *)&monthly_em_data.monthly_all_5rate_apperant_power, num - 2); 
+			break;
+		
+		case DATA_OP_MONTHLY_EVENT_NUM_DATA : //月度事件数量数据
+				addr = EEP_MONTHLY_EVENT_NUM_ADDR;
+				num =  MONTHLY_EVENT_DATA_NUM;
+				DataLayer_storage_read(addr, (uint8_t *)&monthly_em_data.meter_off_event_nums, num - 2); 
+			break;
+		
+		case DATA_OP_MONTHLY_DATA_NUM_INDEX: // 月度数据的数量和flash存储索引
+				addr = EEP_MONTHLY_HISDATA_NUM_INDEX_ADDR;
+				num = MONTHLY_HISDATA_NUM_INDEX_DATA_NUM;
+				DataLayer_storage_read(addr, (uint8_t *)&em_his_data_num_index, num); 
+			break;
+		
+		case DATA_OP_INIT_FLAG: // 月度数据的数量和flash存储索引
+				addr = EEP_INIT_FLAG_ADDR;
+				num = INIT_FLAG_NUM;
+				DataLayer_storage_read(addr, (uint8_t *)&MainData.init_flag, num); 
+			break;
+		
+
+    default:
+        break;
+    }
+
+
+
+    return ret;
+}
+
+
+
+
+/*****************************************************************************************************
+函数名称：	uint8_t	eeprom_global_data_2_e2(DataLayer_operation_t operation)
+函数功能：	将全局变量 数据写入到 eeprom, 写入时检查crc_code
+输入参数：	operation:		数组选项
+返回参数：	0/1    成功/失败
+******************************************************************************************************/
+uint8_t	eeprom_global_data_2_e2(DataLayer_operation_t operation)
+{
+	
+    uint32_t addr; // 地址
+    uint32_t num;	// 数量
+    uint8_t ret = 0;
+    uint16_t crc_cal, data_crc;  // crc校验值
+
+    switch (operation) {
+			
+			/****************  不清除  ****************/
+    case DATA_OP_JBPM:	// 校表参数
+        addr = EEP_JBTOTAL_ADDR;
+        num = JBTOTAL_DATA_NUM;
+				crc_cal = do_CRC((uint8_t *)&gs_JbPm, num - 2);	//得到存储数据的校验码
+        gs_JbPm.ui_JbCRC = crc_cal;
+				DataLayer_storage_write(addr, (uint8_t *)&gs_JbPm, num);
+        break;
+				
+		case DATA_OP_METER_INFO: // 表号
+				addr = EEP_METER_INFO_ADDR;
+				num = METER_INFO_DATA_NUM;
+				crc_cal = do_CRC((uint8_t *)&MainData.meter_info, num - 2);	//得到存储数据的校验码
+				MainData.meter_info.ui_CRC = crc_cal;
+				DataLayer_storage_write(addr, (uint8_t *)&MainData.meter_info, num); 
+			break;
+		
+		case DATA_OP_EM_PERIOD_DATA:// 计量周期数据
+				addr = EEP_EM_PERIOD_ADDR;
+				num =  EM_PERIOD_DATA_NUM;
+				crc_cal = do_CRC((uint8_t *)&em_period_data, num - 2);	//得到存储数据的校验码
+				em_period_data.ui_CRC = crc_cal;
+				DataLayer_storage_write(addr, (uint8_t *)&em_period_data, num);
+			break;
+		
+		/****************  要清除  ****************/
+		case DATA_OP_ENERGY:	// 做功数据
+        addr = EEP_ENERGY_ADDR;
+        num = ENERGY_DATA_NUM; 
+				crc_cal = do_CRC((uint8_t *)&em_data, num - 2);	//得到存储数据的校验码
+        em_data.ui_CRC = crc_cal;
+				DataLayer_storage_write(addr, (uint8_t *)&em_data, num);
+        break;
+		
+		case DATA_OP_SPECIAL: // 电表状态 
+				addr = EEP_SPECIAL_ADDR;
+				num = SPECIAL_DATA_NUM;
+				crc_cal = do_CRC((uint8_t *)&EM_SPECIAL, num - 2);	//得到存储数据的校验码
+        EM_SPECIAL.ui_CRC = crc_cal;
+				DataLayer_storage_write(addr, (uint8_t *)&EM_SPECIAL, num); 
+			break;
+
+		
+		case DATA_OP_EVENT_NUM_INDEX: // 事件的数量和索引
+				addr = EEP_EVENT_NUM_INDEX_ADDR;
+				num = EVENT_NUM_INDEX_DATA_NUM;
+				crc_cal = do_CRC((uint8_t *)&event_num_index, num - 2);	//得到存储数据的校验码
+		
+				if(crc_cal != event_num_index.ui_CRC){ // 如果数据校验值不一致, 才需要存储到e2
+						event_num_index.ui_CRC = crc_cal;
+						DataLayer_storage_write(addr, (uint8_t *)&event_num_index, num);
+				}		 
+			break;
+		
+
+		case DATA_OP_MONTHLY_MD_DATA:// 月度需量数据
+				addr = EEP_MONTHLY_MD_ADDR;
+				num =  MONTHLY_MD_DATA_NUM;
+				crc_cal = do_CRC((uint8_t *)&monthly_em_data.monthly_all_5rate_apperant_power, num - 2);	//得到存储数据的校验码
+				DataLayer_storage_write(addr, (uint8_t *)&monthly_em_data.monthly_all_5rate_apperant_power, num - 2);
+				// 写校验码
+				DataLayer_storage_write(addr + num - 2, (uint8_t *)&crc_cal, 2);
+			break;
+		
+		case DATA_OP_MONTHLY_EVENT_NUM_DATA:// 月度事件数量数据 
+				addr = EEP_MONTHLY_EVENT_NUM_ADDR;
+				num =  MONTHLY_EVENT_DATA_NUM;
+				crc_cal = do_CRC((uint8_t *)&monthly_em_data.for_act_energy_r1, num - 2);	//得到存储数据的校验码
+				DataLayer_storage_write(addr, (uint8_t *)&monthly_em_data.meter_off_event_nums, num - 2);
+				// 写校验码
+				DataLayer_storage_write(addr + num - 2, (uint8_t *)&crc_cal, 2);
+			break;
+		
+		case DATA_OP_MONTHLY_DATA_NUM_INDEX: // 月度数据的数量和flash存储索引
+				addr = EEP_MONTHLY_HISDATA_NUM_INDEX_ADDR;
+				num = MONTHLY_HISDATA_NUM_INDEX_DATA_NUM;
+				crc_cal = do_CRC((uint8_t *)&em_his_data_num_index, num - 2);	//得到存储数据的校验码
+				em_his_data_num_index.ui_CRC = crc_cal;
+				DataLayer_storage_write(addr, (uint8_t *)&em_his_data_num_index, num); 
+		
+			break;
+		
+		case DATA_OP_INIT_FLAG: // 初始化标记
+				addr = EEP_INIT_FLAG_ADDR;
+				num  = INIT_FLAG_NUM;
+				crc_cal = do_CRC((uint8_t *)&MainData.init_flag, num - 2);	//得到存储数据的校验码
+				MainData.init_flag.ui_CRC = crc_cal;
+				DataLayer_storage_write(addr, (uint8_t *)&MainData.init_flag, num); 
+		
+			break;
+		
+		
+		
+    default:
+        break;
+    }
+
+		DataLayer_storage_read(addr + num - 2 , (uint8_t *)&data_crc , 2  ); // 存储之后读一下crc的存储值
+    if (crc_cal == data_crc)	{
+        ret = 0;
+    } else	{
+        ret = 1;
+    }
+
+    return ret;
+}
+
+
+
+
+/**********************************************************************
+**函数原型:	void max_demand_data_update(void)
+**函数作用:	最大需量数据根据输入的参数进行更新
+**入口参数:	forword_phase:	正向反向
+						active_power : 有功功率
+						reactive_power: 无功功率
+**出口参数:	无
+************************************************************************/
+void max_demand_data_update(uint8_t forword_phase,  float_t  active_power, float_t reactive_power)
+{
+    static uint32_t last_month = 0; // 上个月
+    uint8_t	period = 0;
+    uint8_t num_of_periods = 0;
+    MAXIMUM_POWER_ALL_AND_5RATE_T  max_demand_active = {0};	// 有功需量数据结构体
+    MAXIMUM_POWER_ALL_AND_5RATE_T  max_demand_reactive = {0};	// 无功需量数据结构体
+
+    if (last_month == 0) {	// 上个月时间设置
+        last_month =  rTime.Month;
+    }
+
+    // 周期
+
+ 
+        if (uw_Delay_max_demand_update_1ms == 0) { // 到了最大需量更新时间
+            // 周期查询次数
+            num_of_periods = (MainData.demad_register.number_of_period_data[0] - 0x30) * 10 +
+                             (MainData.demad_register.number_of_period_data[1] - 0x30); 
+            uw_Delay_max_demand_update_1ms = 1000 * 60 * period / num_of_periods;	// 重置更新时间 
+
+            if (forword_phase) {	//正向
+                // 读取正向有功最大需量
+                DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_FORWORD_ACTIVE_POWER, &max_demand_active);
+                // 读取正向无功最大需量
+                DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_FORWORD_REACTIVE_POWER, &max_demand_reactive);
+
+                /***************   有功    ****************/
+                // 发现更大的功率需量, 正向有功需量保存
+                if (active_power > max_demand_active.total_power.MD) {
+                    max_demand_active.total_power.MD = active_power;
+                    max_demand_active.total_power.year = rTime.Year;
+                    max_demand_active.total_power.month = rTime.Month;
+                    max_demand_active.total_power.day = rTime.Date;
+                    max_demand_active.total_power.hour = rTime.Hours;
+                    max_demand_active.total_power.minute = rTime.Minutes;
+                    max_demand_active.total_power.second = rTime.Seconds;
+                }
+
+                max_demand_md_t *rate_act_md_ptr ;	// 对应费率所属需量指针
+
+                // 不同费率判断
+                switch (Tariff) {
+                case 2:
+                    rate_act_md_ptr = &max_demand_active.total_power_r2;
+                    break;
+
+                case 3:
+                    rate_act_md_ptr = &max_demand_active.total_power_r3;
+                    break;
+
+                case 4:
+                    rate_act_md_ptr = &max_demand_active.total_power_r4;
+                    break;
+
+                default:
+                    rate_act_md_ptr = &max_demand_active.total_power_r1;
+                    break;
+                }
+
+                // 发现更大的功率需量, 正向有功需量保存
+                if (active_power > rate_act_md_ptr->MD) {
+                    rate_act_md_ptr->MD = active_power;
+                    rate_act_md_ptr->year = rTime.Year;
+                    rate_act_md_ptr->month = rTime.Month;
+                    rate_act_md_ptr->day = rTime.Date;
+                    rate_act_md_ptr->hour = rTime.Hours;
+                    rate_act_md_ptr->minute = rTime.Minutes;
+                    rate_act_md_ptr->second = rTime.Seconds;
+                }
+
+                // 保存 正向有功最大需量
+                DataLayer_operation_use_param_maxdemand(MAINDATA_WRITE, MAXIMUM_FORWORD_ACTIVE_POWER, &max_demand_active);
+
+                /***************   无功    ****************/
+                // 正向无功需量保存
+                if (reactive_power > max_demand_reactive.total_power.MD) {
+                    max_demand_reactive.total_power.MD  	= reactive_power;
+                    max_demand_reactive.total_power.year  = rTime.Year;
+                    max_demand_reactive.total_power.month = rTime.Month;
+                    max_demand_reactive.total_power.day   = rTime.Date;
+                    max_demand_reactive.total_power.hour  = rTime.Hours;
+                    max_demand_reactive.total_power.minute = rTime.Minutes;
+                    max_demand_reactive.total_power.second = rTime.Seconds;
+                }
+
+                max_demand_md_t *rate_react_md_ptr ;	// 对应费率所属需量指针
+
+                // 不同费率判断
+                switch (Tariff) {
+                case 2:
+                    rate_react_md_ptr = &max_demand_reactive.total_power_r2;
+                    break;
+
+                case 3:
+                    rate_react_md_ptr = &max_demand_reactive.total_power_r3;
+                    break;
+
+                case 4:
+                    rate_react_md_ptr = &max_demand_reactive.total_power_r4;
+                    break;
+
+                default:
+                    rate_react_md_ptr = &max_demand_reactive.total_power_r1;
+                    break;
+                }
+
+                // 发现更大的功率需量, 正向无功需量保存
+                if (reactive_power > rate_react_md_ptr->MD) {
+                    rate_react_md_ptr->MD = reactive_power;
+                    rate_react_md_ptr->year = rTime.Year;
+                    rate_react_md_ptr->month = rTime.Month;
+                    rate_react_md_ptr->day = rTime.Date;
+                    rate_react_md_ptr->hour = rTime.Hours;
+                    rate_react_md_ptr->minute = rTime.Minutes;
+                    rate_react_md_ptr->second = rTime.Seconds;
+                }
+
+                DataLayer_operation_use_param_maxdemand(MAINDATA_WRITE, MAXIMUM_FORWORD_REACTIVE_POWER, &max_demand_reactive);
+            } else {	// 反向
+                // 读取反向有功最大需量
+                DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_REVERSE_ACTIVE_POWER, &max_demand_active);
+                // 读取反向无功最大需量
+                DataLayer_operation_use_param_maxdemand(MAINDATA_READ, MAXIMUM_REVERSE_REACTIVE_POWER, &max_demand_reactive);
+
+                /***************   有功    ****************/
+                // 发现更大的功率需量, 反向有功需量保存
+                if (active_power > max_demand_active.total_power.MD) {
+                    max_demand_active.total_power.MD = active_power;
+                    max_demand_active.total_power.year = rTime.Year;
+                    max_demand_active.total_power.month = rTime.Month;
+                    max_demand_active.total_power.day = rTime.Date;
+                    max_demand_active.total_power.hour = rTime.Hours;
+                    max_demand_active.total_power.minute = rTime.Minutes;
+                    max_demand_active.total_power.second = rTime.Seconds;
+                }
+
+                max_demand_md_t *rate_act_md_ptr ;	// 对应费率所属需量指针
+
+                // 不同费率判断
+                switch (Tariff) {
+                case 2:
+                    rate_act_md_ptr = &max_demand_active.total_power_r2;
+                    break;
+
+                case 3:
+                    rate_act_md_ptr = &max_demand_active.total_power_r3;
+                    break;
+
+                case 4:
+                    rate_act_md_ptr = &max_demand_active.total_power_r4;
+                    break;
+
+                default:
+                    rate_act_md_ptr = &max_demand_active.total_power_r1;
+                    break;
+                }
+
+                // 发现更大的功率需量, 正向有功需量保存
+                if (active_power > rate_act_md_ptr->MD) {
+                    rate_act_md_ptr->MD = active_power;
+                    rate_act_md_ptr->year = rTime.Year;
+                    rate_act_md_ptr->month = rTime.Month;
+                    rate_act_md_ptr->day = rTime.Date;
+                    rate_act_md_ptr->hour = rTime.Hours;
+                    rate_act_md_ptr->minute = rTime.Minutes;
+                    rate_act_md_ptr->second = rTime.Seconds;
+                }
+
+                // 保存 反向有功最大需量
+                DataLayer_operation_use_param_maxdemand(MAINDATA_WRITE, MAXIMUM_REVERSE_ACTIVE_POWER, &max_demand_active);
+
+                /***************   无功    ****************/
+                // 反向无功需量保存
+                if (reactive_power > max_demand_reactive.total_power.MD) {
+                    max_demand_reactive.total_power.MD  	= reactive_power;
+                    max_demand_reactive.total_power.year  = rTime.Year;
+                    max_demand_reactive.total_power.month = rTime.Month;
+                    max_demand_reactive.total_power.day   = rTime.Date;
+                    max_demand_reactive.total_power.hour  = rTime.Hours;
+                    max_demand_reactive.total_power.minute = rTime.Minutes;
+                    max_demand_reactive.total_power.second = rTime.Seconds;
+                }
+
+                max_demand_md_t *rate_react_md_ptr ;	// 对应费率所属需量指针
+
+                // 不同费率判断
+                switch (Tariff) {
+                case 2:
+                    rate_react_md_ptr = &max_demand_reactive.total_power_r2;
+                    break;
+
+                case 3:
+                    rate_react_md_ptr = &max_demand_reactive.total_power_r3;
+                    break;
+
+                case 4:
+                    rate_react_md_ptr = &max_demand_reactive.total_power_r4;
+                    break;
+
+                default:
+                    rate_react_md_ptr = &max_demand_reactive.total_power_r1;
+                    break;
+                }
+
+                // 发现此费率下更大的功率需量, 反向无功需量保存
+                if (reactive_power > rate_react_md_ptr->MD) {
+                    rate_react_md_ptr->MD = reactive_power;
+                    rate_react_md_ptr->year = rTime.Year;
+                    rate_react_md_ptr->month = rTime.Month;
+                    rate_react_md_ptr->day = rTime.Date;
+                    rate_react_md_ptr->hour = rTime.Hours;
+                    rate_react_md_ptr->minute = rTime.Minutes;
+                    rate_react_md_ptr->second = rTime.Seconds;
+                }
+
+                DataLayer_operation_use_param_maxdemand(MAINDATA_WRITE, MAXIMUM_REVERSE_REACTIVE_POWER, &max_demand_reactive);
+            }
+        }
+    
+
+    // 月度清除需量
+    if (last_month != rTime.Month) {
+        last_month = rTime.Month;
+        uint8_t monthHex =  ByteBCD2HEX(rTime.Month);
+				MAXIMUM_POWER_ALL_AND_4RATE_T  max_demand_data = {0};	// 需量数据结构体  
+				
+        // 清空本月最大需量 , 重新刷新
+        memset(&max_demand_active, 0, MAX_DEMAND_STRUCT_SIZE);
+        DataLayer_operation_use_param_maxdemand(MAINDATA_WRITE, MAXIMUM_FORWORD_ACTIVE_POWER, &max_demand_active);
+        DataLayer_operation_use_param_maxdemand(MAINDATA_WRITE, MAXIMUM_REVERSE_ACTIVE_POWER, &max_demand_active);
+				
+				memset(&max_demand_reactive, 0, MAX_DEMAND_STRUCT_SIZE);
+        DataLayer_operation_use_param_maxdemand(MAINDATA_WRITE, MAXIMUM_FORWORD_REACTIVE_POWER, &max_demand_reactive);
+        DataLayer_operation_use_param_maxdemand(MAINDATA_WRITE, MAXIMUM_REVERSE_REACTIVE_POWER, &max_demand_reactive);
+    }
+		
+}
+
+
+
+
+
+
+
+
+
+

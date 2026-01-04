@@ -1,472 +1,619 @@
-#ifndef __THREE_PHA_EM_H
-#define __THREE_PHA_EM_H
-#include "main.h"
+#ifndef  __THREE_PHA_EM_H
+#define  __THREE_PHA_EM_H
+
 #include "v_stdio.h"
-#include "debug.h"
-#include "rtc.h"
-#include "menu.h"
-#define EM_CHECK	MainData.em_check
-#define EM_VALUE	MainData.em_value
-#define EM_DATA	  MainData.em_data
 
-
-//#define EM_VALUE_DISPLAY	MainData.em_value_display
-extern uint8_t forword_phase;	
-extern uint8_t EM_VALUE_Ia_flag;
-extern uint8_t EM_VALUE_Ia_oppsite_flag;
-
-extern uint8_t setting_day_flag;
-
-
-
-extern int Tariff;
-
-
-extern uint8_t three_pha[4];
-extern uint8_t CHECK_RevPhase;
-
-extern uint8_t only_APhy_flag;//Aç›¸æ˜¯å¦æœ‰ç”µ
-extern uint8_t only_BPhy_flag;//Bç›¸æ˜¯å¦æœ‰ç”µ
-extern uint8_t only_CPhy_flag;//Cç›¸æ˜¯å¦æœ‰ç”µ
-extern uint8_t only_DPhy_flag;//Dç›¸æ˜¯å¦æœ‰ç”µ
-extern uint8_t ABCPhy_flag;//A,B,Cä¸‰ç›¸æ˜¯å¦éƒ½æœ‰ç”µ
-extern uint8_t three_phase_angle_flag;//UIè§’åº¦æ ‡å¿—1ï¼Œ2ï¼Œ3ï¼Œ4
-
-#define rated_voltage  220  //220V
-/*****************   60A     ************************/
-#define start_current   0.01 
-#define rated_current   10 
-#define manganin_resistance   250   //é”°é“œé˜»å€¼ 250  å¾®æ¬§ 
-#define transformer_parameter  4  //äº’æ„Ÿå™¨å‚æ•° 4ma   
-#define Pulse_constant   1200  
-#define active_power_constant     1000     //åŠŸç‡ä¸‹é™å€¼ 
-#define measurement_limit         38000000 //æŒ‰ç…§æœ€å¤§100Aï¼Œå–æ•´,è¶…é‡ç¨‹ä¼šé‡ç½®è®¡é‡èŠ¯ç‰‡
-#define ib_res  2// bè·¯ç”µæµé‡‡æ ·ç”µé˜»
-
-
-
-
-
-
-/*****************   100A     ************************/
-//#define start_current   0.02 
-//#define rated_current   10     
-//#define manganin_resistance   250   //é”°é“œé˜»å€¼ 170å¾®æ¬§ 
-//#define transformer_parameter  4  //äº’æ„Ÿå™¨å‚æ•° 4ma   
-//#define Pulse_constant   8         //è„‰å†²å¸¸æ•°ï¼ˆ100çš„å€æ•°ï¼‰
-
-
- ////#define manganin_resistance   170   //é”°é“œé˜»å€¼ 170å¾®æ¬§ 
- 
-#define RacWrite 0x02
-
-
-#define APhy  0x00
-#define BPhy  0x04
-#define CPhy  0x08
-#define DPhy  0x10
-#define ABCPhy 0x03
-#define RacRead  0x01
-#define RacWrite 0x02 
-#define RacBroadcast 0
-
-
-#define Actual_BAUDRate 4800     //å®é™…æ³¢ç‰¹ç‡
-#define BAUDRate_1Byte_OverTime  (float)(11*1000/Actual_BAUDRate*1.4)  //é€šä¿¡è¶…æ—¶æ—¶é—´ç‡
-//=============================================================
-//V9240 æ ¡éªŒå’Œå¯„å­˜å™¨  
-//=============================================================
-#define   CKSUM   0x0109       //æ ¡éªŒå’Œå¯„å­˜å™¨
-
-
-
-
-#define phase_A 0x01
-#define phase_B 0x02
-#define phase_C 0x04
-#define flgEtread    0x01
-#define flgEtreadint 0x02
-#define flgEtwrite   0x04
-#define flgEtBwrite   0x08
-
-
-
-
-
-
-#define   FREQINST  0x00CB     //ç¬æ—¶é¢‘ç‡å€¼
-#define   PAINST    0x00CC     //Aè·¯ç¬æ—¶æœ‰åŠŸåŠŸç‡å€¼
-#define   QINST     0x00CD     //ç¬æ—¶æ— åŠŸåŠŸç‡å€¼
-#define   IAINST    0x00CE     //Aè·¯ç¬æ—¶ç”µæµæœ‰æ•ˆå€¼
-#define   UINST     0x00CF     //ç¬æ—¶ç”µå‹æœ‰æ•ˆå€¼
-#define   PAAVG     0x00D0     //Aè·¯å¹³å‡æœ‰åŠŸåŠŸç‡å€¼
-#define   QAVG      0x00D1     //å¹³å‡æ— åŠŸåŠŸç‡å€¼ 
-#define   FRQAVG    0x00D2     //å¹³å‡é¢‘ç‡å€¼ 
-#define   IAAVG     0x00D3     //Aè·¯å¹³å‡ç”µæµæœ‰æ•ˆå€¼
-#define   UAVG      0x00D4     //å¹³å‡ç”µå‹æœ‰æ•ˆå€¼
-#define   PBINST    0x00D5     //Bè·¯ç¬æ—¶æœ‰åŠŸåŠŸç‡å€¼
-#define   IBINST    0x00D6     //Bè·¯ç¬æ—¶ç”µæµæœ‰æ•ˆå€¼
-#define   PBAVG     0x00D7     //Bè·¯å¹³å‡æœ‰åŠŸåŠŸç‡å€¼
-#define   IBAVG     0x00D8     //Bè·¯å¹³å‡ç”µæµæœ‰æ•ˆå€¼
-#define   UDCINST   0x00D9     //ç”µå‹ç¬æ—¶ç›´æµåˆ†é‡å€¼
-#define   IADCINST  0x00DA     //Aè·¯ç¬æ—¶ç›´æµåˆ†é‡å€¼
-#define   IBDCINST  0x00DB     //Bè·¯ç¬æ—¶ç›´æµåˆ†é‡å€¼
-#define   ZXDATREG  0x00DC     //ç”µå‹è¿‡é›¶ç‚¹å‰ä¸€æ¬¡é‡‡æ ·å€¼
-#define   ZXDAT     0x00DD     //ç”µå‹è¿‡é›¶ç‚¹å½“å‰ç‚¹é‡‡æ ·å€¼
-#define   PHDAT     0x00DE     //ç”µå‹ç›¸ä½æ•°æ®
-#define   T8BAUD    0x00E0//0x00DF     //å½“å‰æ³¢ç‰¹ç‡é€šä¿¡æ—¶è¿ç»­8bitä¸‹é™æ²¿æ—¶é—´æ•°æ®
-
-#define   AnaCtrl1_Val    0x10000000
-//=============================================================
-//V9240 æ ¡è¡¨å‚æ•°å¯„å­˜å™¨  
-//=============================================================
-#define   PAC     0x00F6       //Aé€šé“æœ‰åŠŸåŠŸç‡æ¯”å·®æ ¡æ­£
-#define   PHC     0x00F7       //æœ‰åŠŸåŠŸç‡è§’å·®æ ¡æ­£
-#define   PADCC   0x00F8       //Aé€šé“æœ‰åŠŸåŠŸç‡å°ä¿¡å·æ ¡æ­£
-#define   QAC     0x00F9       //Aè·¯æ— åŠŸåŠŸç‡æ¯”å·®æ ¡æ­£
-#define   QBC     0x00FA       //Bè·¯æ— åŠŸåŠŸç‡æ¯”å·®æ ¡æ­£
-#define   QADCC   0x00FB       //Aè·¯æ— åŠŸåŠŸç‡å°ä¿¡å·æ ¡æ­£
-#define   QBDCC   0x00FC       //Bè·¯æ— åŠŸåŠŸç‡å°ä¿¡å·æ ¡æ­£
-#define   IAC     0x00FD       //Aè·¯ç”µæµæœ‰æ•ˆå€¼æ¯”å·®æ ¡æ­£
-#define   IADCC   0x00FE       //Aè·¯ç”µæµæœ‰æ•ˆå€¼å°ä¿¡å·æ ¡æ­£
-#define   UC      0x00FF       //ç”µå‹æœ‰æ•ˆå€¼æ¯”å·®æ ¡æ­£
-#define   PBC     0x0100       //Bè·¯æœ‰åŠŸåŠŸç‡æ¯”å·®æ ¡æ­£
-#define   PBDCC   0x0101       //Bè·¯æœ‰åŠŸåŠŸç‡å°ä¿¡å·æ ¡æ­£
-#define   IBC     0x0102       //Bè·¯ç”µæµæœ‰æ•ˆå€¼æ¯”å·®æ ¡æ­£
-#define   IBDCC   0x0103       //Bè·¯ç”µæµæœ‰æ•ˆå€¼å°ä¿¡å·æ ¡æ­£
-#define   IAADCC  0x0104       //Aè·¯ç”µæµADCç›´æµåç½®æ ¡æ­£
-#define   IBADCC  0x0105       //Bè·¯ç”µæµADCç›´æµåç½®æ ¡æ­£
-#define   UADCC   0x0106       //ç”µå‹ADCç›´æµåç½®æ ¡æ­£
-#define   BPFPARA 0x0107       //å¸¦é€šæ»¤æ³¢å™¨ç³»æ•°
-
-#define   SysCtrl   0x0180   //ç³»ç»Ÿæ§åˆ¶å¯„å­˜å™¨
-#define   SysSts  0x00CA       //ç³»ç»ŸçŠ¶æ€å¯„å­˜å™¨
-
-
-//#define K_BAUDRate  (float)(Actual_BAUDRate * 0.00390625)  //é¢‘ç‡è®¡ç®—ç³»æ•°
-
-//#define T8_BAUDRate (8 * 3276800 / Actual_BAUDRate) //å®é™…æ³¢ç‰¹ç‡ï¼šT8è®¡æ•°å€¼
-
-
-/*
-		å® PHACtrlEnable(): è¿™ä¸ªå®å®šä¹‰äº†ä¸€ä¸ªæ§åˆ¶æ“ä½œï¼Œä¸»è¦ç”¨äºæ¸…é™¤ PMU çš„æŸäº›å¯„å­˜å™¨ä¸­çš„ç¬¬ 8/9/11 ä½ï¼ˆBIT8ï¼‰ã€‚å…·ä½“æ“ä½œå¦‚ä¸‹ï¼š
-		PMU->IOAIE &= (~BIT8/9/11);: æ¸…é™¤ IOA è¾“å…¥ä½¿èƒ½å¯„å­˜å™¨çš„ç¬¬ 8/9/11 ä½ï¼Œè¡¨ç¤ºç¦ç”¨æŸä¸ªè¾“å…¥åŠŸèƒ½ã€‚
-		PMU->IOAOEN &= (~BIT8/9/11);: æ¸…é™¤ IOA è¾“å‡ºä½¿èƒ½å¯„å­˜å™¨çš„ç¬¬ 8/9/11 ä½ï¼Œè¡¨ç¤ºç¦ç”¨æŸä¸ªè¾“å‡ºåŠŸèƒ½ã€‚
-		PMU->IOADAT &= (~BIT8/9/11);: æ¸…é™¤ IOA æ•°æ®å¯„å­˜å™¨çš„ç¬¬ 8/9/11 ä½ï¼Œè¡¨ç¤ºå°†è¯¥è¾“å‡ºçš„çŠ¶æ€è®¾ç½®ä¸ºä½ã€‚
-*/
-
-#define PHACtrlEnable()     {PMU->IOAIE&=(~BIT8);PMU->IOAOEN&=(~BIT8);PMU->IOADAT&=(~BIT8);}  //Aç›¸ P1.1 V9240æ§åˆ¶ zyj 11.2 	 IOA8
-#define PHACtrlDisable()    {PMU->IOAIE&=(~BIT8);PMU->IOAOEN&=(~BIT8);PMU->IOADAT|=(BIT8);}
-#define PHBCtrlEnable()     {PMU->IOAIE&=(~BIT9);PMU->IOAOEN&=(~BIT9);PMU->IOADAT&=(~BIT9);}  //Bç›¸ P1.2 V9240æ§åˆ¶ zyj 11.2    IOA9
-#define PHBCtrlDisable()    {PMU->IOAIE&=(~BIT9);PMU->IOAOEN&=(~BIT9);PMU->IOADAT|=(BIT9);}
-#define PHCCtrlEnable()     {PMU->IOAIE&=(~BIT11);PMU->IOAOEN&=(~BIT11);PMU->IOADAT&=(~BIT11);}  //Cç›¸ P1.3 V9240æ§åˆ¶ zyj 11.2 IOA11
-#define PHCCtrlDisable()    {PMU->IOAIE&=(~BIT11);PMU->IOAOEN&=(~BIT11);PMU->IOADAT|=(BIT11);}
-#define PHDCtrlEnable()     {GPIOE->IE&=(~BIT13);GPIOE->OEN&=(~BIT13);GPIOE->DAT&=(~BIT13);}  //Dç›¸ P1.3 V9240æ§åˆ¶ zyj 11.2 IOE13
-#define PHDCtrlDisable()    {GPIOE->IE&=(~BIT13);GPIOE->OEN&=(~BIT13);GPIOE->DAT|=(BIT13);}
-
-//31 27 23 19 15 11 7 3
-//#define SysCtrl_ValueA   0x2C054000   // +40 PPM
-//#define SysCtrl_ValueB   0x2C054000   // +40 PPM
-//#define SysCtrl_ValueC   0x2C054000   // +40 PPM
-//#define SysCtrl_ValueD   0x2C054000   // +40 PPM
-
-#define SysCtrl_ValueA   0x2C854000   // +40 PPM
-#define SysCtrl_ValueB   0x2C854000   // +40 PPM
-#define SysCtrl_ValueC   0x2C854000   // +40 PPM
-#define SysCtrl_ValueD   0x2C854000   // +40 PPM
-
-#define BPFPARA_ValueDef   0x806764B6   //BPFPARAå¯„å­˜å™¨å€¼é»˜è®¤å€¼
-
-
-
-
-
-// å®šä¹‰åœ†å‘¨ç‡PI
-#define PI 3.1415926
-
-//å®šä¹‰æ‰é›¶çº¿åŒ¹é…å‚æ•°
-typedef struct {
-    float voltage;//ç”µå‹
-    float current;//ç”µæµ
-    float power;//åŠŸç‡
-	  int32_t active_power;//åŠŸç‡å¯„å­˜å™¨
-} PowerData;
-
-typedef enum
-{
-	three_phase_data_read = 0,
-	three_phase_data_recv,
-	three_phase_power_acqure,
-	three_phase_Phase_detect,
-	//three_phase_power_t8buad,
-	three_phase_rate_set,   //è´¹ç‡è®¾ç½®
-	three_phase_maxdemand, //æœ€å¤§éœ€é‡æ£€æµ‹
-	three_phase_bypass,		//æ—è·¯æ£€æµ‹
-	three_phase_reversal,//åå‘ç”µæµæ£€æµ‹
-	max_demand_screen	//æœ€å¤§éœ€é‡å±å¹•è½®æ˜¾æ•°æ®è·å–
-} three_phase_process_t;
-extern three_phase_process_t three_phase_process;
-
-typedef enum
-{
-	A = 0,
-	B,
-	C,
-	D,
-} Read_ABC_Phase_t;
-extern Read_ABC_Phase_t Read_ABC_Phase;
-
-typedef struct 
-{
-    uint32_t BPFPARA_Value[4];
-    uint16_t ui_CRC;
-}S_BPFPARA_Value;
-
-extern S_BPFPARA_Value gs_BPFPARA_Value;    //å¸¦é€šæ»¤æ³¢å™¨ç³»æ•°å¯„å­˜å™¨
-
-typedef struct
-{
-    uint32_t  RacPHC;             //æœ‰åŠŸåŠŸç‡è§’å·® BIT[24:16]ä¸ºIBé€šé“;BIT[8:0]ä¸ºIAé€šé“
-    uint32_t  RacUC;              //ç”µå‹æœ‰æ•ˆå€¼æ¯”å·®å¯„å­˜å™¨
-    uint32_t  RacIAC;             //Aè·¯ç”µæµæœ‰æ•ˆå€¼æ¯”å·®å¯„å­˜å™¨
-    uint32_t  RacPAC;             //Aè·¯æœ‰åŠŸåŠŸç‡æ¯”å·®å¯„å­˜å™¨
-    uint32_t  RacPADCC;           //Aè·¯æœ‰åŠŸåŠŸç‡äºŒæ¬¡è¡¥å¿å¯„å­˜å™¨                
-    uint32_t  RacQADCC;           //Aè·¯æ— åŠŸåŠŸç‡äºŒæ¬¡è¡¥å¿å¯„å­˜å™¨  
-    uint32_t  RacIADCC;           //Aè·¯ç”µæµæœ‰æ•ˆå€¼äºŒæ¬¡æ ¡æ­£å¯„å­˜å™¨
-}S_JBRE;
-
-
-
-
-
-typedef struct
-{
-	float_t intput_v;      //åˆ°å•ç‰‡æœºç”µå‹                                
-	float_t intput_Ia;   //åˆ°å•ç‰‡æœºaè·¯ç”µæµ                  
-	uint32_t ratio_volt; //ç”µå‹æ¯”ä¾‹ç³»æ•°
-	uint32_t ratio_IA;   //aè·¯ç”µæµæ¯”ä¾‹ç³»æ•°
-	uint32_t ratio_IB;   //bè·¯ç”µæµæ¯”ä¾‹ç³»æ•°
-	uint32_t ratio_PA;   //aè·¯åŠŸç‡æ¯”ä¾‹ç³»æ•°
-	uint32_t ratio_PB;   //bè·¯åŠŸç‡æ¯”ä¾‹ç³»æ•°
-	uint32_t Pulse_threshold;//èƒ½é‡æ¡¶é—¨é™å€¼
-	uint32_t start_threshold;//å¯åŠ¨é˜ˆå€¼
-} em_config_t;
-
-extern em_config_t em_config;
-
-
-
- 
-typedef struct
-{
-    int32_t volt_average_A;       //Aç›¸è¡¨æ˜¾ç”µå‹ 
-	  int32_t am_average_A;       //è¡¨æ˜¾ç”µæµ     
-	  int32_t frequency_A;          //Aç›¸é¢‘ç‡
-	  int32_t real_active_power_A;     //Aç›¸æœ‰åŠŸåŠŸç‡
-    int32_t active_power_A;     //Aç›¸æœ‰åŠŸåŠŸç‡ 
-    int32_t real_reactive_power_A;   //Aç›¸æ— åŠŸåŠŸç‡	
-	  int32_t reactive_power_A;   //Aç›¸æ— åŠŸåŠŸç‡ 
-	  int32_t apparent_power_A;   //Aç›¸è§†åœ¨åŠŸç‡
-	  int32_t zxdatreg_A;
-	  int32_t zxdat_A;
-	  int32_t phdat_A;
-	  int32_t t8baud_A;
-		int32_t am_diretct;
-	  
-} A_phase_power_t;
-
-
-typedef struct
-{
-    int32_t volt_average_B;       //Bç›¸è¡¨æ˜¾ç”µå‹
-	  int32_t am_average_B;       //è¡¨æ˜¾ç”µæµ 
-	  int32_t frequency_B;          //Aç›¸é¢‘ç‡ 
-	  int32_t real_active_power_B;
-	  int32_t active_power_B;     //Bç›¸æœ‰åŠŸåŠŸç‡
-	  int32_t real_reactive_power_B;   //Bç›¸æ— åŠŸåŠŸç‡
-	  int32_t reactive_power_B;   //Bç›¸æ— åŠŸåŠŸç‡ 
-	  int32_t apparent_power_B;   //Bç›¸è§†åœ¨åŠŸç‡ 
-	  int32_t zxdatreg_B;
-	  int32_t zxdat_B;
-	  int32_t phdat_B;
-	  int32_t t8baud_B;
-		int32_t am_diretct;
-} B_phase_power_t;
-
-typedef struct
-{
-    int32_t volt_average_C;       //Cç›¸è¡¨æ˜¾ç”µå‹ 	 	
-	  int32_t am_average_C;       //è¡¨æ˜¾ç”µæµ     
-	  int32_t frequency_C;          //Aç›¸é¢‘ç‡ 
-	  int32_t real_active_power_C;
-	  int32_t active_power_C;     //Cç›¸æœ‰åŠŸåŠŸç‡
-	  int32_t real_reactive_power_C;   //Cç›¸æ— åŠŸåŠŸç‡ 
-    int32_t reactive_power_C;   //Cç›¸æ— åŠŸåŠŸç‡ 
-	  int32_t apparent_power_C;   //Bç›¸è§†åœ¨åŠŸç‡ 
-	  int32_t zxdatreg_C;
-	  int32_t zxdat_C;
-	  int32_t phdat_C;
-	  int32_t t8baud_C;
-		int32_t am_diretct;
-} C_phase_power_t;
-
-typedef struct
-{
-    int32_t volt_average_D;       //Cç›¸è¡¨æ˜¾ç”µå‹ 	 	
-	  int32_t am_average_D;       //è¡¨æ˜¾ç”µæµ     
-	  int32_t frequency_D;          //Aç›¸é¢‘ç‡ 
-	  int32_t fre_D;
-	  int32_t real_active_power_D;
-	  int32_t active_power_D;     //Cç›¸æœ‰åŠŸåŠŸç‡
-	  int32_t real_reactive_power_D;   //Cç›¸æ— åŠŸåŠŸç‡ 
-    int32_t reactive_power_D;   //Cç›¸æ— åŠŸåŠŸç‡ 
-	  int32_t apparent_power_D;   //Bç›¸è§†åœ¨åŠŸç‡ 
-	  int32_t zxdatreg_D;
-	  int32_t zxdat_D;
-	  int32_t phdat_D;
-	  int32_t t8baud_D;
-} D_phase_power_t;
-
-
-typedef struct
-{
-    A_phase_power_t A_phase_power;
-	  B_phase_power_t B_phase_power;
-    C_phase_power_t C_phase_power;
-	  D_phase_power_t D_phase_power;
+#define THREE_PHASE_MEASURE_PROCESS				Three_phase_data.Three_phase_measure_process								// ¼ÆÁ¿Ğ¾Æ¬ÔËĞĞ×´Ì¬»ú 
+#define THREE_PHASE_MEASURE_REG_INIT			Three_phase_data.Three_phase_reg_init.Three_phase_measure_Reg_Init			// ³£¹æ¼Ä´æÆ÷²ÎÊıÅäÖÃ½á¹¹Ìå
+#define THREE_PHASE_MEASURE_JBREG_INIT			Three_phase_data.Three_phase_reg_init.Three_phase_measure_jbReg_Init		// Ğ£±í¼Ä´æÆ÷²ÎÊıÅäÖÃ½á¹¹Ìå
+#define THREE_PHASE_MEASURE_DATA				Three_phase_data.Three_phase_measure_data									// ¼ÆÁ¿Êı¾İ
+#define JB_REG_PARAM_DATA						Three_phase_data.JB_Reg_Param_Data											// Ğ£±íÊı¾İ
+#define THREE_PHASE_ACCUMULATE_ENERGY			Three_phase_data.Three_phase_energy											// µçÄÜ½áËãÏà¹ØÊı¾İ
+
+#define THREE_PHASE_ALARM_WRITE_FLAG			Three_phase_data.Alarm.alarm_write.WriteRegister_T.WriteFlag				// ¼ÆÁ¿±¨¾¯¼ÇÂ¼×´Ì¬Î»Ïà¹ØÊı¾İ
+#define THREE_PHASE_ALARM_READ_FLAG				Three_phase_data.Alarm.alarm_read.ReadRegister_T.Readflag					// ¼ÆÁ¿±¨¾¯²úÉú×´Ì¬Î»Ïà¹ØÊı¾İ
+			
+			
+// ¼ÆÁ¿Òì³£ÆğÊ¼½áÊøºê¶¨Òåº¯Êı
+#define Alarm_Start(write, read)		{write = 1;\
+										 read = 1;}
+
+#define Alarm_End(write, read)			{write = 1;\
+										 read = 0;}
+
+										 
+										 
+// ¼ÆÁ¿Ğ¾Æ¬ÖĞ¶Ï¹Ü½Åºê¶¨Òå							 
+#define measure_irq_pin					GPIO_Pin_10
 	
+										 
 
-} em_register_t;
+										 
+										 
+										 
+#define PNULL   ((void*)0)
+#ifndef NULL
+#define NULL 0
+#endif
 
-extern em_register_t em_register;
 
-typedef union
+
+
+// µç±íÅäÖÃ
+// Ã»Æğ×÷ÓÃ
+// µçÑ¹
+#define RATE_VOLTAGE           		(220)  //rate voltage units: 0.01V/Bit
+// »ù±¾µçÁ÷		
+#define RATE_CURRENT           		(1.5)  //rate current units: 0.001A/Bit
+// ×î´óµçÁ÷		
+#define MAX_CURRENT            		(6)  //max  current units: 0.001A/Bit
+// Âö³å³£Êı		
+#define PULSE_CONST            		(10000)   //pulse const  units: imp/kWh
+// Âö³åÒç³öÖµ
+#define PULSE_CF					(100)	
+/*
+	¼ÆÁ¿ÀÛ¼ÓµçÄÜãĞÖµ
+	10000µÄÂö³å³£Êı
+	¼ÆÁ¿Ğ¾Æ¬2¸öÂö³å¼ÆÊıÆ÷³öÒ»¸öÂö³å
+	100 * 2 ÊÇ10whµÄµçÄÜ
+*/ 								 
+#define measure_cf_gate					(PULSE_CF * 2)
+// Âö³åÒç³ö¼ÇÊıµçÄÜ 10whÒ²¾ÍÊÇ0.1kwh
+#define PULSE_UNIT					(10)
+#define CREIDT_UNIT					(0.01)
+// ¹¦ÂÊÏÂÏŞÖµ
+#define MEASURE_PWR_BOTTOM_LIMIT    200
+// µçÁ÷ÏÂÏŞÖµ
+#define MEASURE_I_BOTTOM_LIMIT      17
+
+// µçÂ·¼ì²âÏà¹Øºê¶¨Òå
+#define C_Voltage					(220 * 100)
+#define C_Current					(1.5 * 1000)
+#define C_Currentbypass				(C_Current*0.1)
+
+
+/* Ä£Äâ¿ØÖÆ¼Ä´æÆ÷-------------------------------------------*/
+#define   RegANCtrl0     (0x8000)
+#define   RegANCtrl1     (0x8001)
+#define   RegANCtrl2     (0x8002)
+#define   RegANCtrl3     (0x8003)
+/* ¼ÆÁ¿ÅäÖÃ¼Ä´æÆ÷-------------------------------------------*/
+#define   RegMTPARA0     (0xC000)
+#define   RegMTPARA1     (0xC001)
+#define   RegMTPARA2     (0xC002)
+#define   RegMTPARA3     (0xC003)
+/* ·ÀÇ±-----------------------------------------------------*/
+#define   ZZCPSEL        (0xEC15)
+#define   RegCTHH        (0xE8AA)
+#define   RegCTHL        (0xE8AB)
+/* ÃÅÏŞ-----------------------------------------------------*/
+#define   ZZEGYTHH       (0xEC1E)
+#define   ZZEGYTHL       (0xEC1F)
+
+#define	  CF0CNTREG		 (0xD008)
+#define   CF1CNTREG		 (0xD009)
+
+
+
+#define   RegZZDCUM		(0xEC1D)
+
+/* ºÏÏà¹¦ÂÊ·½Ê½---------------------------------------------*/
+#define   ZZPA0          (0xEC23)
+#define   ZZPA1          (0xEC24)
+#define   ZZQA0          (0xEC47)
+#define   ZZQA1          (0xEC48)
+#define   ZZAPPA         (0xEC05)
+#define   ZZPCF0A         (0xEC34)
+/* ²¨ÓĞ¹¦/ÎŞ¹¦¹¦ÂÊĞ£Õı¼Ä´æÆ÷--------------------------------*/  
+#define   RegWAPTA0      (0xE95A)
+#define   RegWAPTB0      (0xE95E)
+#define   RegWAPTC0      (0xE962)
+#define   RegWWAPTA      (0xE98E)
+#define   RegWWAPTB      (0xE98F)
+#define   RegWWAPTC      (0xE990)
+
+#define   RegWAQTA       (0xE965)
+#define   RegWAQTB       (0xE966)
+#define   RegWAQTC       (0xE967)
+#define   RegWWAQTA      (0xE991)
+#define   RegWWAQTB      (0xE992)
+#define   RegWWAQTC      (0xE993)
+
+#define   RegWAEC0       (0XE954)
+#define   RegWAEC1       (0XE955)
+#define   RegWAEC2       (0XE956)
+#define   RegWAEC3       (0XE957)
+#define   RegWAEC4       (0XE958)
+
+
+/* µçÑ¹/µçÁ÷ÓĞĞ§ÖµĞ£Õı¼Ä´æÆ÷--------------------------------*/  
+#define   RegWARTIA      (0xE968)
+#define   RegWARTIB      (0xE969)
+#define   RegWARTIC      (0xE96A)
+#define   RegWARTIN      (0xE96B)
+                 
+#define   RegWARTUA      (0xE96C)
+#define   RegWARTUB      (0xE96D)
+#define   RegWARTUC      (0xE96E)
+/* ¼ÆÁ¿Êı¾İ-------------------------------------------------*/  
+#define   RegIRQ0        (0xA000)
+#define   RegIRQ1        (0xA001)
+#define   RegIRQFLAG     (0xA002)
+          
+#define   APhy           (0x01)
+#define   BPhy           (0x02)
+#define   CPhy           (0x03)
+#define   ABCPhy         (0x00)
+          
+#define   RMSWUA         (0xE944)
+#define   RMSWUB         (0xE945)
+#define   RMSWUC         (0xE946)
+          
+#define   RMSWIA         (0xE90E)
+#define   RMSWIB         (0xE90F)
+#define   RMSWIC         (0xE910)
+#define   RMSWIN         (0xE911)
+          
+#define   DATAWPA        (0xE8E8)
+#define   DATAWPB        (0xE8E9)
+#define   DATAWPC        (0xE8EA)
+#define   DATAWPABC      (0xE8EE)
+#define   DATAPAPP1      (0xE84E) //instantaneous
+#define   DATAPAPP2      (0xE88C) //instantaneous 
+          
+#define   DATAWQA        (0xE8F0)
+#define   DATAWQB        (0xE8F1)
+#define   DATAWQC        (0xE8F2)
+#define   DATAWQABC      (0xE8F3)
+          
+#define   DATAFREQA      (0xC008)
+#define   DATAFREQB      (0xC009)
+#define   DATAFREQC      (0xC00A)
+
+#define   DATAMAPPA      (0xE8EB)
+#define   DATAMAPPB      (0xE8EC)
+#define   DATAMAPPC      (0xE8ED)
+#define   DATAMASSUM     (0xE8F5)
+
+#define   DATAPFA        (0xE8E4)
+#define   DATAPFB        (0xE8E5)
+#define   DATAPFC        (0xE8E6)
+#define   DATAPFALL      (0xE8E7)
+
+#define   DATAPHSB       (0xC00B)  
+#define   DATAPHSC       (0xC00C)
+
+#define   DATAPHSIA      (0xC00D)  
+#define   DATAPHSIB      (0xC00E)
+#define   DATAPHSIC      (0xC00F)
+
+#define   DATAFREQ       (0xC008)
+
+
+/* Ğ£ÑéºÍ---------------------------------------------------*/
+#define   RegCKSUM       (0xC003)
+
+
+/**********Ã¶¾Ù************/
+
+#define _Neutral_Line_Enable
+typedef enum
 {
-    uint32_t lword;
-    uint16_t word[2];
-    uint8_t  byte[4]; 
-}Word32;
-
-#define     EBIT0       0x0001
-#define     EBIT1       0x0002
-#define     EBIT2       0x0004
-#define     EBIT3       0x0008
-#define     EBIT4       0x0010
-#define     EBIT5       0x0020
-#define     EBIT6       0x0040
-#define     EBIT7       0x0080
-#define     EBIT8       0x0100
-#define     EBIT9       0x0200
-#define     EBIT10      0x0400
-#define     EBIT11      0x0800
-#define     EBIT12      0x1000
-#define     EBIT13      0x2000
-#define     EBIT14      0x4000
-#define     EBIT15      0x8000
-#define     EBIT16      0x00010000
-#define     EBIT17      0x00020000
-#define     EBIT18      0x00040000
-#define     EBIT19      0x00080000
-#define     EBIT20      0x00100000
-#define     EBIT21      0x00200000
-#define     EBIT22      0x00400000
-#define     EBIT23      0x00800000
-#define     EBIT24      0x01000000
-#define     EBIT25      0x02000000
-#define     EBIT26      0x04000000
-#define     EBIT27      0x08000000
-#define     EBIT28      0x10000000
-#define     EBIT29      0x20000000
-#define     EBIT30      0x40000000
-#define     EBIT31      0x80000000
+    E_PHS_A   = 0,
+#ifdef _Single_Phase_Meter
+#ifdef _Neutral_Line_Enable
+    E_PHS_N   = 1,
+    E_PHS_MAX = 2,
+#else
+    E_PHS_MAX = 1,
+#endif //endif _Neutral_Line_Enable
+#else
+    E_PHS_B   = 1,
+    E_PHS_C   = 2,
+#ifdef _Neutral_Line_Enable
+    E_PHS_N   = 3,
+	E_PHS_ALL = 4,
+    E_PHS_MAX = 5,
+#else
+    E_PHS_MAX = 3,
+#endif //endif _Neutral_Line_Enable
+#endif //endif _Single_Phase_Meter
+}E_PHASE_T;
 
 
+// ¼ÆÁ¿Ğ¾Æ¬ÔËĞĞ×´Ì¬»ú
+typedef enum
+{
+	measure_init = 0,			// ³õÊ¼»¯ÖĞ
+	measure_reading,			// ¶ÁÈ¡ÖĞ
+	measure_completed,			// ¶ÁÈ¡Íê³É
+	measure_err,				// Òì³£Çé¿ö
+}Three_phase_measure_process_T;
+
+// ¼ÆÁ¿Ğ¾Æ¬Æô¶¯³õÊ¼»¯Á÷³Ì
+typedef enum
+{
+    measure_Ram_Init = 0,       // Çå³ıRAM
+    measure_Reg_Init,           // ÉèÖÃ¼Ä´æÆ÷²ÎÊı
+    measure_Check,              // ²éÑ¯V9203ÊÇ·ñÕı³£¹¤×÷
+}Three_phase_measure_init_T;
+
+// ÏóÏŞ¶¨ÒåÃ¶¾Ù
+typedef enum
+{
+    E_Q_I   = 0,
+    E_Q_II  = 1,
+    E_Q_III = 2,
+    E_Q_IV  = 3,
+    
+    E_Q_Max = 4,
+}Three_phase_Quadrant_T;
+
+
+// ·ÑÂÊÃ¶¾Ù
+typedef enum
+{
+	E_Tariff_1 = 1,
+	E_Tariff_2 = 2,
+	E_Tariff_3 = 3,
+	E_Tariff_4 = 4,
+	E_Tariff_5 = 5,
+	E_Tariff_6 = 5,
+	E_Tariff_7 = 5,
+	E_Tariff_8 = 5,
+	E_Tariff_MAX	
+}Three_phase_Tariff_T;
+
+
+// ½áºÏ¼ÆÁ¿µçÂ·¼ì²â(Three_phase_abnormal_check)ÖĞµÄ¼ì²âº¯ÊıÊ¹ÓÃ
+// ÓÃÓÚÅĞ¶ÏÊÇ·ñÓĞ¶ÔÓ¦µÄ±¨¾¯²úÉúºÍ½áÊø
+// ±¨¾¯Î»ÑÚÂëºê£¨ÓëÃ¶¾Ù/Î»¶ÎbitÎ»¶ÔÓ¦£©
+#define ALARM_MASK(alarm_type)  (1UL << (alarm_type))
+// µçÂ·±¨¾¯Ã¶¾Ù
+typedef enum
+{
+	ALARM_MISS_U_A = 0,     	// bit0: AÏàÈ±µçÑ¹
+    ALARM_MISS_U_B,         	// bit1: BÏàÈ±µçÑ¹
+    ALARM_MISS_U_C,         	// bit2: CÏàÈ±µçÑ¹
+    ALARM_MISS_I_A,         	// bit3: AÏàÈ±µçÁ÷
+    ALARM_MISS_I_B,         	// bit4: BÏàÈ±µçÁ÷
+    ALARM_MISS_I_C,         	// bit5: CÏàÈ±µçÁ÷
+    ALARM_HIGH_V,           	// bit6: ¸ßµçÑ¹
+    ALARM_LOW_V,            	// bit7: µÍµçÑ¹
+    ALARM_VOLT_UNBALANCE,   	// bit8: µçÑ¹²»Æ½ºâ
+    ALARM_REVERSE_I_A,      	// bit9: AÏà·´ÏòµçÁ÷
+    ALARM_REVERSE_I_B,      	// bit10: BÏà·´ÏòµçÁ÷
+    ALARM_REVERSE_I_C,      	// bit11: CÏà·´ÏòµçÁ÷
+    ALARM_CURRENT_UNBALANCE,	// bit12: µçÁ÷²»Æ½ºâ
+    ALARM_CURRENT_BYPASS,   	// bit13: µçÁ÷ÅÔÂ·
+    ALARM_OUTAGE,           	// bit14: ¶Ïµç¼ì²â
+    ALARM_LOW_PF,           	// bit15: µÍ¹¦ÂÊÒòÊı
+    ALARM_OVERLOAD,         	// bit16: ¹ıÔØ
+    ALARM_NEUTRAL_ERR,      	// bit17: ÁãÏßÒì³£
+	ALARM_OVERCURRENT,			// bit18: ¹ıÁ÷
+	ALARM_HIGHTEMP,				// bit19: ¸ßÎÂ
+	ALARM_LOWTEMP,				// bit20: µÍÎÂ
+	ALARM_ERRPHASE,				// bit21: ´íÎóÏàÎ»Á¬½Ó
+    ALARM_MAX_COUNT         	// Ã¶¾Ù±ß½ç£¨ÎğÉ¾³ı£©
+}Three_phase_alarm_type_T;
+
+// ±¨¾¯×´Ì¬Ã¶¾Ù
+typedef enum
+{
+	ALARM_STATUS_START = 0,		// ±¨¾¯¿ªÊ¼
+	ALARM_STATUS_END,			// ±¨¾¯½áÊø
+	ALARM_STATUS_NO,			// ÎŞ±¨¾¯²úÉú
+	ALARM_STATUS_ERR,			// Êı¾İÒì³£
+}Three_phase_alarm_status_T;
+
+
+// APIµ÷ÓÃĞ´²Ù×÷ÀàĞÍÃ¶¾Ù
+typedef enum
+{
+//	em_jb_data = 0,
+	em_flag_data = 0,
+}em_write_data_type_T;
+
+
+/**********½á¹¹Ìå************/
+
+// Ğ£±íÊı¾İ
+typedef struct
+{
+    uint32_t slWARTIA;       /* È«²¨AÏàµçÁ÷±È²î */
+    uint32_t slWARTIB;       /* È«²¨BÏàµçÁ÷±È²î */
+    uint32_t slWARTIC;       /* È«²¨CÏàµçÁ÷±È²î */
+    uint32_t slWARTIN;       /* È«²¨NÏàµçÁ÷±È²î */
+	
+    uint32_t slWARTUA;       /* È«²¨AÏàµçÑ¹±È²î */
+    uint32_t slWARTUB;       /* È«²¨BÏàµçÑ¹±È²î */
+    uint32_t slWARTUC;       /* È«²¨CÏàµçÑ¹±È²î */
+	
+    uint32_t slWAPTAK0;      /* È«²¨AÏà¹¦ÂÊ±È²î */ 
+    uint32_t slWAPTBK0;      /* È«²¨BÏà¹¦ÂÊ±È²î */ 
+    uint32_t slWAPTCK0;      /* È«²¨CÏà¹¦ÂÊ±È²î */ 
+	
+    uint32_t slWWAPTA;       /* È«²¨AÏà¹¦ÂÊ±È²î¶ş´Î */ 
+    uint32_t slWWAPTB;       /* È«²¨BÏà¹¦ÂÊ±È²î¶ş´Î */ 
+    uint32_t slWWAPTC;       /* È«²¨CÏà¹¦ÂÊ±È²î¶ş´Î */ 	
+    uint32_t ulWAEC0;       /* ½Ç²î */
+	
+    uint16_t usChksum;		/* Ğ£ÑéºÍ */
+}JB_Reg_Param_Data_T;
+ 
+// ³£¹æ¼Ä´æÆ÷³õÊ¼»¯µÄ²ÎÊı
+typedef struct
+{
+    uint16_t addr;              // ¼Ä´æÆ÷µØÖ·
+    uint32_t data;              // ¼Ä´æÆ÷ÅäÖÃ²ÎÊı
+}Three_phase_measure_reg_init_T;
+
+// Ğ£±í¼Ä´æÆ÷³õÊ¼»¯µÄ²ÎÊı
+typedef struct
+{
+	uint16_t addr;				// ¼Ä´æÆ÷µØÖ·
+	uint8_t* jb_para_add;		// Ğ£±í²ÎÊıµØÖ·
+}Three_phase_measure_jbreg_init_T;
+
+// ¼Ä´æÆ÷ÅäÖÃ²ÎÊı½á¹¹Ìå
+typedef struct
+{
+	const Three_phase_measure_reg_init_T Three_phase_measure_Reg_Init[21]; 		// ¼ÆÁ¿Ğ¾Æ¬³£¹æ¼Ä´æÆ÷³õÊ¼»¯µÄ²ÎÊı
+	const Three_phase_measure_jbreg_init_T Three_phase_measure_jbReg_Init[24];	// ¼ÆÁ¿Ğ¾Æ¬Ğ£±í¼Ä´æÆ÷³õÊ¼»¯µÄ²ÎÊı
+}Three_phase_reg_init_T;
+
+
+// ¼ÆÁ¿Ğ¾Æ¬¶Á³öµÄÓĞĞ§Öµ
 typedef struct 
 {
-  uint8_t ucStatus;               
-  uint8_t ucSendLen;
-  uint8_t ucSendPoint;
-  uint8_t ucRevLen;
-  uint8_t ucRevPoint;
-  uint8_t sen_Buf[20];
-	uint8_t rev_Buf[72];
-	int a_rev_wait;//Aç›¸é‡‡æ ·è¶…æ—¶æ¬¡æ•°
-	int b_rev_wait;//Bç›¸é‡‡æ ·è¶…æ—¶æ¬¡æ•°
-	int c_rev_wait;//Cç›¸é‡‡æ ·è¶…æ—¶æ¬¡æ•°
-	int d_rev_wait;//é›¶çº¿é‡‡æ ·è¶…æ—¶æ¬¡æ•°
-}S_RacCtrl;
-extern S_RacCtrl gs_RacCtrl;
+    uint32_t    U_X[E_PHS_MAX - 1];         // µçÑ¹
+    uint32_t    I_X[E_PHS_MAX - 1];         // µçÁ÷
+    int32_t     P_X[E_PHS_MAX];             // ÓĞ¹¦¹¦ÂÊ
+    int32_t     Q_X[E_PHS_MAX];             // ÎŞ¹¦¹¦ÂÊ
+    int32_t     S_X[E_PHS_MAX];             // ÊÓÔÚ¹¦ÂÊ
+    int32_t     PF_X[E_PHS_MAX];            // ÓĞ¹¦¹¦ÂÊÒòÊı
+	int32_t		PF_REACT_X[E_PHS_MAX];		// ÎŞ¹¦¹¦ÂÊÒòÊı
+    uint32_t    freq[E_PHS_MAX];       	 	// ÆµÂÊ
+    uint16_t    VIagl_X[E_PHS_MAX - 1];     // µçÑ¹µçÁ÷µÄÏàÎ»²î
+    uint16_t    Vagl_X[E_PHS_MAX - 2];      // ÏàµçÑ¹Ö®¼äµÄÏàÎ»²î
+    uint8_t     Quadrant;    // ¹¦ÂÊÏóÏŞ
+}Three_Phase_measure_data_T;
 
+// ¼ÆÁ¿Ğ¾Æ¬¶ÁÈ¡¼Ä´æÆ÷Ïà¹Ø²ÎÊı
+typedef struct
+{
+    uint16_t addr;               			// ¼Ä´æÆ÷µØÖ·
+    uint8_t* em_data_add;        			// Êı¾İ¶ÁÈ¡ºó´æ·ÅµÄµØÖ·
+    uint8_t len;                 			// ¶ÁÈ¡µÄÊı¾İ³¤¶È
+    float cali;                  			// ×ª»»±ÈÀıÏµÊı
+}Three_phase_measure_read_reg_T;
+
+// µçÄÜ·½Ïò
+typedef struct
+{
+	uint32_t Imp; // ÕıÏò
+	uint32_t Exp; // ·´Ïò
+}energy_direction_T;
+
+
+// ¸÷·ÑÂÊ ¸÷Ïà Õı·´Ïò ÓĞ¹¦¹¦ÂÊµçÄÜÀÛ¼ÆÖµ
+typedef struct
+{
+	energy_direction_T Energy_ALL_Tariff[E_Tariff_MAX];	// ºÏÏà·Ö·ÑÂÊµÄÕı¡¢·´ÏòµçÄÜ
+	energy_direction_T Energy_ALL;						// ×ÜÕı·´ÏàµçÄÜ
+	uint32_t Energy_total;								// ÓĞ¹¦×Ü¹¦(ÕıÏò+·´Ïò)
+	uint32_t Energy_total_tariff[E_Tariff_MAX];			// ·Ö·ÑÂÊÓĞ¹¦×Ü¹¦(ÕıÏò+·´Ïò)
+	uint16_t Checksum;
+}Three_phase_active_energy_T;
+
+// ËÄÏóÏŞÎŞ¹¦¹¦ÂÊ½á¹¹Ìå
+typedef struct
+{
+	energy_direction_T Energy[E_Q_Max];
+}Three_phase_Energy_Quad_T;
+
+// ¸÷ÏóÏŞÎŞ¹¦¹¦ÂÊµçÄÜÀÛ¼ÆÖµ
+typedef struct
+{
+	Three_phase_Energy_Quad_T TariffEnergy[E_Tariff_MAX]; 	// ·Ö·ÑÂÊ¡¢ÏóÏŞÎŞ¹¦¹¦ÂÊ
+	energy_direction_T Energy_ALL[E_Q_Max];					// ·ÖÏóÏŞ×ÜÎŞ¹¦¹¦ÂÊ
+	energy_direction_T Energy_total[E_Tariff_MAX];			// ·Ö·ÑÂÊ¡¢×ÜÕı·´ÏàÎŞ¹¦×Ü¹¦
+	energy_direction_T Energy_total_all;					// Õı·´ÏàÎŞ¹¦×Ü¹¦
+	uint16_t Checksum;
+}Three_phase_reactive_energy_T;
+
+// ¸÷·ÑÂÊÕı·´Ïò ÊÓÔÚ¹¦ÂÊµçÄÜÀÛ¼ÆÖµ
+typedef struct
+{
+	energy_direction_T Energy[E_Tariff_MAX];
+	uint16_t Checksum;
+}Three_phase_apparent_energy_T;
+
+
+// ¸÷Ïà¹¦ÂÊµçÄÜ½áËã½á¹¹Ìå
+typedef struct
+{
+	Three_phase_active_energy_T Energy_Active; 		// ÓĞ¹¦¹¦ÂÊ
+	Three_phase_reactive_energy_T Energy_Reactive; 	// ÎŞ¹¦¹¦ÂÊ
+	Three_phase_apparent_energy_T Energy_Apparent;	// ÊÓÔÚ¹¦ÂÊ
+}Three_phase_accumulate_energy_T;
+
+// Âö³åÏà¹Ø²ÎÊı
+typedef struct
+{
+	// ÓĞ¹¦
+	uint32_t act_pulse;	// ¼Ä´æÆ÷ÖĞ¶Á³öµÄµ±Ç°ÓĞ¹¦Âö³å¼ÆÊıÖµ
+	uint32_t act_last_pulse; // ÉÏ´Î¼Ä´æÆ÷ÖĞ¶Á³öµÄÓĞ¹¦Âö³å¼ÆÊıÖµ
+	uint32_t act_pulse_accumulate; // Òª½áËãµÄÓĞ¹¦Âö³åÊı
+	uint32_t act_pulse_unaccumulate; // Î´½áËãµÄÓĞ¹¦Âö³åÊı
+	uint32_t act_pulse_uint; // ĞèÒª½áËãÓĞ¹¦µçÄÜµÄ´ÎÊı
+	
+	// ÎŞ¹¦
+	uint32_t react_pulse; // ¼Ä´æÆ÷ÖĞ¶Á³öµÄµ±Ç°ÎŞ¹¦Âö³å¼ÆÊıÖµ
+	uint32_t react_last_pulse;	// ÉÏ´Î¼Ä´æÆ÷ÖĞ¶Á³öµÄÎŞ¹¦Âö³å¼ÆÊıÖµ
+	uint32_t react_pulse_accumulate; // Òª½áËãµÄÎŞ¹¦Âö³åÊı
+	uint32_t react_pulse_unaccumulate; // Î´½áËãµÄÎŞ¹¦Âö³åÊı
+	uint32_t react_pulse_uint; // ĞèÒª½áËãÎŞ¹¦µçÄÜµÄ´ÎÊı
+}Three_phase_pulse_T;
+
+
+// ¼ÆÁ¿±¨¾¯²úÉú×´Ì¬Î»
+typedef struct
+{
+	// ¶Á×´Ì¬¼Ä´æÆ÷ÁªºÏÌå
+	union
+	{
+		uint32_t Readalarm;
+		struct 
+		{
+			uint32_t Miss_U_A : 1;			// AÏàÈ±µçÑ¹
+			uint32_t Miss_U_B : 1;			// BÏàÈ±µçÑ¹
+			uint32_t Miss_U_C : 1;			// CÏàÈ±µçÑ¹	
+			uint32_t Miss_I_A : 1;			// AÏàÈ±µçÁ÷
+			uint32_t Miss_I_B : 1;			// AÏàÈ±µçÁ÷
+			uint32_t Miss_I_C : 1;			// AÏàÈ±µçÁ÷	
+			uint32_t High_V : 1;			// ¸ßµçÑ¹
+			uint32_t Low_V : 1;				// µÍµçÑ¹
+			uint32_t VoltunBalance : 1; 	// µçÑ¹²»Æ½ºâ
+			uint32_t Reverse_I_A : 1;		// AÏà·´ÏòµçÁ÷
+			uint32_t Reverse_I_B : 1;		// BÏà·´ÏòµçÁ÷
+			uint32_t Reverse_I_C : 1;		// CÏà·´ÏòµçÁ÷
+			uint32_t CurrentunBalance : 1;	// µçÁ÷²»Æ½ºâ
+			uint32_t Currentbypass : 1;		// µçÁ÷ÅÔÂ·
+			uint32_t Outage : 1;			// ¶Ïµç¼ì²â
+			uint32_t LowPF : 1;				// µÍ¹¦ÂÊÒòÊı¼ì²â
+			uint32_t Overload : 1;			// ¹ıÔØ		
+			uint32_t NeutralErr : 1;		// ÁãÏßÒì³£
+			uint32_t Overcurrent : 1;		// ¹ıÁ÷
+			uint32_t hightemp : 1;			// ¸ßÎÂ
+			uint32_t lowtemp : 1;			// µÍÎÂ
+			uint32_t errphase : 1;			// ÏàÎ»´íÎóÁ¬½Ó			
+		}Readflag;
+	}ReadRegister_T;
+}Three_phase_alarm_Read_T;
+
+// ¼ÆÁ¿±¨¾¯¼ÇÂ¼×´Ì¬Î»
+typedef struct
+{
+	// Ğ´×´Ì¬¼Ä´æÆ÷ÁªºÏÌå
+	union
+	{
+		uint32_t Writealarm;
+		struct
+		{
+			uint32_t Miss_U_A : 1;			// AÏàÈ±µçÑ¹
+			uint32_t Miss_U_B : 1;			// BÏàÈ±µçÑ¹
+			uint32_t Miss_U_C : 1;			// CÏàÈ±µçÑ¹
+			uint32_t Miss_I_A : 1;			// AÏàÈ±µçÁ÷
+			uint32_t Miss_I_B : 1;			// BÏàÈ±µçÁ÷
+			uint32_t Miss_I_C : 1;			// CÏàÈ±µçÁ÷			
+			uint32_t High_V : 1;			// ¸ßµçÑ¹
+			uint32_t Low_V : 1;				// µÍµçÑ¹
+			uint32_t VoltunBalance : 1; 	// µçÑ¹²»Æ½ºâ
+			uint32_t Reverse_I_A : 1;		// AÏà·´ÏòµçÁ÷
+			uint32_t Reverse_I_B : 1;		// BÏà·´ÏòµçÁ÷
+			uint32_t Reverse_I_C : 1;		// CÏà·´ÏòµçÁ÷
+			uint32_t CurrentunBalance : 1;	// µçÁ÷²»Æ½ºâ
+			uint32_t Currentbypass : 1;		// µçÁ÷ÅÔÂ·
+			uint32_t Outage : 1;			// ¶Ïµç¼ì²â
+			uint32_t LowPF : 1;				// µÍ¹¦ÂÊÒòÊı¼ì²â
+			uint32_t Overload : 1;			// ¹ıÔØ
+			uint32_t NeutralErr : 1;		// ÁãÏßÒì³£ 
+			uint32_t Overcurrent : 1;		// ¹ıÁ÷
+			uint32_t hightemp : 1;			// ¸ßÎÂ
+			uint32_t lowtemp : 1;			// µÍÎÂ
+			uint32_t errphase : 1;			// ÏàÎ»´íÎóÁ¬½Ó
+		}WriteFlag;
+	}WriteRegister_T;
+}Three_phase_alarm_Write_T;
+
+typedef struct
+{	
+	Three_phase_alarm_Read_T alarm_read;	// ¼ÆÁ¿±¨¾¯²úÉú×´Ì¬Î»Ïà¹ØÊı¾İ	
+	Three_phase_alarm_Write_T alarm_write;	// ¼ÆÁ¿±¨¾¯¼ÇÂ¼×´Ì¬Î»Ïà¹ØÊı¾İ
+}Three_phase_alarm_T;
+
+
+
+// APIµ÷ÓÃ·µ»Ø½á¹¹Ìå
+typedef struct
+{
+	// ¶Á²Ù×÷
+	uint32_t Volt[E_PHS_MAX - 1];						// µçÑ¹(Ë²Ê±Öµ)
+	uint32_t Current[E_PHS_MAX - 1];					// µçÁ÷(Ë²Ê±Öµ)
+	int32_t EnergyP[E_PHS_MAX];							// ÓĞ¹¦¹¦ÂÊ(Ë²Ê±Öµ)
+	int32_t EnergyQ[E_PHS_MAX];							// ÎŞ¹¦¹¦ÂÊ(Ë²Ê±Öµ)
+	int32_t EnergyS[E_PHS_MAX];							// ÊÓÔÚ¹¦ÂÊ(Ë²Ê±Öµ)
+	int32_t PF[E_PHS_MAX];								// ÓĞ¹¦¹¦ÂÊÒòÊı(Ë²Ê±Öµ)
+	int32_t PF_REACTIVE[E_PHS_MAX];						// ÎŞ¹¦¹¦ÂÊÒòÊı(Ë²Ê±Öµ)
+	uint32_t Freq[E_PHS_MAX];							// ÆµÂÊ(Ë²Ê±Öµ)
+	Three_phase_active_energy_T Energy_Active; 			// ÓĞ¹¦¹¦ÂÊµçÄÜ
+	Three_phase_reactive_energy_T Energy_Reactive; 		// ÎŞ¹¦¹¦ÂÊµçÄÜ
+	Three_phase_apparent_energy_T Energy_Apparent;		// ÊÓÔÚ¹¦ÂÊµçÄÜ
+	Three_phase_alarm_Read_T ReadAlarm;					// ¼ÆÁ¿±¨¾¯²úÉú×´Ì¬Î»
+	uint8_t quadrant;									// ÎŞ¹¦ÏóÏŞ
+}API_Read_Process_T;
 
 typedef struct
 {
-    uint8_t uc_Phystat;
-    uint8_t uc_Physendtim;
-    uint8_t uc_Sendstat;
-    uint8_t uc_Uartstat;
-}S_RacPhy;
-extern S_RacPhy gs_RacPhy;
+	// Ğ´²Ù×÷	
+	JB_Reg_Param_Data_T	JB_Param_Data;					// Ğ£±í²ÎÊı
+	Three_phase_alarm_Write_T WriteAlarm;				// ¼ÆÁ¿±¨¾¯¼ÇÂ¼×´Ì¬Î»
 
+}API_Write_Process_T;
 
-
-
-//typedef struct
-//{
-//    uint32_t  ul_U[3];         
-//    uint32_t  ul_I[3];    
-//    uint32_t  ul_P[4];
-//    uint32_t  ul_Hz[3];
-//}S_UI;
-
-//extern S_UI gs_UI;
-
-enum
+typedef struct
 {
-     power_a = 0x01,
-     power_b = 0x02,
-     power_c = 0x04,
-};
-
-void em_init(void);
-void em_checkdata_init(void);
-void em_checkdata_write(void);
-//void em_Set_checksum(void);
-
-void Cummulative_collect(void);
-void bypass_detection(void);
-//void em_check_compute(void);
-float_t em_error_compute(float_t value_n, float_t value);
-float_t em_ratioerror_compute(float_t E, int32_t em_check);
-void em_process(void);
-void emerr_check(void);
-int calendar_setting(uint8_t * data);
-void Uart5_Transmit(void);
-void Uart5_Receive(void);
-void ReadRaccoonInt(uint16_t Addr,uint8_t num,uint8_t Phyadd);
-uint8_t WriteRaccoon(uint32_t Data,uint16_t Addr,uint8_t Phyadd);
-uint8_t UpdateRaccoonPara(void);
+	// ¶Á²Ù×÷
+	API_Read_Process_T Read;
+	// Ğ´²Ù×÷
+	API_Write_Process_T Write;
+	
+}Em_data_process_result_T;
 
 
-bool ABCPhase_data_read(void);
 
-void three_pha_init(void);
-void three_pha_check(void);
-void A_pha_em_process(void);
-void B_pha_em_process(void);
-void C_pha_em_process(void);
 
-void ReadbackABCPhy(uint8_t Phyadd);
-void ABCPhase_power_acqure(uint8_t Phyadd);
-//void BroadcastWriteRaccoon(uint32_t Data,uint16_t Addr);
-void measure_para_init(void);
-void three_pha_em_init(void);
-void Check_ABC_Phase(void); 
-void three_pha_max_demad(void);  
-void three_pha_energy(uint8_t save_type);
-void Init_Uart5(uint8_t ucBode);//è®¡é‡èŠ¯ç‰‡æ”¯æŒå¥‡æ ¡éªŒ
-uint8_t UpdateRaccoonPara(void);//æ›´æ–°æ‰€æœ‰ç›¸ä½èŠ¯ç‰‡æ•°æ® 
-uint8_t UpdateRaccoonParaABC(uint8_t phyadd);//æ›´æ–°ç›¸ä½èŠ¯ç‰‡æ•°æ® 
-void clear_measurement_data(void);//è¿›å…¥ä½åŠŸè€—ï¼Œæ¸…é™¤å½“å‰ä¸´æ—¶è®¡é‡æ•°
+// ¼ÆÁ¿Ïà¹ØÊı¾İ¹ÜÀí
+typedef struct
+{
+	Three_phase_measure_process_T Three_phase_measure_process;					// ¼ÆÁ¿Ğ¾Æ¬ÔËĞĞ×´Ì¬»ú
+	JB_Reg_Param_Data_T JB_Reg_Param_Data;										// Ğ£±í²ÎÊı
+	Three_phase_reg_init_T Three_phase_reg_init;								// ¼ÆÁ¿Ğ¾Æ¬µÄ¼Ä´æÆ÷³õÊ¼»¯
+	const Three_phase_measure_read_reg_T Three_phase_measure_read_reg[27];		// ¼ÆÁ¿Ğ¾Æ¬¶ÁÈ¡¼Ä´æÆ÷Ïà¹Ø²ÎÊı
+	Three_Phase_measure_data_T  Three_phase_measure_data; 						// ´Ó¼ÆÁ¿Ğ¾Æ¬¶Á³öµÄÊı¾İ(µçÑ¹¡¢µçÁ÷¡¢¹¦ÂÊµÈ)
+	Three_phase_accumulate_energy_T Three_phase_energy;							// µçÄÜ½áËãÏà¹ØÊı¾İ
+	Three_phase_alarm_T Alarm;													// ¼ÆÁ¿±¨¾¯±êÖ¾
+}Three_phase_data_T;
+
+
+
+
+
+/**********Íâ²¿ÉùÃ÷************/
+extern Three_phase_data_T Three_phase_data;
+extern Three_phase_pulse_T Three_phase_pulse;
+extern uint8_t current_rate;	// µ±Ç°·ÑÂÊ
+
+void Three_phase_em_init(void);
+Three_phase_measure_process_T Three_phase_em_data_read(void);
+void Three_phase_em_read_timer_handler(void);
+uint8_t Three_phase_measure_para_set(void);
+void Three_phase_energy_accumulate(void);
+void Three_phase_reve_power_judge(void);
+void Three_phase_bypass_detection(void);
+void Three_phase_abnormal_check(void);
+void Three_phase_pulse_process(void);
+void Three_phase_energy_reset(void);
+Three_phase_alarm_status_T Three_phase_check_alarm(Three_phase_alarm_T* alarm, Three_phase_alarm_type_T type);
+
+// ÆäËûÄ£¿é»ñÈ¡Êı¾İAPI
+uint8_t em_read_data(Em_data_process_result_T* data_result);
+uint8_t em_write_data(em_write_data_type_T TYPE, Em_data_process_result_T* data_result);
+
+void dlms_rate_str_change(void);
+
+
 
 #endif
 

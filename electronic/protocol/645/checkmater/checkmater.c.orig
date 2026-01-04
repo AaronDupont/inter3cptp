@@ -1,0 +1,717 @@
+#include "checkmater.h"
+#include "three_pha_em.h"
+//dlt645_data_t checkmater_dtl645 = {0};
+dlt645_data_t checkmater_dlt645 = {0};
+dlt645_rx_t dlt645_rx = {0};
+check_mater_t check_mater = {0};
+uint8_t checkmater_response[100] = {0};
+
+CHECK_MIDDLE_DATA_T check_mid_data; // 校表中间数据
+
+
+// A路寄存器值初始化
+void adk_checkmater_a_init(void)
+{
+    gs_JbPm.ul_PHC |= 0xfffff800;
+    gs_JbPm.ul_CALI_RMSUA = 0;  // 全波电压有效值比差
+    gs_JbPm.ul_CALI_RMSIA = 0;	// A路电流有效值比差
+    gs_JbPm.ul_CALI_PA = 0; 		// A路 全波有功功率比差
+    gs_JbPm.ul_DC_PA = 0; 			// A路 全波有功功率二次补偿
+}
+
+// B路寄存器值初始化
+void adk_checkmater_b_init(void)
+{
+    gs_JbPm.ul_PHC |=  0xf800ffff;
+    gs_JbPm.ul_CALI_RMSUA = 0;  // 全波电压有效值比差
+    gs_JbPm.ul_CALI_RMSIB = 0;	// B路电流有效值比差
+    gs_JbPm.ul_CALI_PB = 0; 		// B路 全波有功功率比差
+    gs_JbPm.ul_DC_PB = 0; 			// B路 全波有功功率二次补偿
+}
+
+// 校表参数初始化
+void single_checkmater_init(void)
+{
+    adk_checkmater_a_init();  // A路的寄存器初始化
+    adk_checkmater_b_init();	// B路初始化
+    eeprom_global_data_2_e2(DATA_OP_JBPM);	// 寄存器写入eeprom
+}
+
+
+
+
+
+
+/*****************************************************************************************************
+函数名称：        static uint32_t ultrasonic_bcd_to_dec(uint8_t *buf, uint8_t num, uint8_t dir)
+函数功能：        bcd码转十进制数
+输入参数：        uint8_t *buf        数据首地址
+--------        uint8_t num                数据量(最大值为4)
+--------        uint8_t dir                数据是否反向
+返回参数：        数据转换结果
+******************************************************************************************************/
+static uint32_t ul_bx_bcd_to_dec(uint8_t *buf, uint8_t num, uint8_t dir)
+{
+    uint8_t temp = 0;
+    uint32_t ttmp = 0;
+    uint8_t i;
+
+    //提取有效数据
+    for (i = 0; i < num; i++) {
+        if (dir) {
+            temp = *(buf + i) ;
+        } else {
+            temp = *(buf + (num - 1) - i);
+        }
+
+        temp -= 0x33;
+        temp = (((temp >> 4) & 0x0F) * 10) + (temp & 0x0F);
+
+        switch (i) {
+        case 0:
+            ttmp += ((uint32_t)temp);
+            break;
+
+        case 1:
+            ttmp += ((uint32_t)temp * 100);
+            break;
+
+        case 2:
+            ttmp += ((uint32_t)temp * 10000);
+            break;
+
+        case 3:
+            ttmp += ((uint32_t)temp * 1000000);
+            break;
+
+        default:
+            break;
+        }
+    }
+
+    return ttmp;
+}
+
+
+// 处理单个数字的函数
+void processNumber(uint8_t num, uint8_t *array, int pos1, int pos2)
+{
+    // 将每个数字减去3
+    uint8_t highNibble = (num >> 4) - 3; // 高四位
+    uint8_t lowNibble = (num & 0x0F) - 3; // 低四位
+    // 将结果放入指定位置
+    array[pos1] = highNibble + '0'; // 转换为字符
+    array[pos2] = lowNibble + '0';  // 转换为字符
+}
+
+
+// 主处理函数
+void process_meter_num(uint8_t *inputArray, int inputSize, uint8_t *outputArray, int outputSize)
+{
+    // 初始化输出数组为0
+    memset(outputArray, 0, outputSize);
+
+    // 处理每个数
+    if (inputSize >= 1) {
+        processNumber(inputArray[0], outputArray, 8, 9);
+    }
+
+    if (inputSize >= 2) {
+        processNumber(inputArray[1], outputArray, 6, 7);
+    }
+
+    if (inputSize >= 3) {
+        processNumber(inputArray[2], outputArray, 4, 5);
+    }
+
+    if (inputSize >= 4) {
+        processNumber(inputArray[3], outputArray, 2, 3);
+    }
+
+    if (inputSize >= 5) {
+        processNumber(inputArray[4], outputArray, 0, 1);
+    }
+}
+
+
+uint8_t add8(uint8_t *buf, uint8_t start, uint8_t end)
+{
+    uint32_t sum = 0;
+
+    for (int i = start - 1; i < end + 1; i++) {
+        sum = sum + buf[i];
+    }
+
+    sum = sum % 0x100 ;
+    return (uint8_t)sum;
+}
+
+// 串口中断中调用
+void  checkmater_process(uint8_t data)
+{
+    if (EM_SPECIAL.changnei == 0) {
+        if (0x7E == data) {
+            data = 0xFE;
+        } else if (0x96 == data) {
+            data = 0x16;
+        } else if (0xBB == data) {
+            data = 0x3B;
+        } else if (0x84 == data) {
+            data = 0x04;
+        } else if (0x82 == data) {
+            data = 0x02;
+        } else if (0xE8 == data) {
+            data = 0x68;
+        } else if (0xC3 == data) {
+            data = 0x43;
+        }
+    }
+
+    switch (dlt645_rx.len) {
+    case 0: {
+        if (data == 0xFE) {
+            uw_Delay_checkmater_1ms = 1000; // 校表指令处理时长
+            dlt645_rx.buf[dlt645_rx.len] = data;
+            dlt645_rx.len++;
+        } else {
+            dlt645_rx_clear();
+        }
+    }
+    break;
+
+    case 1: {
+        if (data == 0xFE) {
+            dlt645_rx.buf[dlt645_rx.len] = data;
+            dlt645_rx.len++;
+        } else {
+            dlt645_rx_clear();
+        }
+    }
+    break;
+
+    case 2: {
+        if (data == 0xFE) {
+            dlt645_rx.buf[dlt645_rx.len] = data;
+            dlt645_rx.len++;
+        } else {
+            dlt645_rx_clear();
+        }
+    }
+    break;
+
+    case 3: {
+        if (data == 0xFE) {
+            dlt645_rx.buf[dlt645_rx.len] = data;
+            dlt645_rx.len++;
+        } else {
+            dlt645_rx_clear();
+        }
+    }
+    break;
+
+    case 4: {
+        if (data == 0x68) {
+            dlt645_rx.buf[dlt645_rx.len] = data;
+            dlt645_rx.len++;
+        } else {
+            dlt645_rx_clear();
+        }
+    }
+    break;
+
+    case 11: {
+        if (data == 0x68) {
+            dlt645_rx.buf[dlt645_rx.len] = data;
+            dlt645_rx.len++;
+        } else {
+            dlt645_rx_clear();
+        }
+    }
+    break;
+
+    case 13: {
+        if (data > 0x00  &&  data < 0x23) {
+            dlt645_rx.buf[dlt645_rx.len] = data;
+            dlt645_rx.len++;
+        } else {
+            dlt645_rx_clear();
+        }
+    }
+    break;
+
+    default: {
+        dlt645_rx.buf[dlt645_rx.len] = data;
+
+        if (dlt645_rx.len > 13   && (add8(dlt645_rx.buf, 5, dlt645_rx.len - 2) == dlt645_rx.buf[dlt645_rx.len - 1])
+        && (dlt645_rx.buf[dlt645_rx.len]  ==
+                        0x16)) { // 收到结尾符 0x16 , 并且倒数第二个校验码和之前的校验码算下来一致
+            uw_Delay_communicate_1ms = 1000;
+            buffer_to_dtl645(); // 转化成结构体
+            dlt645_rx_clear();
+            return;
+        } else {
+            dlt645_rx.len++;
+        }
+
+        if (dlt645_rx.len > uart_recvbuf_max - 1) {
+            dlt645_rx_clear();
+        }
+    }
+    break;
+    }
+}
+
+uint8_t control_code;
+
+// 校表协议分析处理
+void dtl645checkmeter_analysis()
+{
+    static uint8_t maternum_1[6] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00}; //广播地址
+    static uint8_t maternum_2[6] = {0x01, 0x89, 0x67, 0x45, 0x23, 0x01}; //广播地址
+    static uint8_t maternum_3[6] = {0x11, 0x11, 0x11, 0x11, 0x11, 0x11}; //广播地址
+
+    if (uw_Delay_checkmater_1ms == 0) {
+        dlt645_rx_clear();
+        gui_op_Event &= ~FLAG_OP_CHECK_METER; // 清除校表事件标记
+    }
+
+    if ((compareArrays(maternum_1, checkmater_dlt645.mater_num, 6))
+            || (compareArrays(maternum_2, checkmater_dlt645.mater_num, 6))
+            || (compareArrays(maternum_3, checkmater_dlt645.mater_num, 6))) { //表号为广播地址
+        control_code = checkmater_dlt645.control_code;	// 控制码
+
+        switch (checkmater_dlt645.control_code) { // 判断控制码
+        case 0x02: {
+            if (checkmater_dlt645.data_len == 0x04) {
+                //进入场内
+                if (checkmater_dlt645.data[0] == 0x44 && checkmater_dlt645.data[1] == 0x44 && checkmater_dlt645.data[2] == 0x44
+                && checkmater_dlt645.data[3] == 0x3B) {
+                    EM_SPECIAL.changnei = 1;
+                    eeprom_global_data_2_e2(DATA_OP_SPECIAL); // 保存电表场内状态
+                    adk_checkmater_response(0); // 回复响应
+                    uw_Delay_uart_1ms = 200;// 等待200ms, 重新初始化串口
+                    gui_delay_handle_Event |= FLAG_DELAY_UART_REINIT;	// 重新初始化串口标记
+                }
+                //退出厂内模式
+                else if (checkmater_dlt645.data[0] == 0x33 && checkmater_dlt645.data[1] == 0xDD && checkmater_dlt645.data[2] == 0x33
+                && checkmater_dlt645.data[3] == 0x31) {
+                    if (EM_SPECIAL.changnei) {
+                        EM_SPECIAL.changnei = 0;
+                        eeprom_global_data_2_e2(DATA_OP_SPECIAL); // 保存电表场内状态
+                        adk_checkmater_response(0);// 回复响应
+                        uw_Delay_uart_1ms = 200;// 等待200ms, 重新初始化串口
+                        gui_delay_handle_Event |= FLAG_DELAY_UART_REINIT;	// 重新初始化串口标记
+                    }
+                }
+                // 读取表号
+                else if ((checkmater_dlt645.data[0] == 0x99 && checkmater_dlt645.data[1] == 0x99 && checkmater_dlt645.data[2] == 0x99
+                && checkmater_dlt645.data[3] == 0x3B) && (EM_SPECIAL.changnei == 1)) {
+                    if (EM_SPECIAL.changnei) {
+                        eeprom_e2_data_2_global(DATA_OP_METER_INFO); // 读取e2中的表号
+                        adk_readmaternum();
+                    }
+                }
+                //电表初始化, 校表参数初始化更新
+                else if ((checkmater_dlt645.data[0] == 0x55 && checkmater_dlt645.data[1] == 0x55 && checkmater_dlt645.data[2] == 0x55
+                && checkmater_dlt645.data[3] == 0x3B)) {
+
+                    if (EM_SPECIAL.changnei) {
+                        single_checkmater_init();	 // 校表的参数重新初始化
+                        adk_checkmater_response(0);
+                    }
+
+                }
+            }
+            //写表号
+            else if (checkmater_dlt645.data_len == 0x10) {
+                if (EM_SPECIAL.changnei) {
+                    memset(&MainData.meter_info.meter_num, 0, 12); // 重置表号
+
+                    for (uint8_t i = 0; i < 12; i++) {
+                        MainData.meter_info.meter_num[i] = checkmater_dlt645.data[4 + i] - 0x33;
+                    }
+
+                    eeprom_global_data_2_e2(DATA_OP_METER_INFO); // 写入表号到e2
+                    adk_checkmater_response(0);
+                }
+            }
+        }
+        break;
+
+        case 0x11: {
+            //校表初始化
+            if (checkmater_dlt645.data_len == 0x07) {
+							
+                METER_EM_NORMAL_FLAG = 0;
+                measure_para_init(); // 参数写入计量芯片
+
+                if (EM_SPECIAL.changnei) {// 回复
+                    adk_checkmater_response(0);
+                }
+
+                METER_EM_NORMAL_FLAG = 1;
+            }
+						else if (checkmater_dlt645.data_len == 0x11) {
+                METER_EM_NORMAL_FLAG = 0;
+
+                //A通道 ADK自动校表1.0	100%：
+                if (checkmater_dlt645.data[0] == 0x44) {
+									
+                    volt_correct(); 		//电压比差校正  
+                    current_correct();  //电流比差校正
+                    power_correct();  	//功率比差校正
+										eeprom_global_data_2_e2(DATA_OP_JBPM); // 电压, 电流, 功率比差值写入eeprom
+                    Raccoon_UpdatePar(); // 校表参数写入寄存器
+										adk_checkmater_response(0); // 回复
+                }
+                //A通道ADK自动校表0.5L	100%：
+                else if (checkmater_dlt645.data[0] == 0x48) {
+                    angle_correct(); //功率角差校正
+										eeprom_global_data_2_e2(DATA_OP_JBPM); //角差值写入epprom
+                    Raccoon_UpdatePar(); // 校表参数写入寄存器
+                    adk_checkmater_response(0);
+                }
+								 //A通道ADK自动校表1.0	5%：
+								else if(checkmater_dlt645.data[0] == 0x64){
+									
+										small_power_correct(); //小功率功率校正 
+										eeprom_global_data_2_e2(DATA_OP_JBPM); //小信号功率值写入
+										Raccoon_UpdatePar();
+										adk_checkmater_response(0);
+								}
+								
+
+                METER_EM_NORMAL_FLAG = 1;
+            } 
+        }
+        break;
+
+        case 0x19: { //最大需量清零
+						// 屏幕显示
+            if (EM_SPECIAL.changnei) {
+                //最大需量清零
+                static uint8_t databuf[8] = {0x35, 0x33, 0x33, 0x33, 0x34, 0x89, 0x67, 0x45};
+                if ((compareArrays(databuf, checkmater_dlt645.data, 8)) && (EM_SPECIAL.changnei == 1)) {
+										md_reset(); // 清除有功需量
+                    adk_checkmater_response(0);
+                }
+            }
+        }
+        break;
+
+        case 0x1A: { //表清零
+
+
+            if (EM_SPECIAL.changnei) {
+                static uint8_t databuf[8] = {0x35, 0x33, 0x33, 0x33, 0x34, 0x89, 0x67, 0x45};
+
+                if ((compareArrays(databuf, checkmater_dlt645.data, 8)) && (EM_SPECIAL.changnei == 1)) {
+										
+                    memset(&em_data, 0, sizeof(em_data)); // 清除做功数据结构体变量
+                    eeprom_global_data_2_e2(DATA_OP_ENERGY);	// 写入eeprom
+                    adk_checkmater_response(0);
+                }
+            }
+        }
+        break;
+
+        case 0x1B: { //事件清零
+            if (EM_SPECIAL.changnei) {
+
+                static uint8_t databuf[8] = {0x35, 0x33, 0x33, 0x33, 0x34, 0x89, 0x67, 0x45};
+
+                if ((compareArrays(databuf, checkmater_dlt645.data, 8)) && (EM_SPECIAL.changnei == 1)) {
+										// 清空事件
+                    adk_checkmater_response(0);
+                }
+            }
+        }
+        break;
+
+        case 0x14: {
+            RTC_TimeTypeDef Time_Struct;
+            RTC_GetTime(&Time_Struct, RTC_ACCURATE);
+
+            if (EM_SPECIAL.changnei) {
+                if (checkmater_dlt645.data_len == 0x10) { //日期
+                    Time_Struct.Year    = checkmater_dlt645.data[15] - 0x33;
+                    Time_Struct.Month   = checkmater_dlt645.data[14] - 0x33;
+                    Time_Struct.Date    = checkmater_dlt645.data[13] - 0x33;
+                    Time_Struct.WeekDay = checkmater_dlt645.data[12] - 0x33;
+                    RTC_SetTime(&Time_Struct, RTC_ACCURATE);
+                    adk_checkmater_response(0, control_code);
+                } else if (checkmater_dlt645.data_len == 0x0F) { //时间
+                    Time_Struct.Hours   = checkmater_dlt645.data[14] - 0x33;
+                    Time_Struct.Minutes = checkmater_dlt645.data[13] - 0x33;
+                    Time_Struct.Seconds = checkmater_dlt645.data[12] - 0x33;
+                    RTC_SetTime(&Time_Struct, RTC_ACCURATE);
+                    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_TIME); //写入epprom
+                    adk_checkmater_response(0, control_code);
+                }
+            }
+        }
+        break;
+        }
+    }
+
+    memset(&checkmater_dlt645, 0, sizeof(checkmater_dlt645));
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+/***************************电压比差校正**********************************/
+void volt_correct(void)  //ADK自动校表1.0	100%
+{
+	  uint8_t bcd_buf[4] = {0};
+    memcpy(bcd_buf, &checkmater_dlt645.data[2], 3);
+    check_mid_data.Vn = (float_t)ul_bx_bcd_to_dec(bcd_buf, 3, 1) / 1000;
+    memset(bcd_buf, 0, 3);
+    //电压校正
+    check_mid_data.V_err = em_error_compute(check_mid_data.Vn, EM_rms_data.volt_average); 
+    gs_JbPm.ul_CALI_RMSUA = (uint32_t)em_ratioerror_compute(check_mid_data.V_err, gs_JbPm.ul_CALI_RMSUA);
+		
+}
+
+
+
+/***************************电流比差校正**********************************/
+void current_correct(void)  //ADK自动校表1.0	100% 
+{
+		uint8_t bcd_buf[4] = {0};
+	
+	  memcpy(bcd_buf, &checkmater_dlt645.data[5], 4);
+    uint8_t bcd_buf_change[4] = {bcd_buf[0], bcd_buf[1], 0X83, bcd_buf[3]};
+    memcpy(bcd_buf, &bcd_buf_change, 4);
+    check_mid_data.In = (float_t)ul_bx_bcd_to_dec(bcd_buf, 4, 1) / 100000;
+    memset(bcd_buf, 0, 4);  
+	
+		if( EM_rms_data.act_pf > 0 ){ // A路
+				check_mid_data.Ia_err = em_error_compute(check_mid_data.In, EM_rms_data.current_average_A);
+				gs_JbPm.ul_CALI_RMSIA = (int32_t)em_ratioerror_compute(check_mid_data.Ia_err , gs_JbPm.ul_CALI_RMSIA);
+		}else{// B路
+				check_mid_data.Ib_err = em_error_compute(check_mid_data.In, EM_rms_data.current_average_B);
+				gs_JbPm.ul_CALI_RMSIB = (int32_t)em_ratioerror_compute(check_mid_data.Ib_err , gs_JbPm.ul_CALI_RMSIB);
+		}
+
+}
+
+
+/***************************功率比差校正**********************************/
+void power_correct(void)  //ADK自动校表1.0	100%
+{
+    uint8_t bcd_buf[4] = {0};
+		
+		memcpy(bcd_buf, &checkmater_dlt645.data[9], 4);
+    check_mid_data.Pn = (float_t)ul_bx_bcd_to_dec(bcd_buf, 4, 1) / 1000;
+    memset(bcd_buf, 0, 4);
+		
+		if( EM_rms_data.act_pf > 0 ){ // A路
+				check_mid_data.Pa_err = em_error_compute( check_mid_data.Pn, EM_rms_data.active_power_A);
+				gs_JbPm.ul_CALI_PA = (int32_t)em_ratioerror_compute( check_mid_data.Pa_err , gs_JbPm.ul_CALI_PA);
+		}else{//B路
+				check_mid_data.Pb_err = em_error_compute( check_mid_data.Pn, EM_rms_data.active_power_B);
+				gs_JbPm.ul_CALI_PB = (int32_t)em_ratioerror_compute( check_mid_data.Pb_err , gs_JbPm.ul_CALI_PB);
+		}
+    
+}
+
+
+
+void angle_correct(void) //功率角差校正 
+{
+    uint8_t bcd_buf[4] = {0};
+    memcpy(bcd_buf, &checkmater_dlt645.data[9], 4);
+    check_mid_data.Pn = (float_t)ul_bx_bcd_to_dec(bcd_buf, 4, 1) / 1000;//额定功率
+    memset(bcd_buf, 0, 4);
+
+    if (EM_rms_data.act_pf > 0) { //正向A路
+        gs_JbPm.ul_PHC &= ~0x000007ff  ;
+        check_mid_data.phc_erra = em_error_compute(check_mid_data.Pn, EM_rms_data.active_power_A);
+
+        if (check_mid_data.phc_erra >= 0) {
+            gs_JbPm.ul_PHC |= (int32_t)round(check_mid_data.phc_erra * 5288) & 0x000007ff;
+        } else {
+            gs_JbPm.ul_PHC |= ((int32_t)round(check_mid_data.phc_erra * 5288) & 0x000003ff) | 0x00000400;
+        }
+    } else if (EM_rms_data.act_pf < 0) { //反向B路
+			
+        gs_JbPm.ul_PHC &= ~(0x000007ff << 16) ;
+        check_mid_data.phc_errb = em_error_compute(check_mid_data.Pn, EM_rms_data.active_power_B);
+
+        if ( check_mid_data.phc_errb  >= 0) {
+            gs_JbPm.ul_PHC |= (((int32_t)round(check_mid_data.phc_errb* 5288) & 0x000007ff) << 16) ;
+        } else {
+            gs_JbPm.ul_PHC |= (((int32_t)round(check_mid_data.phc_errb * 5288) & 0x000003ff) << 16) |
+                                          0x04000000;
+        }
+
+    }
+
+ 		
+		
+}
+
+
+
+void small_power_correct(void) //小功率校正
+{
+    uint8_t bcd_buf[4] = {0};
+
+
+    memcpy(bcd_buf, &checkmater_dlt645.data[9], 4);
+    check_mid_data.Pn = (float_t)ul_bx_bcd_to_dec(bcd_buf, 4, 1) / 1000;
+    memset(bcd_buf, 0, 4);
+
+    if (EM_rms_data.act_pf > 0) { //正向A路
+        check_mid_data.Pa_small_err = em_error_compute(check_mid_data.Pn, EM_rms_data.active_power_A);
+
+        gs_JbPm.ul_DC_PA = -(check_mid_data.Pa_small_err *  em_config.intput_v * 8 * em_config.intput_Ia * 32 * 634300460 * 1 * 0.05);
+				
+
+			
+    } else if ( EM_rms_data.act_pf < 0) { //反向B路
+        check_mid_data.Pb_small_err = em_error_compute(check_mid_data.Pn, EM_rms_data.active_power_B);
+			
+        gs_JbPm.ul_DC_PB = (-0.05 * check_mid_data.Pa_small_err * em_config.intput_v * 8 * em_config.intput_Ib * 4 * 634300460);
+
+    }
+
+		
+}
+
+
+
+
+
+
+
+// 回复表号
+void adk_readmaternum(void)
+{
+    uint8_t checkmater_response[28] = {0};
+
+    for (uint8_t i = 0; i < 4; i++) {
+        checkmater_response[i] = 0xFE;
+    }
+
+    checkmater_response[4] = 0x68;
+
+    for (uint8_t i = 5; i < 11; i++) {
+        checkmater_response[i] = 0x00;
+    }
+
+    checkmater_response[11] = 0x68;
+    checkmater_response[12] = 0x82;
+    checkmater_response[13] = 0x0C;
+    memcpy(&checkmater_response[14], &MainData.meter_info.meter_num, 12);
+
+    for (uint8_t i = 14; i < 26; i++) {
+        checkmater_response[i] += 0x33;
+    }
+
+    checkmater_response[26] = add8(checkmater_response, 5, 25) ;
+    checkmater_response[27] = 0x16;
+    uart_infrared_sendBuf(checkmater_response, 28);
+    uart_485_sendbuf(checkmater_response, 28);
+}
+
+//厂测状态回复
+void product_test_response(void)
+{
+    uint8_t checkmater_response[20] = {0};
+    uint8_t hex_result[3];
+    output_hex(hex_result);
+
+    //protest_open = 1;//打开厂测开关
+
+    for (uint8_t i = 0; i < 4; i++) {
+        checkmater_response[i] = 0x7E;
+    }
+
+    checkmater_response[4] = 0x68;
+
+    for (uint8_t i = 5; i < 11; i++) {
+        checkmater_response[i] = 0x11;
+    }
+
+    checkmater_response[11] = 0x68;
+    checkmater_response[12] = 0x08;
+    checkmater_response[13] = 0x04;
+    //输出对应寄存器状态
+    checkmater_response[14] = hex_result[0];
+    checkmater_response[15] = hex_result[1];
+    checkmater_response[16] = hex_result[2];
+    checkmater_response[17] = 0x00;
+    checkmater_response[18] = add8(checkmater_response, 5, 17) ;
+    checkmater_response[19] = 0x16;
+    uart_infrared_sendBuf(checkmater_response, 17);
+    uart_485_sendbuf(checkmater_response, 17);
+}
+
+
+void adk_checkmater_response(uint8_t result)
+{
+    uint8_t checkmater_response[17] = {0};
+
+    //	4个帧起始字节
+    for (uint8_t i = 0; i < 4; i++) {
+        checkmater_response[i] = 0x7E;
+    }
+
+    checkmater_response[4] = 0x68;	// head1
+
+    // 6个表号回复
+    for (uint8_t i = 5; i < 11; i++) {
+        checkmater_response[i] = 0x00;
+    }
+
+    checkmater_response[11] = 0x68;	// 帧头2
+    checkmater_response[12] = 0xD1;	// 控制码
+    checkmater_response[13] = 0x01;	// 长度
+    checkmater_response[14] = result;	// 响应数据
+    checkmater_response[15] = add8(checkmater_response, 5, 14) ;	// 校验码
+    checkmater_response[16] = 0x16;		// 帧尾
+    uart_infrared_sendBuf(checkmater_response, 17);
+    uart_485_sendbuf(checkmater_response, 17);
+}
+
+void meter_rx_clear(void)
+{
+    memset(&check_mater, 0, sizeof(check_mater));
+}
+
+void dlt645_rx_clear(void)
+{
+    memset(&dlt645_rx, 0, sizeof(dlt645_rx));
+}
+
+void buffer_to_dtl645(void)
+{
+    checkmater_dlt645.header1 = dlt645_rx.buf[4]; // 0x68 帧头
+    memcpy(&checkmater_dlt645.mater_num, &dlt645_rx.buf[5], 6);	// 地址
+    checkmater_dlt645.header2 = dlt645_rx.buf[11];	// 第二个帧头
+    checkmater_dlt645.control_code = dlt645_rx.buf[12];	// 控制码
+    checkmater_dlt645.data_len = dlt645_rx.buf[13];	// 数据长度
+    memcpy(checkmater_dlt645.data, &dlt645_rx.buf[14],
+           checkmater_dlt645.data_len);	// 获取对应长度的数据,存入 data中
+    checkmater_dlt645.add8_num = dlt645_rx.buf[14 + checkmater_dlt645.data_len];	// 校验码
+    checkmater_dlt645.end = dlt645_rx.buf[15 + checkmater_dlt645.data_len];	// 帧尾
+    gui_op_Event |= FLAG_OP_CHECK_METER; // 校表处理事件标记置位
+}
+
+
+
+
+
+
+

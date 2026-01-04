@@ -1,0 +1,1216 @@
+#include "main.h"
+
+LCD_Disp_Mode_t Lcd_disp_mode = LCD_PAGE_DISP; // 屏幕显示模式
+lcd_page_fun_t *current_page;                  // 当前页面结构体
+uint16_t Menu_Index = 0;                       // 轮显模式, 当前页面索引, 和当前页面应该是同一个值
+
+uint8_t special_page_no = 0;    // 特殊页面显示页面号
+uint8_t lcd_disp_err_code = 99; // 内部错误码,默认为99 , 未知错误
+
+int YEAR = 32;
+time_t main_data = {0};
+char lcd_displaybuf[15] = {0};
+
+LCD_DISP_DATA_T lcd_disp_dat; // lcd屏幕显示数据
+uint8_t last_tempercode = 99;      // 最新篡改码
+
+
+
+// lcd 屏幕显示数据转化获取
+void lcd_data_transform(void)
+{
+		if(EM_rms_data.act_pf > 0 ){// 正向功率
+				lcd_disp_dat.for_act_power = EM_rms_data.active_power_A >EM_rms_data.active_power_B ? EM_rms_data.active_power_A: EM_rms_data.active_power_B ;
+		}else{//反向功率
+				lcd_disp_dat.reve_act_power = EM_rms_data.active_power_A >EM_rms_data.active_power_B ? EM_rms_data.active_power_A: EM_rms_data.active_power_B ;
+		}
+		
+		lcd_disp_dat.for_act_energy_all = em_data.total_energy_active_for; 		//正向有功总功
+		lcd_disp_dat.for_act_energy_T1 = em_data.total_energy_active_for_t1;	//正向有功总功t1
+		lcd_disp_dat.for_act_energy_T2 = em_data.total_energy_active_for_t2;	//正向有功总功t2
+		lcd_disp_dat.for_act_energy_T3 = em_data.total_energy_active_for_t3;	//正向有功总功t3
+		
+		lcd_disp_dat.reve_act_energy_all = em_data.total_energy_active_reve; 	//反向有功总功
+		lcd_disp_dat.reve_act_energy_T1 =  em_data.total_energy_active_reve_t1;	//反向有功总功t1
+		lcd_disp_dat.reve_act_energy_T2 =  em_data.total_energy_active_reve_t2;	//反向有功总功t2
+		lcd_disp_dat.reve_act_energy_T3 =  em_data.total_energy_active_reve_t3;	//反向有功总功t3
+		
+		lcd_disp_dat.for_react_energy = em_data.total_energy_reactive_for;	// 正向无功电能
+		lcd_disp_dat.reve_react_energy = em_data.total_energy_reactive_reve;	// 正向无功电能
+		
+		lcd_disp_dat.react_compensation = 0;	// 无功电能补偿总功
+		
+		lcd_disp_dat.volt = EM_rms_data.volt_average; //电压
+		lcd_disp_dat.current = EM_rms_data.current_average_A >EM_rms_data.current_average_B ? EM_rms_data.current_average_A: EM_rms_data.current_average_B ; //电流
+		lcd_disp_dat.power_factor = EM_rms_data.act_pf; // 功率因数
+		lcd_disp_dat.neutral_current = EM_rms_data.current_average_B; // 中性电流
+		lcd_disp_dat.apparent_power = EM_rms_data.apparent_power_A > EM_rms_data.apparent_power_B ? EM_rms_data.apparent_power_A : EM_rms_data.apparent_power_B; // 视在功率
+		
+		
+	
+
+}
+
+
+
+// lcd 显示模式从其他模式切换到轮显模式, 且指定页面
+void lcd_disp_mode_recover_disp(uint8_t index)
+{   
+		LCD_Clean();                  // 清屏
+    uw_Delay_page_1ms = 0;
+    Lcd_disp_mode = LCD_PAGE_DISP;
+    Menu_Index = index;
+    
+		
+}
+
+// lcd 显示模式从其他模式切换到特殊页面
+void lcd_disp_mode_change_special(void)
+{
+    Lcd_disp_mode = LCD_SPECIAL_STATUS_DISP; // 切换lcd显示模式到特殊页面模式
+
+    // 根据对应的标记, 将特殊页面号赋值, 如果页面号用到的数据也进行赋值
+    if (METER_OVERLOAD_FLAG)
+    { // 过载标记
+        special_page_no = SPEC_OVERlOAD_DISP_NO;
+    }
+    else if (METER_OVERLOAD_MORE_5X_FLAG)
+    { // 超载5次
+        special_page_no = SPEC_OVERlOAD_MORE_5X_NO;
+    }
+    else if (METER_FLASH_MEMEROY_ERR_FLAG)
+    { // flash错误
+        special_page_no = SPEC_INNER_ERR_NO;
+        lcd_disp_err_code = IN_ERR_FLASH;
+    }
+    else if (METER_RAM_ERR_FLAG)
+    { // ram错误
+        special_page_no = SPEC_INNER_ERR_NO;
+        lcd_disp_err_code = IN_ERR_RAM;
+    }
+    else if (METER_CLK_LOSS_FLAG)
+    { // 时钟丢失错误 
+        special_page_no = SPEC_INNER_ERR_NO;
+        lcd_disp_err_code = IN_ERR_CLK_LOSS;
+    }
+    else if (METER_BATLOW_FLAG)
+    { // 电池低电量
+        special_page_no = SPEC_INNER_ERR_NO;
+        lcd_disp_err_code = IN_ERR_BAT_LOW;
+    }
+    else if (METER_MCU_ERROR_FLAG)
+    { // mcu错误
+        special_page_no = SPEC_INNER_ERR_NO;
+        lcd_disp_err_code = IN_ERR_MCU;
+    }
+    else if (METER_ADC_ERR_FLAG)
+    { // adc错误
+        special_page_no = SPEC_INNER_ERR_NO;
+        lcd_disp_err_code = IN_ERR_ADC;
+    }
+    else if (METER_SUPCAP_ERR_FLAG)
+    { // 超级电容错误
+        special_page_no = SPEC_INNER_ERR_NO;
+        lcd_disp_err_code = IN_ERR_SUPERCAP;
+    }
+    else if (METER_RELAY_ERR_FLAG)
+    { // 继电器错误
+        special_page_no = SPEC_INNER_ERR_NO;
+        lcd_disp_err_code = IN_ERR_RELAY;
+    }
+    else if (KEY_UPCOVER_OPEN_FLAG)
+    { // 上盖打开
+        special_page_no = SPEC_DAMAGED_NO;
+    }
+    else if (KEY_TERMINALCOVER_OPEN_FLAG)
+    { // 终端盖打开
+        special_page_no = SPEC_TERMINAL_OPEN_NO;
+    }
+    else if (METER_REVERSE_CURRENT_FLAG)
+    { // 反向电流
+        special_page_no = SPEC_REVERSE_CURRENT_NO;
+    }
+    else if (METER_MAGNETIC_INDUCTION_FLAG)
+    { // 电磁感应
+        special_page_no = SPEC_MAGNETIC_INDUCTION_NO;
+    }
+    else if (METER_INSCEK_FLAG)
+    { // 安装检测
+        special_page_no = SPEC_INSCEK_NO;
+    }
+    else if (METER_GNDCEK_FLAG)
+    { // 接地检测
+        special_page_no = SPEC_GNDCEK_NO;
+    }
+    else if (METER_NBTL_M6_FLAG)
+    { // 窃电
+        special_page_no = SPEC_NBTL_M6_DISP_NO;
+    }
+
+    else
+    { // 默认特殊页面
+        special_page_no = SPEC_DEFAULT_NO;
+    }
+
+    uw_Delay_lcd_spec_page_disp_1ms = LCD_SPEC_MODE_TIMEOUT; // 特殊页面持续时间
+   
+
+}
+
+// lcd 轮显模式页面切换函数
+void lcd_page_disp_mode_autoswitch(void)
+{
+    if (Menu_Index + 1 < LCD_PAGE_LIST_MAX)
+    { // 控制页面数自增的溢出
+        Menu_Index += 1;
+    }
+    else
+    {
+        Menu_Index = LCD_01_CUSTOMER_ID;
+    }
+
+    current_page = (lcd_page_fun_t *)&LCD_PAGE_COLLECTIONS[Menu_Index]; // 获取当前页面结构体
+		memset(lcd_displaybuf , 0 , sizeof(lcd_displaybuf)); // 清除显示buf
+    current_page->page_display();                                       // 切换时, 执行一次页面函数
+    uw_Delay_page_1ms = MENU_PAGE_SWITCH_TIMEOUT;                       // 切换时间10s
+}
+
+// 按键上翻切换页面
+void lcd_page_key_up_switch(void)
+{
+    if (Menu_Index - 1 >= 0)
+    {
+        Menu_Index -= 1;
+    }
+    else
+    {
+        Menu_Index = LCD_PAGE_LIST_MAX - 1;
+    }
+
+    current_page = (lcd_page_fun_t *)&LCD_PAGE_COLLECTIONS[Menu_Index]; // 获取当前页面结构体
+    current_page->page_display();                                       // 切换时, 执行一次页面函数
+		uw_Delay_page_1ms = MENU_PAGE_SWITCH_TIMEOUT; 
+		
+}
+
+// 轮显模式下的页面实时执行动作
+void carousel_rt_disp(void)
+{
+    if (Lcd_disp_mode == LCD_PAGE_DISP)
+    {                                                                       // 轮显模式下
+        current_page = (lcd_page_fun_t *)&LCD_PAGE_COLLECTIONS[Menu_Index]; // 获取当前页面结构体
+
+        switch (current_page->page_exec_type)
+        {
+
+        case LCD_PAGE_EXEC_ONCETIME: // 只刷新一次的页面,不再继续执行页面函数
+            break;
+
+        case LCD_PAGE_EXEC_REALTIME:
+
+            current_page->page_display(); // 实时刷新页面函数
+            break;
+        }
+    }
+}
+
+// lcd特殊显示模式退出检测, 返回0 代表可以退出特殊显示模式
+void lcd_special_mode_exit(void)
+{
+    if (uw_Delay_lcd_spec_page_disp_1ms == 0 && Lcd_disp_mode == LCD_SPECIAL_STATUS_DISP)
+    { // 如果所有的特殊模式标记都不满足了, 代表可以退出特殊显示模式
+
+        lcd_disp_mode_recover_disp(Menu_Index); // 切换到轮显模式
+        uw_Delay_lcd_spec_page_disp_1ms = LCD_SPEC_MODE_TIMEOUT;
+    }
+}
+
+// 特殊页面模式的实时显示
+void special_page_rt_disp(void)
+{
+    if (Lcd_disp_mode == LCD_SPECIAL_STATUS_DISP)
+    {
+        switch (special_page_no)
+        {
+        case SPEC_DEFAULT_NO:
+
+            lcd_special_default_page();
+            break;
+
+        case SPEC_OVERlOAD_DISP_NO: // 过载显示
+            lcd_special_more_power();
+            break;
+
+        case SPEC_OVERlOAD_MORE_5X_NO: // 过载超过5次
+            lcd_special_DISCONN();
+            break;
+
+        case SPEC_INNER_ERR_NO: // 内部错误页面
+            lcd_special_err_disp();
+            break;
+
+        case SPEC_DAMAGED_NO: // 表盖损坏
+            lcd_special_meter_cover_disp();
+            break;
+
+        case SPEC_TERMINAL_OPEN_NO: // 终端盖开盖
+            lcd_special_terminal_cover_disp();
+            break;
+
+        case SPEC_REVERSE_CURRENT_NO: // 反向电流
+            lcd_special_check();
+            break;
+
+        case SPEC_MAGNETIC_INDUCTION_NO: // 电磁感应
+            lcd_special_check();
+            break;
+
+        case SPEC_INSCEK_NO: // 安装检测
+            lcd_special_instalation_check();
+            break;
+
+        case SPEC_GNDCEK_NO: // 接地检测
+            lcd_special_gnd_check();
+            break;
+
+        case SPEC_NBTL_M6_DISP_NO: // 窃电
+            lcd_special_check();
+            break;
+
+        default:
+
+            break;
+        }
+
+
+
+    }
+
+}
+
+/**********************************************************************
+**函数原型:	void menu_poweron_process(void)
+**函数作用:	显示处理函数-非低功耗模式
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void menu_poweron_process(void)
+{
+	
+		
+    carousel_rt_disp();      // 轮显模式实时执行
+    special_page_rt_disp();  // 特殊页面实时显示
+    lcd_special_mode_exit(); // 特殊页面模式退出判断
+	
+		if(!METER_LCD_FULL_FLAG)
+	 {// 非全显模式,刷新显示屏寄存器
+				if (uw_Delay_lcd_1ms == 0) {
+						// 20ms刷新一次lcd的寄存器数据(50hz)
+						uw_Delay_lcd_1ms = 20;
+						LCD_special(); // 特殊符号的显示
+						LCD_DISPLAY(); // 20ms刷新一下屏幕(50hz)
+				}
+			
+		}
+
+    if (uw_Delay_lcd_full_end_1ms == 0  && METER_LCD_FULL_FLAG) {
+        // 当前处于全显且全显时间到
+        METER_LCD_FULL_FLAG = 0;
+        lcd_disp_mode_recover_disp(Menu_Index); // 切换到指定页面
+    }
+
+    if (uw_Delay_page_1ms == 0 && (Lcd_disp_mode == LCD_PAGE_DISP)) {
+        // 轮显模式下, 页面切换时间到
+				uw_Delay_page_1ms = MENU_PAGE_SWITCH_TIMEOUT; // 重置时间
+        gui_lcd_Event |= FLAG_LCD_PAGE_DISP_BIT; // 轮显标记置位
+    }
+	
+	
+}
+
+
+
+/**********************************************************************
+**函数原型:	static void lcd_01_cuttomer_id_func(void)
+**函数作用:	客户id页面显示函数
+************************************************************************/
+static void lcd_01_cuttomer_id_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    sprintf(lcd_displaybuf, "0");
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_01_cuttomer_id_func(void)
+**函数作用:	表号前8位页面显示函数
+************************************************************************/
+static void lcd_02_METER_ID_first8_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    //    snprintf(lcd_displaybuf, 9 ,"%.8s",MainData.meter_info.meter_num );
+    memcpy(lcd_displaybuf, MainData.meter_info.meter_num, 8);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_02_METER_ID_remain_func(void)
+**函数作用:	表号后面几位 页面显示函数
+************************************************************************/
+static void lcd_02_METER_ID_remain_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    memcpy(lcd_displaybuf, MainData.meter_info.meter_num + 8, 4);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_03_For_act_power_func(void)
+**函数作用:	正向有功功率显示
+************************************************************************/
+static void lcd_03_For_act_power_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.for_act_power);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KW");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_04_Reve_act_power_func(void)
+**函数作用:	反向有功功率显示
+************************************************************************/
+static void lcd_04_Reve_act_power_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.reve_act_power);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KW");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_05_For_act_Energy_func(void)
+**函数作用:	正向有功电能显示
+************************************************************************/
+static void lcd_05_For_act_Energy_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.for_act_energy_all);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KWH");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_06_For_act_Energy_T1_func(void)
+**函数作用:	正向有功电能显示 T1
+************************************************************************/
+static void lcd_06_For_act_Energy_T1_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.for_act_energy_T1);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KWH");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_07_For_act_Energy_T2_func(void)
+**函数作用:	正向有功电能显示 T2
+************************************************************************/
+static void lcd_07_For_act_Energy_T2_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.for_act_energy_T2);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KWH");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_08_For_act_Energy_T3_func(void)
+**函数作用:	正向有功电能显示 T3
+************************************************************************/
+static void lcd_08_For_act_Energy_T3_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.for_act_energy_T3);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KWH");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_09_Reve_act_Energy_func(void)
+**函数作用:	反向有功电能显示
+************************************************************************/
+static void lcd_09_Reve_act_Energy_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.reve_act_energy_all);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KWH");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_10_Reve_act_Energy_T1_func(void)
+**函数作用:	反向有功电能显示 T1
+************************************************************************/
+static void lcd_10_Reve_act_Energy_T1_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.reve_act_energy_T1);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KWH");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_11_Reve_act_Energy_T2_func(void)
+**函数作用:	反向有功电能显示 T2
+************************************************************************/
+static void lcd_11_Reve_act_Energy_T2_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.reve_act_energy_T2);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KWH");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_12_Reve_act_Energy_T3_func(void)
+**函数作用:	反向有功电能显示 T3
+************************************************************************/
+static void lcd_12_Reve_act_Energy_T3_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.reve_act_energy_T3);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KWH");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_13_For_react_Energy_func(void)
+**函数作用:	正向无功电能
+************************************************************************/
+static void lcd_13_For_react_Energy_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.for_react_energy);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KVARh");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_14_Reve_react_Energy_func(void)
+**函数作用:	反向无功电能
+************************************************************************/
+static void lcd_14_Reve_react_Energy_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.reve_react_energy);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KVARh");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_15_Compensation_Reactive_ENERGY_func(void)
+**函数作用:	反向无功电能
+************************************************************************/
+static void lcd_15_Compensation_Reactive_ENERGY_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.react_compensation);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KVARh");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_16_Voltage_func(void)
+**函数作用:	电压
+************************************************************************/
+static void lcd_16_Voltage_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.volt);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("V");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_17_Current_func(void)
+**函数作用:	电流
+************************************************************************/
+static void lcd_17_Current_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.current);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("A");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_18_Neutral_Current_func(void)
+**函数作用:	中性电流
+************************************************************************/
+static void lcd_18_Neutral_Current_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.neutral_current);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("A");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_19_Power_Factor_func(void)
+**函数作用:	功率因数
+************************************************************************/
+static void lcd_19_Power_Factor_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.power_factor);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_20_Apparent_power_func(void)
+**函数作用:	视在功率
+************************************************************************/
+static void lcd_20_Apparent_power_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.apparent_power);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("A");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_21_Current_time_func(void)
+**函数作用:	当前时间
+************************************************************************/
+static void lcd_21_Current_time_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x:%02x:%02x", rTime.Hours, rTime.Minutes, rTime.Seconds);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_22_Current_date_func(void)
+**函数作用:	当前日期
+************************************************************************/
+static void lcd_22_Current_date_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x-%02x-%02x", rTime.Year, rTime.Month, rTime.Date);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_23_Constant_meter_func(void)
+**函数作用:	脉冲常量
+************************************************************************/
+static void lcd_23_Constant_meter_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%d", METER_CONSTANT_METER);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_24_Status_Tampering_func(void)
+**函数作用:	篡改状态
+************************************************************************/
+static void lcd_24_Status_Tampering_func(void)
+{
+    char status_str[9] = {0};
+    Down_3shortNum_Reload_up(current_page->coding);
+
+    for (uint8_t i = 0; i < 8; i++)
+    {
+        status_str[i] = (MainData.event_data.tampering_status & (1 << i)) ? ('0' + i) : '_';
+    }
+
+    snprintf(lcd_displaybuf, 9, "%s", status_str);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_25_Power_limiter_setting_func(void)
+**函数作用:	功率限制
+************************************************************************/
+static void lcd_25_Power_limiter_setting_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%d", METER_MAX_VOLT * METER_MAX_CURRENT);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_26_Number_of_trips_to_overload_func(void)
+**函数作用:	过载跳闸次数
+************************************************************************/
+static void lcd_26_Number_of_trips_to_overload_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%d", MainData.event_data.overload_trip_nums);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_27_Number_of_power_outage_func(void)
+**函数作用:	掉电次数
+************************************************************************/
+static void lcd_27_Number_of_power_outage_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%d", MainData.event_data.power_outage_nums);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_28_Number_of_terminal_lids_open_func(void)
+**函数作用:	终端盖开盖次数
+************************************************************************/
+static void lcd_28_Number_of_terminal_lids_open_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%d", MainData.event_data.terminal_lid_open_nums);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_29_Number_of_meter_caps_open_func(void)
+**函数作用:	表盖开盖次数
+************************************************************************/
+static void lcd_29_Number_of_meter_caps_open_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%d", MainData.event_data.meter_caps_open_nums);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_30_Total_Number_tampering_incidents_func(void)
+**函数作用:	篡改事件总数
+************************************************************************/
+static void lcd_30_Total_Number_tampering_incidents_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%d", MainData.event_data.tampering_incident_nums);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_31_Current_rms_phase_current_diff_func(void)
+**函数作用:	电流差均方根相电流
+************************************************************************/
+static void lcd_31_Current_rms_phase_current_diff_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.current_rms_phase_current_diff);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("A");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_32_Neutral_current_rms_incident_current_diff_func(void)
+**函数作用:	中性电流均方根入射电流差
+************************************************************************/
+static void lcd_32_Neutral_current_rms_incident_current_diff_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.neutral_current_rms_incident_current_diff);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("A");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_33_final_tempering_time_ymd_func(void)
+**函数作用:	最终篡改时间(年月日)
+************************************************************************/
+static void lcd_33_final_tempering_time_ymd_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x-%02x-%02x", MainData.event_data.final_tampering_time[0],
+             MainData.event_data.final_tampering_time[1],
+             MainData.event_data.final_tampering_time[2]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_33_final_tempering_time_hms_func(void)
+**函数作用:	最终篡改时间(时分秒)
+************************************************************************/
+static void lcd_33_final_tempering_time_hms_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x:%02x:%02x", MainData.event_data.final_tampering_time[3],
+             MainData.event_data.final_tampering_time[4],
+             MainData.event_data.final_tampering_time[5]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_34_Energy_consumed_all_last_month_func(void)
+**函数作用:	上月消耗总电能
+************************************************************************/
+static void lcd_34_Energy_consumed_all_last_month_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.energy_consumed_all_last_month);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KWH");
+}
+
+/**********************************************************************
+
+**函数原型:	static void lcd_35_Energy_consumed_all_last2_month_func(void)
+**函数作用:	过去两个月消耗能源
+************************************************************************/
+static void lcd_35_Energy_consumed_all_last2_month_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.energy_consumed_all_last2_month);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KWH");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_36_Energy_consumed_all_last3_month_func(void)
+**函数作用:	过去3个月消耗能源
+************************************************************************/
+static void lcd_36_Energy_consumed_all_last3_month_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.energy_consumed_all_last3_month);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+    Down_Character_Reload_uint("KWH");
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_37_last_overload_trip_time_ymd_func(void)
+**函数作用:	上次过载跳闸时间(年月日)
+************************************************************************/
+static void lcd_37_last_overload_trip_time_ymd_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x-%02x-%02x", MainData.event_data.final_overload_trip_time[0],
+             MainData.event_data.final_overload_trip_time[1],
+             MainData.event_data.final_overload_trip_time[2]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_37_last_overload_trip_time_hms_func(void)
+**函数作用:	上次过载跳闸时间(时分秒)
+************************************************************************/
+static void lcd_37_last_overload_trip_time_hms_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x:%02x:%02x", MainData.event_data.final_overload_trip_time[3],
+             MainData.event_data.final_overload_trip_time[4],
+             MainData.event_data.final_overload_trip_time[5]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_38_last_2nd_overload_trip_time_ymd_func(void)
+**函数作用:	最后第二次过载跳闸时间 (年月日)
+************************************************************************/
+static void lcd_38_last_2nd_overload_trip_time_ymd_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x-%02x-%02x", MainData.event_data.last_2nd_overload_trip_time[0],
+             MainData.event_data.last_2nd_overload_trip_time[1],
+             MainData.event_data.last_2nd_overload_trip_time[2]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_38_last_2nd_overload_trip_time_hms_func(void)
+**函数作用:	最后第二次过载跳闸时间 (时分秒)
+************************************************************************/
+static void lcd_38_last_2nd_overload_trip_time_hms_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x:%02x:%02x", MainData.event_data.last_2nd_overload_trip_time[3],
+             MainData.event_data.last_2nd_overload_trip_time[4],
+             MainData.event_data.last_2nd_overload_trip_time[5]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_39_last_power_outage_time_ymd_func(void)
+**函数作用:	上次停电时间 (年月日)
+************************************************************************/
+static void lcd_39_last_power_outage_time_ymd_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x-%02x-%02x", MainData.event_data.last_power_outage_time[0],
+             MainData.event_data.last_power_outage_time[1],
+             MainData.event_data.last_power_outage_time[2]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_39_last_power_outage_time_hms_func(void)
+**函数作用:	上次停电时间 (时分秒)
+************************************************************************/
+static void lcd_39_last_power_outage_time_hms_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x:%02x:%02x", MainData.event_data.last_power_outage_time[3],
+             MainData.event_data.last_power_outage_time[4],
+             MainData.event_data.last_power_outage_time[5]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_40_last_power_source_wentout_time_ymd_func(void)
+**函数作用:	上次电源断电时间  (年月日)
+************************************************************************/
+static void lcd_40_last_power_source_wentout_time_ymd_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x-%02x-%02x", MainData.event_data.last_power_source_wentout_time[0],
+             MainData.event_data.last_power_source_wentout_time[1],
+             MainData.event_data.last_power_source_wentout_time[2]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_40_last_power_source_wentout_time_hms_func(void)
+**函数作用:	上次电源断电时间  (时分秒)
+************************************************************************/
+static void lcd_40_last_power_source_wentout_time_hms_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x:%02x:%02x", MainData.event_data.last_power_source_wentout_time[3],
+             MainData.event_data.last_power_source_wentout_time[4],
+             MainData.event_data.last_power_source_wentout_time[5]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_41_last_terminal_closing_time_ymd_func(void)
+**函数作用:	最后一次终端盖开盖时间(年月日)
+************************************************************************/
+static void lcd_41_last_terminal_closing_time_ymd_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x-%02x-%02x", MainData.event_data.last_terminal_closing_time[0],
+             MainData.event_data.last_terminal_closing_time[1],
+             MainData.event_data.last_terminal_closing_time[2]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_41_last_terminal_closing_time_hms_func(void)
+**函数作用:	最后一次终端盖开盖时间(时分秒)
+************************************************************************/
+static void lcd_41_last_terminal_closing_time_hms_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x:%02x:%02x", MainData.event_data.last_terminal_closing_time[3],
+             MainData.event_data.last_terminal_closing_time[4],
+             MainData.event_data.last_terminal_closing_time[5]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_42_last2nd_terminal_closing_time_ymd_func(void)
+**函数作用:	倒数第二次终端开盖时间(年月日)
+************************************************************************/
+static void lcd_42_last2nd_terminal_closing_time_ymd_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x-%02x-%02x", MainData.event_data.last2nd_terminal_closing_time[0],
+             MainData.event_data.last2nd_terminal_closing_time[1],
+             MainData.event_data.last2nd_terminal_closing_time[2]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_42_last2nd_terminal_closing_time_hms_func(void)
+**函数作用:	倒数第二次终端开盖时间(时分秒)
+************************************************************************/
+static void lcd_42_last2nd_terminal_closing_time_hms_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x:%02x:%02x", MainData.event_data.last2nd_terminal_closing_time[3],
+             MainData.event_data.last2nd_terminal_closing_time[4],
+             MainData.event_data.last2nd_terminal_closing_time[5]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_43_meter_cover_last_opened_time_ymd_func(void)
+**函数作用:	表盖上次打开时间 (年月日)
+************************************************************************/
+static void lcd_43_meter_cover_last_opened_time_ymd_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x-%02x-%02x", MainData.event_data.last_meter_cover_open_time[0],
+             MainData.event_data.last_meter_cover_open_time[1],
+             MainData.event_data.last_meter_cover_open_time[2]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_43_meter_cover_last_opened_time_hms_func(void)
+**函数作用:	表盖上次打开时间 (时分秒)
+************************************************************************/
+static void lcd_43_meter_cover_last_opened_time_hms_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x:%02x:%02x", MainData.event_data.last_meter_cover_open_time[3],
+             MainData.event_data.last_meter_cover_open_time[4],
+             MainData.event_data.last_meter_cover_open_time[5]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_LCD_44_Maximum_power_this_month_func(void)
+**函数作用:	本月最大功率
+************************************************************************/
+static void lcd_44_Maximum_power_this_month_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%.2f", lcd_disp_dat.maximum_power_this_month);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_45_Maximum_power_this_month_time_ymd_func(void)
+**函数作用:	本月最大功率时间 (年月日)
+************************************************************************/
+static void lcd_45_Maximum_power_this_month_time_ymd_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x-%02x-%02x", MainData.event_data.maximum_power_this_month_time[0],
+             MainData.event_data.maximum_power_this_month_time[1],
+             MainData.event_data.maximum_power_this_month_time[2]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_Maximum_power_this_month_time_hms_func(void)
+**函数作用:	本月最大功率时间 (时分秒)
+************************************************************************/
+static void lcd_45_Maximum_power_this_month_time_hms_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%02x:%02x:%02x", MainData.event_data.maximum_power_this_month_time[3],
+             MainData.event_data.maximum_power_this_month_time[4],
+             MainData.event_data.maximum_power_this_month_time[5]);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_46_Hardware_Version_func(void)
+**函数作用:	硬件版本
+************************************************************************/
+static void lcd_46_Hardware_Version_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%s", MRTER_HARDWARE_VERSION);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_47_Software_Version_func(void)
+**函数作用:	软件版本
+************************************************************************/
+static void lcd_47_Software_Version_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "%s", MRTER_SOFTWARE_VERSION);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_48_Checksum_Software_features_func(void)
+**函数作用:	校验和软件+功能
+************************************************************************/
+static void lcd_48_Checksum_Software_features_func(void) //
+{
+    Down_3shortNum_Reload_up(current_page->coding);
+    snprintf(lcd_displaybuf, 9, "0");
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/*****************************************************************************************************
+ **** @brief   : LCD界面分配表
+ ******************************************************************************************************/
+const lcd_page_fun_t LCD_PAGE_COLLECTIONS[100] = {  
+    // energy register
+    // 一级菜单
+    {.page = LCD_01_CUSTOMER_ID, .coding = 1, .page_display = lcd_01_cuttomer_id_func, .page_exec_type = LCD_PAGE_EXEC_ONCETIME},
+    {.page = LCD_02_METER_ID_first8, .coding = 2, .page_display = lcd_02_METER_ID_first8_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_02_METER_ID_last, .coding = 2, .page_display = lcd_02_METER_ID_remain_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_03_For_Active_power, .coding = 3, .page_display = lcd_03_For_act_power_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_04_Reve_Active_power, .coding = 4, .page_display = lcd_04_Reve_act_power_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_05_For_Active_ENERGY, .coding = 5, .page_display = lcd_05_For_act_Energy_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_06_For_Active_ENERGY_T1, .coding = 6, .page_display = lcd_06_For_act_Energy_T1_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_07_For_Active_ENERGY_T2, .coding = 7, .page_display = lcd_07_For_act_Energy_T2_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_08_For_Active_ENERGY_T3, .coding = 8, .page_display = lcd_08_For_act_Energy_T3_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_09_Reve_Active_ENERGY, .coding = 9, .page_display = lcd_09_Reve_act_Energy_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_10_Reve_Active_ENERGY_T1, .coding = 10, .page_display = lcd_10_Reve_act_Energy_T1_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_11_Reve_Active_ENERGY_T2, .coding = 11, .page_display = lcd_11_Reve_act_Energy_T2_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_12_Reve_Active_ENERGY_T3, .coding = 12, .page_display = lcd_12_Reve_act_Energy_T3_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_13_For_Reactive_ENERGY, .coding = 13, .page_display = lcd_13_For_react_Energy_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_14_Reve_Reactive_ENERGY, .coding = 14, .page_display = lcd_14_Reve_react_Energy_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_15_Compensation_Reactive_ENERGY, .coding = 15, .page_display = lcd_15_Compensation_Reactive_ENERGY_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_16_Voltage, .coding = 16, .page_display = lcd_16_Voltage_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_17_Current, .coding = 17, .page_display = lcd_17_Current_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_18_Neutral_Current, .coding = 18, .page_display = lcd_18_Neutral_Current_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_19_Power_Factor, .coding = 19, .page_display = lcd_19_Power_Factor_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_20_Apparent_power, .coding = 20, .page_display = lcd_20_Apparent_power_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_21_Current_time, .coding = 21, .page_display = lcd_21_Current_time_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_22_Current_date, .coding = 22, .page_display = lcd_22_Current_date_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_23_Constant_meter, .coding = 23, .page_display = lcd_23_Constant_meter_func, .page_exec_type = LCD_PAGE_EXEC_ONCETIME},
+    {.page = LCD_24_Status_Tampering, .coding = 24, .page_display = lcd_24_Status_Tampering_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_25_Power_limiter_setting, .coding = 25, .page_display = lcd_25_Power_limiter_setting_func, .page_exec_type = LCD_PAGE_EXEC_ONCETIME},
+    {.page = LCD_26_Number_of_trips_to_overload, .coding = 26, .page_display = lcd_26_Number_of_trips_to_overload_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_27_Number_of_power_outage, .coding = 27, .page_display = lcd_27_Number_of_power_outage_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_28_Number_of_terminal_lids_open, .coding = 28, .page_display = lcd_28_Number_of_terminal_lids_open_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_29_Number_of_meter_caps_open, .coding = 29, .page_display = lcd_29_Number_of_meter_caps_open_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_30_Total_Number_tampering_incidents, .coding = 30, .page_display = lcd_30_Total_Number_tampering_incidents_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_31_Current_rms_phase_current_diff, .coding = 31, .page_display = lcd_31_Current_rms_phase_current_diff_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_32_Neutral_current_rms_incident_current_diff, .coding = 32, .page_display = lcd_32_Neutral_current_rms_incident_current_diff_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_33_final_tempering_time_ymd, .coding = 33, .page_display = lcd_33_final_tempering_time_ymd_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_33_final_tempering_time_hms, .coding = 33, .page_display = lcd_33_final_tempering_time_hms_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_34_Energy_consumed_all_last_month, .coding = 34, .page_display = lcd_34_Energy_consumed_all_last_month_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_35_Energy_consumed_all_last2_month, .coding = 35, .page_display = lcd_35_Energy_consumed_all_last2_month_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_36_Energy_consumed_all_last3_month, .coding = 36, .page_display = lcd_36_Energy_consumed_all_last3_month_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_37_last_overload_trip_time_ymd, .coding = 37, .page_display = lcd_37_last_overload_trip_time_ymd_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_37_last_overload_trip_time_hms, .coding = 37, .page_display = lcd_37_last_overload_trip_time_hms_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_38_last_2nd_overload_trip_time_ymd, .coding = 38, .page_display = lcd_38_last_2nd_overload_trip_time_ymd_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_38_last_2nd_overload_trip_time_hms, .coding = 38, .page_display = lcd_38_last_2nd_overload_trip_time_hms_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_39_last_power_outage_time_ymd, .coding = 39, .page_display = lcd_39_last_power_outage_time_ymd_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_39_last_power_outage_time_hms, .coding = 39, .page_display = lcd_39_last_power_outage_time_hms_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_40_last_power_source_wentout_time_ymd, .coding = 40, .page_display = lcd_40_last_power_source_wentout_time_ymd_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_40_last_power_source_wentout_time_hms, .coding = 40, .page_display = lcd_40_last_power_source_wentout_time_hms_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_41_last_terminal_closing_time_ymd, .coding = 41, .page_display = lcd_41_last_terminal_closing_time_ymd_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_41_last_terminal_closing_time_hms, .coding = 41, .page_display = lcd_41_last_terminal_closing_time_hms_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_42_last2nd_terminal_closing_time_ymd, .coding = 42, .page_display = lcd_42_last2nd_terminal_closing_time_ymd_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_42_last2nd_terminal_closing_time_hms, .coding = 42, .page_display = lcd_42_last2nd_terminal_closing_time_hms_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_43_meter_cover_last_opened_time_ymd, .coding = 43, .page_display = lcd_43_meter_cover_last_opened_time_ymd_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_43_meter_cover_last_opened_time_hms, .coding = 43, .page_display = lcd_43_meter_cover_last_opened_time_hms_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_44_Maximum_power_this_month, .coding = 44, .page_display = lcd_44_Maximum_power_this_month_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_45_Maximum_power_this_month_time_ymd, .coding = 45, .page_display = lcd_45_Maximum_power_this_month_time_ymd_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_45_Maximum_power_this_month_time_hms, .coding = 45, .page_display = lcd_45_Maximum_power_this_month_time_hms_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+    {.page = LCD_46_Hardware_Version, .coding = 46, .page_display = lcd_46_Hardware_Version_func, .page_exec_type = LCD_PAGE_EXEC_ONCETIME},
+    {.page = LCD_47_Software_Version, .coding = 47, .page_display = lcd_47_Software_Version_func, .page_exec_type = LCD_PAGE_EXEC_ONCETIME},
+    {.page = LCD_48_Checksum_Software_features, .coding = 48, .page_display = lcd_48_Checksum_Software_features_func, .page_exec_type = LCD_PAGE_EXEC_REALTIME},
+
+};
+
+/**********************************************************************
+**函数原型:	static void lcd_special_more_power(void)
+**函数作用:	功率过载显示函数
+************************************************************************/
+void lcd_special_more_power(void)
+{
+    snprintf(lcd_displaybuf, 9, "DY-MORE");
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_special_DISCONN(void)
+**函数作用:	连续过载5次,断开继电器显示
+************************************************************************/
+void lcd_special_DISCONN(void)
+{
+    snprintf(lcd_displaybuf, 9, "DISCONNC");
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_special_check(void)
+**函数作用:	篡改
+************************************************************************/
+void lcd_special_check(void)
+{
+    snprintf(lcd_displaybuf, 9, " CHECK ");
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_special_err_disp(void)
+**函数作用:	内部错误码显示
+************************************************************************/
+void lcd_special_err_disp(void)
+{
+    snprintf(lcd_displaybuf, 9, " ERR%02d ", lcd_disp_err_code);
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_special_meter_cover_disp(void)
+**函数作用:	表盖打开或者破坏
+************************************************************************/
+void lcd_special_meter_cover_disp(void)
+{
+    snprintf(lcd_displaybuf, 9, "DAMAGED");
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_special_terminal_cover_disp(void)
+**函数作用:	终端盖打开或者破坏
+************************************************************************/
+void lcd_special_terminal_cover_disp(void)
+{
+    snprintf(lcd_displaybuf, 9, "CLOSE-TR");
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_special_instalation_check(void)
+**函数作用: 安装检测
+************************************************************************/
+void lcd_special_instalation_check(void)
+{
+    snprintf(lcd_displaybuf, 9, "INSCEK");
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+
+**函数原型:	static void lcd_special_gnd_check(void)
+**函数作用: 接地检测
+************************************************************************/
+void lcd_special_gnd_check(void)
+{
+    snprintf(lcd_displaybuf, 9, "GNDCEK");
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_special_gnd_check(void)
+**函数作用: 重新连接准备
+************************************************************************/
+void lcd_special_ready_on(void)
+{
+    snprintf(lcd_displaybuf, 9, "READY ON");
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+
+**函数原型:	static void lcd_special_empty_data(void)
+**函数作用: 空数据
+************************************************************************/
+void lcd_special_empty_data(void)
+{
+    snprintf(lcd_displaybuf, 9, "NOTHING");
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}
+
+/**********************************************************************
+**函数原型:	static void lcd_special_empty_data(void)
+**函数作用: 空数据
+************************************************************************/
+void lcd_special_default_page(void)
+{
+    snprintf(lcd_displaybuf, 9, " ERR___ ");
+    Down_bit14Character_Reload_down(lcd_displaybuf);
+}

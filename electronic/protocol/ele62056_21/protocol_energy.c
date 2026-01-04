@@ -4476,7 +4476,8 @@ void his_energy_update(void)
 								
 							Delay_ms(5);
 						
-							
+
+						
 							energy_premonth_energy.energy_total = 	EM_DATA.opositive_active_total_power - energy_premonth_total.energy_total;
 							energy_premonth_energy.energy_rate1 = 	EM_DATA.opositive_active_rate1_power - energy_premonth_total.energy_rate1;
 							energy_premonth_energy.energy_rate2 = 	EM_DATA.opositive_active_rate2_power - energy_premonth_total.energy_rate2;

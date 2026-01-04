@@ -4,147 +4,99 @@
 ****摘    要：■rtc时钟模块
 ******************************************************************************************************/
 #include "main.h"
-uint8_t combineLastFourBits(uint8_t num1, uint8_t num2);
 
-uint8_t combineLastFourBits(uint8_t num1, uint8_t num2)
-{
-    // 取出num1和num2的后四位
-    uint8_t lastFourBits_num1 = num1 & 0xF;
-    uint8_t lastFourBits_num2 = num2 & 0xF;
 
-    // 将两个数的后四位合并
-    uint8_t combined = (lastFourBits_num1 << 4) | lastFourBits_num2;
 
-    return combined;
-}
-#include "rtc.h"
+
 RTC_TimeTypeDef rTime = {0};
+
+
+// 时间保存
+void time_update_storage(void)
+{
+    // 时间保存
+    MainData.em_special.meter_save_rtime.e2_rtime.Year = rTime.Year;
+    MainData.em_special.meter_save_rtime.e2_rtime.Month = rTime.Month;
+    MainData.em_special.meter_save_rtime.e2_rtime.Date = rTime.Date;
+    MainData.em_special.meter_save_rtime.e2_rtime.Hours = rTime.Hours;
+    MainData.em_special.meter_save_rtime.e2_rtime.Minutes = rTime.Minutes;
+    MainData.em_special.meter_save_rtime.e2_rtime.Seconds = rTime.Seconds;
+    MainData.em_special.meter_save_rtime.e2_rtime.WeekDay = rTime.WeekDay;
+	// 时区也保存
+    MainData.em_special.meter_save_rtime.time_zone = clock1.timeZone; 
+	// 保存rtc时间到e2
+	eeprom_stroage_process(Operation_Write, Running_Status, (uint8_t*)&MainData.em_special, sizeof(MainData.em_special));
+}
+
+
+
 void rtc_init(void)
 {
-    RTC_TimeTypeDef Time_Struct;
-    IRQn_Type	interrupt_IRQn;
-    RTC->DIV = 0x3ffffff;
-    /* Enable IOA3 special function PLLDIV output */
-//  GPIOA_AFConfig(PMUIO3_AF_PLLDIV, ENABLE);
-    /* PLLDIV output frequency 1 Hz */
-    RTC_PLLDIVConfig(1);
-    /* Enable RTC PLLDIV output */
-//  RTC_PLLDIVOutputCmd(ENABLE);
-//	RTC_INTConfig(RTC_INT_WKUSEC,ENABLE);
-//	interrupt_IRQn = RTC_IRQn;
-//	CORTEX_SetPriority_ClearPending_EnableIRQ(interrupt_IRQn, 2);
+    /* Initializes FLASH 1USCYCLE. */
+    FLASH_CycleInit();
 
-//		Time_Struct.Year    = 0x25;
-//		Time_Struct.Month   = 0x01;
-//		Time_Struct.Date    = 0x01;
-//		Time_Struct.Hours   = 0x00;
-//		Time_Struct.Minutes = 0x00;
-//		Time_Struct.Seconds = 0x00;
-//		Time_Struct.WeekDay = 0x03;
-    Time_Struct.Year    = (uint8_t)MainData.mytmstruct.tm_year;
-    Time_Struct.Month   = (uint8_t)MainData.mytmstruct.tm_mon;
-    Time_Struct.Date    = (uint8_t)MainData.mytmstruct.tm_mday;
-    Time_Struct.Hours   = (uint8_t)MainData.mytmstruct.tm_hour;
-    Time_Struct.Minutes = (uint8_t)MainData.mytmstruct.tm_min;
-    Time_Struct.Seconds = (uint8_t)MainData.mytmstruct.tm_sec;
-    Time_Struct.WeekDay = 0x03;
-    RTC_SetTime(&Time_Struct);
+    if(MainData.em_special.rct_init_flag == 0)
+    {
+
+        rTime.Year    = 0x17;
+        rTime.Month   = 0x10;
+        rTime.Date    = 0x10;
+        rTime.Hours   = 0x10;
+        rTime.Minutes = 0x10;
+        rTime.Seconds = 0x10;
+        rTime.WeekDay = 0x02;
+        RTC_SetTime(&rTime, RTC_ACCURATE);
+
+        rtc_cal_init();			 // rtc校时初始化
+        Delay_ms(10);
+        MainData.em_special.rct_init_flag = 1 ;
+		eeprom_stroage_process(Operation_Write, Running_Status, (uint8_t*)&MainData.em_special, sizeof(MainData.em_special));
+
+        log_print(LL_ALL, "first init rtc");
+        Delay_ms(10);
+
+    }
+    else
+    {
+        rTime.Year    = MainData.em_special.meter_save_rtime.e2_rtime.Year;
+        rTime.Month   = MainData.em_special.meter_save_rtime.e2_rtime.Month;
+        rTime.Date    = MainData.em_special.meter_save_rtime.e2_rtime.Date;
+        rTime.Hours   = MainData.em_special.meter_save_rtime.e2_rtime.Hours;
+        rTime.Minutes = MainData.em_special.meter_save_rtime.e2_rtime.Minutes;
+        rTime.Seconds = MainData.em_special.meter_save_rtime.e2_rtime.Seconds;
+        rTime.WeekDay = MainData.em_special.meter_save_rtime.e2_rtime.WeekDay;
+        RTC_SetTime(&rTime, RTC_ACCURATE);
+
+        clock1.timeZone = MainData.em_special.meter_save_rtime.time_zone; // 时区恢复
+        rtc_cal_init();			 // rtc校时初始化
+
+        rtime_to_gxclock(); // rtime 初始化clock1
 
 
+        ALARM_CLK_LOSS_FLAG = 1; //时钟丢失标记
+        gui_err_Event |= FLAG_ERR_RTC_LOSS; // 写一条时钟丢失事件
+//        gui_write_ee_flash_Event |= FLAG_WRITE_EE_RTC_LOSS_EVENT;
+    }
 }
 
 
-void rtc_write_chage(void)
-{
-    RTC_TimeTypeDef Time_Struct;
-    IRQn_Type	interrupt_IRQn;
-    RTC->DIV = 0x3ffffff;
-    /* Enable IOA3 special function PLLDIV output */
-//  GPIOA_AFConfig(PMUIO3_AF_PLLDIV, ENABLE);
-    /* PLLDIV output frequency 1 Hz */
-    RTC_PLLDIVConfig(1);
-    /* Enable RTC PLLDIV output */
-//  RTC_PLLDIVOutputCmd(ENABLE);
-//	RTC_INTConfig(RTC_INT_WKUSEC,ENABLE);
-//	interrupt_IRQn = RTC_IRQn;
-//	CORTEX_SetPriority_ClearPending_EnableIRQ(interrupt_IRQn, 2);
 
-    /* Set time */
-    //Year
-    uint8_t Year1 = MainData.time_clock.clock_data[2];
-    uint8_t Year2 = MainData.time_clock.clock_data[3];
-    uint8_t Year = combineLastFourBits(Year1, Year2);
-    uart2_sendbuf(&Year, 1);
-
-
-    //Month
-    uint8_t Month1 = MainData.time_clock.clock_data[4];
-    uint8_t Month2 = MainData.time_clock.clock_data[5];
-    uint8_t Month = combineLastFourBits(Month1, Month2);
-    //uart0_SendBuf(&Month,1);
-
-    //Date
-    uint8_t Date1 = MainData.time_clock.clock_data[6];
-    uint8_t Date2 = MainData.time_clock.clock_data[7];
-    uint8_t Date = combineLastFourBits(Date1, Date2);
-
-    //Week
-    uint8_t Week1 = MainData.time_clock.clock_data[8];
-    uint8_t Week2 = MainData.time_clock.clock_data[9];
-    uint8_t Week = combineLastFourBits(Week1, Week2);
-
-    //Hours
-    uint8_t Hours1 = MainData.time_clock.clock_data[10];
-    uint8_t Hours2 = MainData.time_clock.clock_data[11];
-    uint8_t Hours = combineLastFourBits(Hours1, Hours2);
-
-    //Minutes
-    uint8_t Minutes1 = MainData.time_clock.clock_data[12];
-    uint8_t Minutes2 = MainData.time_clock.clock_data[13];
-    uint8_t Minutes = combineLastFourBits(Minutes1, Minutes2);
-
-    //Seconds
-    uint8_t Seconds1 = MainData.time_clock.clock_data[14];
-    uint8_t Seconds2 = MainData.time_clock.clock_data[15];
-    uint8_t Seconds = combineLastFourBits(Seconds1, Seconds2);
-
-
-    /* 2017-10-10 10:10:10 Tuesday */
-    Time_Struct.Year    = Year;
-    Time_Struct.Month   = Month;
-    Time_Struct.Date    = Date;
-    Time_Struct.Hours   = Hours;
-    Time_Struct.Minutes = Minutes;
-    Time_Struct.Seconds = Seconds;
-    Time_Struct.WeekDay = Week;
-    RTC_SetTime(&Time_Struct);
-
-
-
-
-}
 
 
 void RTC_IRQHandler(void)
 {
-    if(RTC_GetINTStatus(RTC_INTSTS_WKUMIN))
+    if (RTC_GetINTStatus(RTC_INTSTS_WKUHOUR))   //睡眠模式下, 校时结束就睡眠
     {
-        RTC_ClearINTStatus(RTC_INTSTS_WKUMIN);
+        RTC_ClearINTStatus(RTC_INTSTS_WKUHOUR);
 
-        if(ANA_GetStatus(ANA_STATUS_VDCINDROP))  //停电
+        if (PMU_GetVDCINDropStatus() == 1 && METER_SLEEP_STATUS == 1)
         {
-            RTC_WakeUpFlg = 0x55AA;
+            //掉电且当前为低功耗模式
+            gui_system_Event |= FLAG_ET_LP_RTCCAL; // 低功耗哦rtc唤醒校时事件标志
         }
-        else   //有电
-        {
-
-        }
-
     }
-
-    RTC_ClearINTStatus((~RTC_INTSTS_WKUMIN) & 0x1FE); //清除其他中断标志位
-
 }
+
 /**********************************************************************
 **函数原型:	void rtc_time_update(void)
 **函数作用:	rtc时间加载
@@ -154,34 +106,24 @@ void RTC_IRQHandler(void)
 ************************************************************************/
 void rtc_time_update(void)
 {
-    if(uw_Delay_rtc_1ms == 0)
-    {
-        uw_Delay_rtc_1ms = 1000;
-        RTC_GetTime(&rTime);
-        MainData.mytmstruct.tm_sec  = rTime.Seconds;
-        MainData.mytmstruct.tm_min  = rTime.Minutes;
-        MainData.mytmstruct.tm_hour = rTime.Hours;
-        MainData.mytmstruct.tm_mday = rTime.Date;
-        MainData.mytmstruct.tm_mon  = rTime.Month;
-        MainData.mytmstruct.tm_year = rTime.Year;
-        MainData.mytmstruct.tm_wday = rTime.WeekDay;
-
-
-    }
+    RTC_GetTime(&rTime, RTC_INACCURATE);
+    rtime_to_gxclock();
 }
 
-void rtc_time_transfer(void)
+// 将rtc的时间,转化成具体的rtime时间
+void rtime_to_gxclock(void)
 {
-    RTC_GetTime(&rTime);
-    MainData.mytmstruct.tm_sec  = rTime.Seconds;
-    MainData.mytmstruct.tm_min  = rTime.Minutes;
-    MainData.mytmstruct.tm_hour = rTime.Hours;
-    MainData.mytmstruct.tm_mday = rTime.Date;
-    MainData.mytmstruct.tm_mon  = rTime.Month;
-    MainData.mytmstruct.tm_year = rTime.Year;
-    MainData.mytmstruct.tm_wday = rTime.WeekDay;
+    time_init(&clock1.time, 2000 + ByteBCD2HEX(rTime.Year),
+              ByteBCD2HEX(rTime.Month),
+              ByteBCD2HEX(rTime.Date),
+              ByteBCD2HEX(rTime.Hours),
+              ByteBCD2HEX(rTime.Minutes),
+              ByteBCD2HEX(rTime.Seconds),
+              0, 0);
 
+    time_now(&(clock1.time), 1);
 }
+
 
 
 

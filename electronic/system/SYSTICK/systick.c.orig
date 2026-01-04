@@ -1,0 +1,119 @@
+/*****************************************************************************************************
+****公司名称：■无锡中仪智能科技有限公司
+****文件名称：■systick.c
+****摘    要：■滴答定时器模块包含了1ms级别的软件延时
+******************************************************************************************************/
+#include "main.h"
+
+INT8UBIT un8_DL_BitVar = {0};
+uint32_t uw_Delay1ms[MAX_TIMER_32_COUNT] = {0};
+
+volatile uint32_t delay_ticks = 0; 
+/**********************************************************************
+**函数原型:	void systick_init(void)
+**函数作用:	滴答定时器初始化
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void systick_init(void)
+{
+    /* Enable SysTick timer and its interrupt to generate interrupt(1ms) */
+    CORTEX_SystemTick_Config(systick_TicksNumb);
+}
+
+ // 全局计时变量
+
+/**********************************************************************
+**函数原型:	void Delay_ms(uint32_t times)
+**函数作用:	定时器延时
+**入口参数:	uint32_t times     ms级别
+**出口参数:	无
+**备    注:
+************************************************************************/
+void Delay_ms(uint32_t times)
+{
+	
+	    uint32_t start = delay_ticks;
+			while ((delay_ticks - start) < times);  // 等待时间到达
+
+
+	
+}
+
+
+// 涉及到 systick 定时处理函数
+void systick_time_inc(void)
+{
+	
+    if (time_update_storage_1ms == 0) {
+        // 时间保存触发
+        time_update_storage_1ms = 3600000;
+        gui_timer_Event |= FLAG_ETTIM_SAVERTCTIME;
+    }
+		
+		
+		if(METER_SLEEP_STATUS == 0)
+		{
+
+				if (uw_Delay_key_1ms == 0) {
+						// 按键的检测
+						key_scan();
+						uncap_scan(); // 开关盖检测
+						uw_Delay_key_1ms = 10;
+				}
+
+
+				if(uw_Delay_em_checksum_1ms == 0 && METER_EM_NORMAL_FLAG){//1s检测一次计量checksum
+						uw_Delay_em_checksum_1ms = 1000; //重置时间
+						gui_system_Event |= FLAG_ET_CHECKSUM;
+				}
+		}
+
+		
+		
+		
+}
+
+
+
+
+/**
+  * @brief  This function handles SysTick Handler.
+  * @param  None
+  * @retval None
+  */
+/**********************************************************************
+**函数原型:	void SysTick_Handler(void)
+**函数作用:	滴答定时器1ms中断
+**入口参数:	无
+**出口参数:	无
+**备    注: systick interrupt(1ms)
+************************************************************************/
+void SysTick_Handler(void)
+{
+
+		delay_ticks++; //延时tick时间增加
+	
+	
+    bit_1msOn = 1;
+
+    if (1) {
+        unsigned long	ul_i = 0;
+
+        if (bit_1msOn) {
+            bit_1msOn = 0;
+
+            for (ul_i = 0; ul_i < MAX_TIMER_32_COUNT; ul_i++) {
+                if (uw_Delay1ms[ul_i]) {
+                    uw_Delay1ms[ul_i]--;
+                }
+            }
+        }
+    }
+		
+		
+		overload_time_inc(); // 过载时间累加
+
+		
+}

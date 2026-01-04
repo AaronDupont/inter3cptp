@@ -17,26 +17,18 @@
 ******************************************************************************************************/
 uint8_t eeprom_init(void)
 {
-
     myiic_init();
 
     if (eeprom_check())
     {
-//		log_print(LL_ALL, "DataLayer storage init success !!!\r\n");
-        for(uint8_t i = 0; i < (uint8_t)DATALAYER_OPERATION_MAX; i++)
-        {
-            DataLayer_operation(MAINDATA_READ, (DataLayer_operation_t)i);
-        }
-
-        epprom_err = 0;
-        product_process(3, 1004, 1); //检测状态变更
+		uint8_t status;
+		// 读取e2数据 载入内存中
+		status = eeprom_initializtion_data(Operation_Read);
+		
         return 1;
     }
     else
     {
-        epprom_err = 1;
-//		log_print(LL_ALL, "DataLayer storage init err!!!\r\n");
-        product_process(3, 1004, 0); //检测状态变更
         return 0;
     }
 }
@@ -50,7 +42,6 @@ uint8_t eeprom_init(void)
 uint8_t eeprom_read_byte(uint32_t addr)
 {
     uint8_t temp = 0;
-
     iic_start();
 
     if (EEPROM_TYPE > AT24C16)
@@ -120,11 +111,9 @@ void eeprom_write_byte(uint32_t addr, uint8_t data)
 ******************************************************************************************************/
 void eeprom_read(uint32_t addr, uint8_t *pbuffer, uint32_t num)
 {
-
     while (num--)
     {
         WDT_Clear(); // 看门狗
-
         *pbuffer++ = eeprom_read_byte(addr++);
     }
 }
@@ -143,14 +132,12 @@ void eeprom_big_read(uint32_t addr, uint8_t *pbuffer, uint32_t num)
     uint16_t start_num = 0;
     uint16_t mid_page = 0;
     uint16_t last_num = 0;
-
     start_num = EEPROM_PAGE_NUM - addr % EEPROM_PAGE_NUM;
 
     if (num > start_num)
     {
         mid_page = (num - start_num) / EEPROM_PAGE_NUM;
         last_num = (num - start_num) % EEPROM_PAGE_NUM;
-
         //写第一页，start_num个
         eeprom_page_read(addr, pbuffer, start_num);
         addr += start_num;
@@ -167,7 +154,9 @@ void eeprom_big_read(uint32_t addr, uint8_t *pbuffer, uint32_t num)
 
         //写尾页，last_num个
         if (last_num)
+        {
             eeprom_page_read(addr, pbuffer, last_num);
+        }
     }
     else
     {
@@ -187,7 +176,6 @@ void eeprom_big_read(uint32_t addr, uint8_t *pbuffer, uint32_t num)
 void eeprom_page_read(uint32_t addr, uint8_t *pbuffer, uint32_t num)
 {
     uint8_t temp = 0;
-
     iic_start();
 
     if (EEPROM_TYPE > AT24C16)
@@ -214,15 +202,20 @@ void eeprom_page_read(uint32_t addr, uint8_t *pbuffer, uint32_t num)
     while (num)
     {
         if (num == 1)
+        {
             *pbuffer = iic_read_byte(0);
+        }
         else
+        {
             *pbuffer++ = iic_read_byte(1);
+        }
 
         num--;
     }
 
     iic_stop(); //产生一个停止条件
 }
+
 /*****************************************************************************************************
 函数名称：	void eeprom_page_write(uint32_t addr, uint8_t *pbuffer, uint32_t num)
 函数功能：	在EEPROM里面的指定地址开始写入指定个数的数据(一页内)
@@ -265,8 +258,8 @@ void eeprom_page_write(uint32_t addr, uint8_t *pbuffer, uint32_t num)
 函数名称：	void eeprom_write(uint32_t addr, uint8_t *pbuffer, uint32_t num)
 函数功能：	在EEPROM里面的指定地址开始写入指定个数的数据
 输入参数：	uint32_t addr   	开始写的地址
---------	uint8_t *pbuffer		数据数组首地址
---------	uint32_t   num		要写数据的个数
+--------		uint8_t *pbuffer		数据数组首地址
+--------		uint32_t   num		要写数据的个数
 返回参数：	无
 ******************************************************************************************************/
 void eeprom_write(uint32_t addr, uint8_t *pbuffer, uint32_t num)
@@ -274,14 +267,12 @@ void eeprom_write(uint32_t addr, uint8_t *pbuffer, uint32_t num)
     uint16_t start_num = 0;
     uint16_t mid_page = 0;
     uint16_t last_num = 0;
-
     start_num = EEPROM_PAGE_NUM - addr % EEPROM_PAGE_NUM;
 
     if (num > start_num)
     {
         mid_page = (num - start_num) / EEPROM_PAGE_NUM;
         last_num = (num - start_num) % EEPROM_PAGE_NUM;
-
         //写第一页，start_num个
         eeprom_page_write(addr, pbuffer, start_num);
         addr += start_num;
@@ -298,7 +289,9 @@ void eeprom_write(uint32_t addr, uint8_t *pbuffer, uint32_t num)
 
         //写尾页，last_num个
         if (last_num)
+        {
             eeprom_page_write(addr, pbuffer, last_num);
+        }
     }
     else
     {
@@ -320,43 +313,32 @@ uint8_t eeprom_check(void)
 {
     uint32_t temp = 0x00;
     uint32_t keybyte = EEPROM_RESET;
-    uint8_t buf[EEPROM_PAGE_NUM];
     uint32_t i;
+    uint8_t buf[100];
 
-//用于EEPROM初始化    取消注释会将EE全部清空	 胡森改
-//	keybyte = 0x00;
-//	eeprom_write(EEPROM_TYPE-3,(uint8_t *)&keybyte,4);
-//	keybyte = EEPROM_RESET;
-////
     eeprom_read(EEPROM_TYPE - 3, (uint8_t *)&temp, 4); //避免每次开机都写EEPROM
-
     if (temp == EEPROM_RESET)
+    {
         return 1;
-    else //排除第一次初始化的情况
+    }
+    else     //排除第一次初始化的情况
     {
         eeprom_read(EEPROM_TYPE - 3, (uint8_t *)&temp, 4);
 
-        if(temp == EEPROM_RESET)
+        if (temp == EEPROM_RESET)
+        {
             return 1;
-
-        eeprom_read(EEPROM_TYPE - 3, (uint8_t *)&temp, 4);
-
-        if(temp == EEPROM_RESET)
-            return 1;
-
-//		//清空全部缓存
-//
-//		eeprom_write(EEPROM_TYPE-3,(uint8_t *)&keybyte,4);
+        }
 
         eeprom_read(EEPROM_TYPE - 3, (uint8_t *)&temp, 4);
 
         if (temp != EEPROM_RESET)
         {
+            // 原先是清空eeprom中所有数据
             for (i = 0; i < EEPROM_PAGE_NUM; i++)
-			{
-				buf[i] = 0x00;
-			}
-                
+            {
+                buf[i] = 0x00;
+            }
 
             for (i = 0; i < EEPROM_TYPE; i += EEPROM_PAGE_NUM)
             {
@@ -364,20 +346,12 @@ uint8_t eeprom_check(void)
                 eeprom_write(i, buf, EEPROM_PAGE_NUM);
             }
 
+            // 修改为将全部eeprom中的数据, 除了校表相关数据外都清空
+            eeprom_data_clear_and_init();
             eeprom_write(EEPROM_TYPE - 3, (uint8_t *)&keybyte, 4);
-			
-			// 参数初始化标志设置为0x77
-			MainData.power_up_para_init_flag = 0x77;
-			DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_power_up_para_init_flag);
-			DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_power_up_para_init_flag);
 
-			if(MainData.power_up_para_init_flag != 0x77) //写入失败则再写入一次
-			{
-				MainData.power_up_para_init_flag = 0x77;//写入一个标记值
-				DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_power_up_para_init_flag);
-			}
-			return 0;
-		}
+            return 0;
+        }
         else
         {
             return 0;
@@ -399,19 +373,25 @@ uint8_t eeprom_text(void)
     uint8_t i;
 
     for (i = 0; i < 100; i++)
+    {
         buf[i] = keybyte;
+    }
 
     eeprom_write(0, buf, 100);
 
     for (i = 0; i < 100; i++)
+    {
         buf[i] = 0x00;
+    }
 
     eeprom_read(0, buf, 100);
 
     for (i = 0; i < 100; i++)
     {
         if (buf[i] != keybyte)
+        {
             return 0;
+        }
     }
 
     return 1;

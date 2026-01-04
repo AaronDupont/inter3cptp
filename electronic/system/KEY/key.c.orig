@@ -1,0 +1,336 @@
+/*****************************************************************************************************
+****公司名称：■无锡中仪智能科技有限公司
+****文件名称：■key.c
+****摘    要：■按键模块  包含秒级别的按键检测
+******************************************************************************************************/
+#include "key.h"
+#include "main.h"
+
+INT32UBIT key_status; // 各个端口按键动作状态
+
+uint32_t key_up_count = 0;		// 上翻按键按下次数累计值
+uint32_t key_dw_count = 0;		// 下翻按键按下次数累计值
+uint32_t key_holepin_count = 0; // 针孔按键按下次数累计值
+
+uint8_t key_page_up_value = 0; // 上翻切屏按键状态
+uint8_t key_page_dw_value = 0; // 下翻切屏按键状态
+uint8_t key_holepin_value = 0; // 针孔按键状态
+
+// 按键初始化
+void key_init(void)
+{
+    GPIO_InitType GPIO_InitStruct;
+    GPIO_InitStruct.GPIO_Mode = GPIO_MODE_INPUT;
+    GPIO_InitStruct.GPIO_Pin = KEY1_PAGE_UP_PIN | KEY2_PAGE_DW_PIN | KEY3_PHINHOLE_PIN |
+                               COVER1_COMM_PIN | COVER2_UP_PIN | COVER3_DOWN_PIN;
+    GPIOA_Init(GPIOA, &GPIO_InitStruct);
+}
+
+/**********************************************************************
+**函数原型:	void key_scan(void)
+**函数作用:	key1按键检测
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void key_scan(void)
+{
+    if (METER_SLEEP_STATUS == 0) {
+        if (key_page_up_value != key_page_up_get) {
+            // 上翻按键电平检测
+            key_page_up_value = key_page_up_get;
+        }
+
+        if (key_page_dw_value != key_page_dw_get) {
+            // 下翻按键电平检测
+            key_page_dw_value = key_page_dw_get;
+        }
+
+        if (key_holepin_value != key_phinhole_get) {
+            // 针孔按键电平检测
+            key_holepin_value = key_phinhole_get;
+        }
+
+        if (key_page_up_value == 0) {
+            // 检测到上翻按键按下
+            key_up_count++; // 次数累加
+        } else {
+            // 按键松开
+            if (key_up_count) {
+                // 按键类型判断
+                if (key_up_count >= KEY_LONGPRESS_3S_NUM) {
+                    gui_key_Event |= FLAG_UPKEY_DOWN_3S_BIT;
+                    key_up_count = 0;
+                } else if (key_up_count >= KEY_LONGPRESS_1S_NUM) {
+                    gui_key_Event |= FLAG_UPKEY_DOWN_BIT;
+                    key_up_count = 0;
+                } else if (key_up_count >= 10 && key_up_count < 50) {
+                    gui_key_Event |= FLAG_UPKEY_DOWN_BIT;
+                    key_up_count = 0;
+                }
+            }
+        }
+
+        if (key_page_dw_value == 0) {
+            // 检测到下翻按键按下
+            key_dw_count++;
+        } else {
+            // 下翻按键松开
+            if (key_dw_count) {
+                // 按键类型判断
+                if (key_dw_count >= KEY_LONGPRESS_5S_NUM) {
+                    gui_key_Event |= FLAG_DWKEY_DOWN_5S_BIT;
+                    key_dw_count = 0;
+                } else if (key_dw_count >= KEY_LONGPRESS_1S_NUM) {
+                    gui_key_Event |= FLAG_DWKEY_DOWN_BIT;
+                    key_dw_count = 0;
+                } else if (key_dw_count >= 10 && key_dw_count < 50) {
+                    gui_key_Event |= FLAG_DWKEY_DOWN_BIT;
+                    key_dw_count = 0;
+                }
+            }
+        }
+
+        if (key_holepin_value == 0) {
+            // 检测到针孔按键按下
+            key_holepin_count++;
+        } else {
+            // 按键松开
+            if (key_holepin_count) {
+                // 按键类型判断
+                if (key_holepin_count >= KEY_LONGPRESS_1S_NUM) {
+                    gui_key_Event |= FLAG_HOLEPHIN_DOWN_BIT;
+                    key_holepin_count = 0;
+                } else if (key_holepin_count >= 10 && key_holepin_count < 50) {
+                    gui_key_Event |= FLAG_HOLEPHIN_DOWN_BIT;
+                    key_holepin_count = 0;
+                }
+            }
+        }
+    }
+}
+
+uint8_t top_first_cover_open_flag = 1;
+/*-------------------------------------------------------
+函数名：top_first_cover_open
+描  述：上盖首次开盖记录函数
+输  入：无
+输  出：无
+返回值：无
+创建者：Ethen
+创建日期：2025-02-14
+修改记录：
+-------------------------------------------------------*/
+void top_first_cover_open(void)
+{
+    if ((top_first_cover_open_flag)) {
+        // 首次终端盖开盖时间只保存一次
+    }
+}
+
+uint8_t terminal_first_open_flag = 1;
+
+/*-------------------------------------------------------
+函数名：terminal_first_cover_open
+描  述：尾盖首次开盖记录函数
+输  入：无
+输  出：无
+返回值：无
+创建者：Ethen
+创建日期：2025-02-14
+修改记录：
+-------------------------------------------------------*/
+void terminal_first_cover_open(void)
+{
+    if ((terminal_first_open_flag)) {
+        // 首次上盖开盖时间保存 , 只保存1次
+        terminal_first_open_flag = 0;
+    }
+}
+
+// 上盖开盖记录保存
+void top_cover_open_event(void)
+{
+}
+
+// 上盖关盖处理动作
+void top_cover_close(void)
+{
+		MainData.event_data.tampering_status &= ~(TEMPER_CODE_METER_COVER_OPEN); // 篡改码取消置位码
+	
+}
+
+// 终端盖打开事件记录
+void terminal_cover_open_event(void)
+{
+}
+
+// 终端盖关闭事件记录
+void terminal_cover_close_event(void)
+{
+	
+		MainData.event_data.tampering_status &= ~(TEMPER_CODE_TERMINAL_OPEN_UNDER_VOLT | TEMPER_CODE_TERMINAL_OPEN_WITHOUT_VOLT); // 篡改码取消置位码
+	
+}
+
+/**********************************************************************
+**函数原型:	void uncap_scan(void)
+**函数作用:	开盖检测
+**入口参数:	无
+**出口参数:	无
+**备    注:
+**作    者：Jay
+************************************************************************/
+void uncap_scan(void)
+{
+    if (METER_SLEEP_STATUS == 0) {
+        // top上盖
+        if (cover1_COMM_get) {
+            // 松开按钮 上盖
+            KEY_UPCOVER_CLOSE_FLAG = 0; // 上盖关闭标志位打开
+
+            /*  上盖事件保存  */
+            if (KEY_UPCOVER_OPEN_FLAG == 0 && METER_IIC_INIT_FLAG == 1) {
+                // 上表盖打开标记为0 , 进行一次保存
+                KEY_UPCOVER_OPEN_FLAG = 1; //  一直打开的情况, 只保存一次
+                top_first_cover_open();	   /// 首次打开时间记录
+                top_cover_open_event();	   // 每次终端开盖记录保存
+//								gui_abuse_Event |= FLAG_ABUSE_MCOVER_OPEN;
+							
+            }
+        } else {
+            // 按下按钮
+            KEY_UPCOVER_OPEN_FLAG = 0; // 上盖开盖标记 清除, 意味着关盖
+
+            if (KEY_UPCOVER_CLOSE_FLAG == 0 && METER_IIC_INIT_FLAG == 1) {
+                // 如果上盖关盖标记为0 , 进行一次保存
+                KEY_UPCOVER_CLOSE_FLAG = 1; // 只保存一次
+                top_cover_close();
+            }
+        }
+
+        // terminal终端盖
+        if (cover2_UP_get) {
+            // 松开按钮 终端盖
+            KEY_TERMINALCOVER_CLOSE_FLAG = 0; // 终端盖关闭标志位打开
+
+            /*  终端盖事件保存  */
+            if (KEY_TERMINALCOVER_OPEN_UNDER_VOLT_FLAG == 0 && METER_IIC_INIT_FLAG == 1 && uw_tcover_close_chk_wait_1ms == 0) {
+                // 终端盖打开标记为0 , 进行一次保存
+                KEY_TERMINALCOVER_OPEN_UNDER_VOLT_FLAG = 1; //  一直打开的情况, 只保存一次
+//								gui_abuse_Event |= FLAG_ABUSE_TCOVER_OPEN_UNDER_VOLT;
+								
+                terminal_first_cover_open();	 /// 首次打开时间记录
+                terminal_cover_open_event();	 // 每次终端开盖记录保存
+            }
+        } else {
+            // 按下按钮
+            KEY_TERMINALCOVER_OPEN_UNDER_VOLT_FLAG = 0; // 终端盖开盖标记 清除, 意味着关盖
+
+            if (KEY_TERMINALCOVER_CLOSE_FLAG == 0 && METER_IIC_INIT_FLAG == 1) {
+                // 如果终端盖关盖标记为0 , 进行一次保存
+                KEY_TERMINALCOVER_CLOSE_FLAG = 1; // 只保存一次
+                terminal_cover_close_event();
+            }
+        }
+    }
+}
+
+/**********************************************************************
+**函数原型:	void key_process(void)
+**函数作用:	按键处理函数
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void key_process(void)
+{
+		Event_data_t event_data = {0};
+		static uint8_t ts = 0;
+		uint8_t read_index = 0;
+		
+    if (gui_key_Event & FLAG_UPKEY_DOWN_BIT) {
+        // 上键普通按下
+        gui_key_Event &= ~FLAG_UPKEY_DOWN_BIT;
+        lcd_page_key_up_switch(); // 页面上翻
+
+
+		
+				event_data.
+				flash_Write( (uint8_t * )&event_data ,FLASH_LOWPOWER_EVENT_ADDR + event_num_index.lowpower_event_index * EVENT_DATA_SIZE , EVENT_DATA_SIZE   );
+					if ( (event_num_index.lowpower_event_index + 1) < 30 ){// 索引位置变化
+				event_num_index.lowpower_event_index++ ;
+		}else{
+				event_num_index.lowpower_event_index = 0;
+		}
+		
+		if(event_num_index.lowpower_event_num < 30){// 日志最多30条
+			event_num_index.lowpower_event_num++;
+		}
+		
+		eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX); //保存事件的数量和index
+			
+//				loadprofile_updateEventState(GURUX_EVENT_CODES_LOW_BAT);
+
+			
+//					uint8_t temp_char[6] = {1,0,1,8,0,255};
+//					char fileName[30];
+//				 hlp_getLogicalNameToString( temp_char, fileName);
+//					log_print(LL_ALL, "%s" , fileName);
+			
+		
+    } else if (gui_key_Event & FLAG_DWKEY_DOWN_BIT) {
+        // 下键普通按下
+        gui_key_Event &= ~FLAG_DWKEY_DOWN_BIT;
+        lcd_page_disp_mode_autoswitch(); // 页面下翻
+			
+				if(event_num_index.lowpower_event_index == 0 )
+				{
+						read_index = 29;
+				}else {
+						read_index = event_num_index.lowpower_event_index - 1;
+				}
+				
+				
+				read_1_event_from_flashaddr( FLASH_LOWPOWER_EVENT_ADDR + read_index * EVENT_DATA_SIZE , &event_data);
+				log_print(LL_ALL , "raddr:%04x ,ts:%4x, cd:%4x, index:%d"  , FLASH_LOWPOWER_EVENT_ADDR + read_index * EVENT_DATA_SIZE  , event_data.event_ts , event_data.event_code ,event_num_index.lowpower_event_index);
+				
+			
+//				uint32_t et = time_toUnixTime2( &clock1.time);
+//			log_print(LL_ALL , "epoche time :	%d" , et );
+				
+    } else if (gui_key_Event & FLAG_UPKEY_DOWN_3S_BIT) {
+        // 上键长按3s, 测试屏幕全显
+        gui_key_Event &= ~FLAG_UPKEY_DOWN_3S_BIT;
+        gui_lcd_Event |= FLAG_LCD_FULL_DISP_BIT; // 屏幕全显标记置位
+
+			
+    } else if (gui_key_Event & FLAG_DWKEY_DOWN_5S_BIT) {
+        // 下键长按5s, 测试继电器
+        gui_key_Event &= ~FLAG_DWKEY_DOWN_5S_BIT;
+        relay_test(); // 继电器测试使用
+    } else if (gui_key_Event & FLAG_HOLEPHIN_DOWN_BIT) {
+				// 针孔按键按下, 可以使得因为篡改事件导致继电器断开的 
+        gui_key_Event &= ~FLAG_HOLEPHIN_DOWN_BIT;
+				
+//				e2_holepin_down_event_save();
+
+				if(METER_RELAY_OFF_BY_TAMPER_TERMINAL){// 因为尾盖开盖事件导致的关阀
+						relay_on(); // 合闸
+						uw_tcover_close_chk_wait_1ms = 60000; // 60s之后再检测尾盖开盖
+						METER_RELAY_OFF_BY_TAMPER_TERMINAL = 0;
+				}
+				
+				if(METER_RELAY_OFF_BY_TAMPER_OTHER){//其他篡改事件导致的关阀
+						relay_on(); // 合闸
+						METER_RELAY_OFF_BY_TAMPER_OTHER = 0;
+				}
+			
+
+				 top_cover_close();
+				 terminal_cover_close_event();
+
+    }
+		
+		
+}

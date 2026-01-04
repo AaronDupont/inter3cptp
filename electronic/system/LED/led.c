@@ -1,46 +1,61 @@
-/*****************************************************************************************************
-****公司名称：■无锡中仪智能科技有限公司
-****文件名称：■led.c
-****摘    要：■故障灯模块
-******************************************************************************************************/
-#include "led.h"
+///*****************************************************************************************************
+//****公司名称：■无锡中仪智能科技有限公司
+//****文件名称：■led.c
+//****摘    要：■故障灯模块
+//******************************************************************************************************/
+#include "main.h"
 
 void led_init(void)
 {
-	GPIO_InitType GPIO_InitStruct;
-	GPIO_InitStruct.GPIO_Mode = GPIO_Mode_OUTPUT_CMOS;
-	GPIO_InitStruct.GPIO_Pin = LED_ALARM_PIN | LED_TRIP_PIN;
-	GPIOBToF_Init(LED_PORT, &GPIO_InitStruct);
-	
-	LED_ALARM_Control(1);
-	LED_TRIP_Control(1);
+    GPIO_InitType GPIO_InitStruct;
+    GPIO_WriteBit(YCZS_GPIO_DATINITTYPE, YCZS_Pin_NUM, 0);
+
+    // 报警指示灯初始化
+    GPIO_InitStruct.GPIO_Mode = GPIO_MODE_OUTPUT_CMOS;
+    GPIO_InitStruct.GPIO_Pin = YCZS_GPIO_PIN;
+    GPIOBToF_Init(YCZS_GPIO, &GPIO_InitStruct);
+
+    // 电源指示灯初始化
+    GPIO_InitStruct.GPIO_Mode = GPIO_MODE_OUTPUT_CMOS;
+    GPIO_InitStruct.GPIO_Pin = DYZS_GPIO_PIN;
+    GPIOBToF_Init(DYZS_GPIO, &GPIO_InitStruct);
+
+    // 反向电流指示灯初始化
+    GPIO_InitStruct.GPIO_Mode = GPIO_MODE_OUTPUT_CMOS;
+    GPIO_InitStruct.GPIO_Pin = FXZS_GPIO_PIN;
+    GPIOBToF_Init(FXZS_GPIO, &GPIO_InitStruct);
+
+    // 有功指示灯初始化
+    GPIO_InitStruct.GPIO_Mode = GPIO_MODE_OUTPUT_CMOS;
+    GPIO_InitStruct.GPIO_Pin = ACT_LED_GPIO_PIN;
+    GPIOBToF_Init(ACT_LED_GPIO, &GPIO_InitStruct);
+
+    // 无功指示灯初始化
+    GPIO_InitStruct.GPIO_Mode = GPIO_MODE_OUTPUT_CMOS;
+    GPIO_InitStruct.GPIO_Pin = REACT_LED_GPIO_PIN;
+    GPIOA_Init(REACT_LED_GPIO, &GPIO_InitStruct);
+
+	// 灯状态初始化
+	LED_ACT(0);
+    LED_REACT(0);
 }
 
-
-
-void led_error(void)
+/**********************************************************************
+**函数原型:	void led_low_credit_alarm(void)
+**函数作用:	低信用情况下的灯告警
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void led_low_credit_alarm(void)
 {
-	if(uw_Delay_led_1ms == 0 )
+    // 低信用指示灯闪烁
+    if (GPIOBToF_ReadOutputDataBit(YCZS_GPIO, YCZS_GPIO_PIN)) 
 	{
-		uw_Delay_led_1ms = 1000;
-		if((EM_SPECIAL.bypass == 1) || (EM_SPECIAL.uncap_cover1 == 1) || (EM_SPECIAL.uncap_cover2 == 1) || (EM_SPECIAL.undervoltage == 1))
-		{
-			LED_ALARM_Control(0);// 亮灯
-		} 
-		else
-		{
-			LED_ALARM_Control(1);// 关灯
-		}
-		
-		// 继电器提示灯
-		if (RELAY_STATE == 1)
-		{
-			LED_TRIP_Control(1);
-		}
-		else
-		{
-			LED_TRIP_Control(0);
-		}
-	}
-}	
+        LED_YCZS(0);
+    } else 
+	{
+        LED_YCZS(1);
+    }	
+}
 

@@ -31,14 +31,12 @@ TestItem test_items[MAX_ITEMS] = {
     {1005, 0},//FLASH 初始化检测
 		{1007, 0},//开盖按钮上部检测
 		{1008, 0},//开盖按钮下部检测
-		{1009, 0},//切屏按键检测
+
 		{1010, 0},//编程按键检测
 		{1011, 0},//电池状态检测
 		{1012, 1},//485接口检测
 		{10030, 0},//A相校表参数初始化
-		{10031, 0},//B相校表参数初始化
-		{10032, 0},//C相校表参数初始化
-		{10033, 0},//D相校表参数初始化
+
 		
 };
 
@@ -92,7 +90,7 @@ void output_hex(uint8_t hex_array[3]) {
 **出口参数:	无
 ************************************************************************/
 uint32_t product_process(uint8_t choice,uint32_t proid,uint32_t new_status){
-				if(choice !=3 && write_role == 0){//非测试模式下不允许执行
+				if(choice !=3){
 					return 0;
 				}
 				uint32_t status = 0;//状态
@@ -120,9 +118,5 @@ uint32_t product_process(uint8_t choice,uint32_t proid,uint32_t new_status){
 				return status;
 }
 
-//初始化
-void product_test_init(void){
-	write_role = 0;
-}
 
 

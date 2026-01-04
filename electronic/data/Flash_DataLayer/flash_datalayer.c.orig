@@ -1,0 +1,111 @@
+/**文件名称：■flash_MainData.c
+****摘    要：■
+****作	  者：■xiaye
+****联系方式：■1xx xxxx xxxx
+****更新记录：
+******************************************************************************************************/
+#include "main.h"
+
+flash_MainData_t flash_MainData;
+
+
+/*****************************************************************************************************
+函数名称：	uint8_t	FLASH_DataLayer_operation(maindata_rw_t rw,DataLayer_operation_t operation , uint8_t * recv_data)
+函数功能：	数据层顶层写入
+输入参数：	数据标识，数组指针
+返回参数：	0/1    成功/失败
+******************************************************************************************************/
+uint8_t	FLASH_DataLayer_operation(flash_maindata_rw_t rw, flash_DataLayer_operation_t FLASH_operation,
+                                  uint8_t * recv_data)
+{
+    uint32_t addr;
+    uint32_t num;
+    uint8_t ret = 0;
+
+    switch (rw) {
+    case flash_MAINDATA_READ:
+        switch (FLASH_operation) {
+        case FLASH_OP_FOR_ACT_MD: // 正向有功最大需量数据
+            addr = FLASH_FOR_ACT_MD_ADDR;
+            num = MAX_DEMAND_DATASIZE;
+            flash_Read(recv_data,  addr, num);
+            break;
+
+        case FLASH_OP_REVE_ACT_MD: // 反向有功最大需量数据
+            addr = FLASH_REVE_ACT_MD_ADDR;
+            num = MAX_DEMAND_DATASIZE;
+            flash_Read(recv_data,  addr, num);
+            break;
+
+        case FLASH_OP_FOR_REACT_MD: // 正向无功最大需量数据
+            addr = FLASH_FOR_REACT_MD_ADDR;
+            num = MAX_DEMAND_DATASIZE;
+            flash_Read(recv_data,  addr, num);
+            break;
+
+        case FLASH_OP_REVE_REACT_MD: // 反向无功最大需量数据
+            addr = FLASH_REVE_REACT_MD_ADDR;
+            num = MAX_DEMAND_DATASIZE;
+            flash_Read(recv_data,  addr, num);
+            break;
+
+        default:
+            break;
+        }
+
+        break;
+
+    case flash_MAINDATA_WRITE:
+        switch (FLASH_operation) {
+				case FLASH_OP_FOR_ACT_MD:
+						addr = FLASH_FOR_ACT_MD_ADDR;
+            num = MAX_DEMAND_DATASIZE;
+            flash_Write( recv_data,  addr, num );
+						break;
+				case FLASH_OP_REVE_ACT_MD: // 反向有功最大需量数据
+            addr = FLASH_REVE_ACT_MD_ADDR;
+            num = MAX_DEMAND_DATASIZE;
+            flash_Read(recv_data,  addr, num);
+            break;
+
+        case FLASH_OP_FOR_REACT_MD: // 正向无功最大需量数据
+            addr = FLASH_FOR_REACT_MD_ADDR;
+            num = MAX_DEMAND_DATASIZE;
+            flash_Read(recv_data,  addr, num);
+            break;
+
+        case FLASH_OP_REVE_REACT_MD: // 反向无功最大需量数据
+            addr = FLASH_REVE_REACT_MD_ADDR;
+            num = MAX_DEMAND_DATASIZE;
+            flash_Read(recv_data,  addr, num);
+            break;
+					
+        default:
+            break;
+        }
+
+        ret = 1;
+        break;
+    }
+
+    return ret;
+}
+
+
+
+// 初始化的时候, 读取的flash中的数据
+void flash_data_read(void)
+{
+    // 读取flash 中loadprofile元数据
+    flash_loadprofile_metadata_read();
+}
+
+
+
+
+
+
+
+
+
+

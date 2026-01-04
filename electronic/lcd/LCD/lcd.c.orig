@@ -1,0 +1,791 @@
+/*****************************************************************************************************
+****公司名称：■无锡中仪智能科技有限公司
+****文件名称：■lcd.c
+****摘    要：■显示模块
+******************************************************************************************************/
+#include "main.h"
+INT32UBIT lcd_status; // lcd 屏幕显示标记状态
+INT32UBIT lcd_fb1 = {0};
+INT32UBIT lcd_fb2 = {0};
+INT32UBIT lcd_fb3 = {0};
+INT32UBIT lcd_fb5 = {0};
+INT32UBIT lcd_fb6 = {0};
+INT32UBIT lcd_fb7 = {0};
+INT32UBIT lcd_fb8 = {0};
+INT32UBIT lcd_fb9 = {0};
+INT32UBIT lcd_fb10 = {0};
+
+INT32UBIT lcd_icon = {0};
+uint8_t lcd_num_up_2[2] = {0}; // 上排两位的数字
+uint8_t lcd_num_up_3[3] = {0}; // 上排三位的数字
+uint16_t lcd_num_down[8] = {0}; // 下排米字显示
+
+/*************************字库 7管********************************/
+const uint8_t ziku_lib[] = {
+    /****************** 0  ~   9*************************/
+    0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f,
+    /****************** A  ~   Z*************************/
+    0x77, 0x7c, 0x39, 0x5e, 0x79, 0x71, 0x3d, 0x76, 0x0f, 0x0e,
+    0x75, 0x38, 0x37, 0x54, 0x5c, 0x73, 0x67, 0x31, 0x49, 0x78,
+    0x3e, 0x1c, 0x7e, 0x64, 0x6e, 0x59,
+    0x40 //"-"
+};
+
+// 短码数字的库
+const uint8_t bit7_short_num_ziku_lib[] = {
+    /****************** 0  ~   9*************************/
+    0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f
+};
+
+// 14位米字的字库
+const uint16_t bit14_ziku_lib[] = {
+    /****************** 0  ~   9*************************/
+    L14_A | L14_B | L14_C | L14_D | L14_E | L14_F,                   // 0
+    L14_B | L14_C,                                                   // 1
+    L14_A | L14_B | L14_G1 | L14_G2 | L14_E | L14_D,                 // 2
+    L14_A | L14_B | L14_C | L14_D | L14_G1 | L14_G2,                 // 3
+    L14_B | L14_C | L14_F | L14_G1 | L14_G2,                         // 4
+    L14_A | L14_C | L14_D | L14_F | L14_G1 | L14_G2,                 // 5
+    L14_A | L14_C | L14_D | L14_E | L14_F | L14_G1 | L14_G2,         // 6
+    L14_A | L14_B | L14_C,                                           // 7
+    L14_A | L14_B | L14_C | L14_D | L14_E | L14_F | L14_G1 | L14_G2, // 8
+    L14_A | L14_B | L14_C | L14_D | L14_F | L14_G1 | L14_G2,         // 9
+    /****************** A ~ Z*************************/
+    L14_A | L14_B | L14_C | L14_E | L14_F | L14_G1 | L14_G2,         // A
+    L14_A | L14_B | L14_C | L14_D | L14_G2 | L14_I | L14_L,          // B
+    L14_A | L14_D | L14_E | L14_F,                                   // C
+    L14_A | L14_B | L14_C | L14_D | L14_I | L14_L,                   // D
+    L14_A | L14_D | L14_E | L14_F | L14_G1,                          // E
+    L14_A | L14_E | L14_F | L14_G1 | L14_G2,                         // F
+    L14_A | L14_C | L14_D | L14_E | L14_F | L14_G2,                  // G
+    L14_B | L14_C | L14_E | L14_F | L14_G1 | L14_G2,                 // H
+    L14_A | L14_D | L14_I | L14_L,                                   // I
+    L14_A | L14_D | L14_E | L14_I | L14_L,                           // J
+    L14_E | L14_F | L14_G1 | L14_J | L14_K,                          // K
+    L14_D | L14_E | L14_F,                                           // L
+    L14_B | L14_C | L14_E | L14_F | L14_H | L14_J,                   // M
+    L14_B | L14_C | L14_E | L14_F | L14_H | L14_K,                   // N
+    L14_A | L14_B | L14_C | L14_D | L14_E | L14_F,                   // O
+    L14_A | L14_B | L14_E | L14_F | L14_G1 | L14_G2,                 // P
+    L14_A | L14_B | L14_C | L14_D | L14_E | L14_F | L14_G1 | L14_K,  // Q
+    L14_A | L14_B | L14_E | L14_F | L14_G1 | L14_G2 | L14_K,         // R
+    L14_A | L14_J | L14_F | L14_G1 | L14_G2 | L14_C | L14_D | L14_M, // S
+    L14_A | L14_I | L14_L,                                           // T
+    L14_B | L14_C | L14_D | L14_E | L14_F,                           // U
+    L14_F | L14_E | L14_M | L14_J,                                   // V
+    L14_C | L14_B | L14_E | L14_F | L14_M | L14_K,                   // W
+    L14_H | L14_J | L14_M | L14_K,                                   // X
+    L14_H | L14_J | L14_L,                                           // Y
+    L14_A | L14_J | L14_M | L14_D,                                   // Z
+    /******************/
+    L14_G1 | L14_G2, // - ,
+    L14_D,           // _
+    L14_NULL         // :
+
+};
+
+/* COMx IO */
+const LCD_COMIO lcd_com[] = {
+    {&GPIOD->OEN, GPIO_Pin_0},
+    {&GPIOD->OEN, GPIO_Pin_1},
+    {&GPIOD->OEN, GPIO_Pin_2},
+    {&GPIOD->OEN, GPIO_Pin_3},
+    {&GPIOD->OEN, GPIO_Pin_4},
+    {&GPIOD->OEN, GPIO_Pin_5},
+    {&GPIOD->OEN, GPIO_Pin_6},
+    {&GPIOD->OEN, GPIO_Pin_7},
+};
+/* segx IO */
+const LCD_COMIO lcd_seg[] = {
+    /**************************/
+    /*  SEG  |  GPIO  |  Pin  */
+    {&GPIOC->OEN, GPIO_Pin_8}, /*   1        C       8   */
+    {&GPIOC->OEN, GPIO_Pin_7}, /*   2        C       7   */
+    {&GPIOC->OEN, GPIO_Pin_6}, /*   3        C       6   */
+
+    {&GPIOD->OEN, GPIO_Pin_15}, /*   4        D       15   */
+    {&GPIOD->OEN, GPIO_Pin_14}, /*   5      	D       14  */
+    {&GPIOD->OEN, GPIO_Pin_13}, /*   6        D       13  */
+    {&GPIOD->OEN, GPIO_Pin_12}, /*   7        D       12  */
+    {&GPIOD->OEN, GPIO_Pin_11}, /*   8        D       11  */
+    {&GPIOD->OEN, GPIO_Pin_10}, /*   9        D       10  */
+    {&GPIOD->OEN, GPIO_Pin_9},  /*   10       D       9  */
+    {&GPIOD->OEN, GPIO_Pin_8},  /*   11       D       8  */
+
+    {&GPIOC->OEN, GPIO_Pin_13}, /*   20       C       13  */
+    {&GPIOC->OEN, GPIO_Pin_14}, /*   21       C       14  */
+    {&GPIOC->OEN, GPIO_Pin_15}, /*   22       C       15   */
+
+    {&GPIOE->OEN, GPIO_Pin_10}, /*   23       E       10   */
+    {&GPIOE->OEN, GPIO_Pin_11}, /*   24       E       11   */
+
+    {&GPIOB->OEN, GPIO_Pin_11}, /*   25       B       11   */
+    {&GPIOB->OEN, GPIO_Pin_12}, /*   26       B       12   */
+    {&GPIOB->OEN, GPIO_Pin_13}, /*   27       B       13   */
+    {&GPIOB->OEN, GPIO_Pin_14}, /*   28       B       14   */
+    {&GPIOB->OEN, GPIO_Pin_15}, /*   29       B       15   */
+
+};
+/**********************************************************************
+**函数原型:	uint64_t  hextobcd(uint32_t num)
+**函数作用:	滴答定时器1ms中断
+**入口参数:	uint32_t num
+**出口参数:	uint64_t NUM.ulul
+**备    注: hex转bcd码
+************************************************************************/
+uint64_t hextobcd(uint32_t num)
+{
+    INT64UBIT NUM;
+    NUM.bytes.uc[0] = num % 10;
+    NUM.bytes.uc[1] = num % 100 / 10;
+    NUM.bytes.uc[2] = num % 1000 / 100;
+    NUM.bytes.uc[3] = num % 10000 / 1000;
+    NUM.bytes.uc[4] = num % 100000 / 10000;
+    NUM.bytes.uc[5] = num % 1000000 / 100000;
+    NUM.bytes.uc[6] = num % 10000000 / 1000000;
+    NUM.bytes.uc[7] = num % 100000000 / 10000000;
+    return NUM.ulul;
+}
+
+/**********************************************************************
+**函数原型:	void LCD_IO_INIT(void)
+**函数作用:	lcd IO口初始化
+**入口参数:	无
+**出口参数:	无
+**备    注: 作为lcd引脚需关闭输入输出
+************************************************************************/
+void LCD_IO_INIT()
+{
+    LCD_IOInitType lcd_IOInitType;
+    uint32_t tmp0, tmp1;
+    uint16_t tmp2;
+
+    for (uint8_t i = 0; i < 8; i++) {
+        *lcd_com[i].GPIO |= lcd_com[i].Pin;
+        *(lcd_com[i].GPIO + 1) &= ~lcd_com[i].Pin;
+    }
+
+    for (uint8_t i = 0; i < 20; i++) {
+        /* Disable output */
+        *lcd_seg[i].GPIO |= lcd_seg[i].Pin;
+        /* Disable input */
+        *(lcd_seg[i].GPIO + 1) &= ~lcd_seg[i].Pin;
+    }
+
+    tmp0 = BIT4 | BIT5 | BIT6 | BIT7 | BIT8 | BIT9 | BIT10 | BIT11 | BIT22 | BIT23 | BIT24 | BIT29 |
+           BIT30 | BIT31;
+    tmp1 = BIT0 | BIT1 | BIT6 | BIT7 | BIT8 | BIT9 | BIT10;
+    tmp2 = 0;
+    /* Enable SEGs' function of IOs */
+    //    LCD->SEGCTRL0 = tmp0;
+    //    LCD->SEGCTRL1 = tmp1;
+    //    LCD->SEGCTRL2 = tmp2;
+    //    /* Enable LCD */
+    //    LCD->CTRL |= LCD_CTRL_EN;
+    lcd_IOInitType.COMMode = LCD_TYPE_8COM;
+    lcd_IOInitType.SegCtrl0 = tmp0;
+    lcd_IOInitType.SegCtrl1 = tmp1;
+    lcd_IOInitType.SegCtrl2 = tmp2;
+    LCD_Cmd(&lcd_IOInitType, ENABLE);
+}
+
+/**********************************************************************
+**函数原型:	void LCD_INIT(void)
+**函数作用:	lcd 初始化
+**入口参数:	无
+**出口参数:	无
+**备    注: 无
+************************************************************************/
+void lcd_init()
+{
+    LCD_InitType LCD_InitStruct;
+    GPIO_InitType GPIO_InitStruct;
+    LCD_DeInit();
+    LCD_InitStruct.BKFILL = LCD_BKFILL;
+    LCD_InitStruct.Drv = LCD_Drv;
+    LCD_InitStruct.FBMODE = LCD_FBMODE_BUFA;
+    LCD_InitStruct.FRQ = LCD_FRQ;
+    LCD_InitStruct.SWPR = LCD_SWPR;
+    LCD_InitStruct.Type = LCD_COM_Type;
+    LCD_Init(&LCD_InitStruct);
+    LCD_Clean(); // 清屏
+    /* Enable LCD, configure LCD COMs and SEGs IO(disable I/O) */
+    LCD_IO_INIT(); // lcd io引脚初始化
+    LCD_BiasModeConfig(LCD_BMODE_DIV4);
+    LCD_VoltageConfig(LCD_VOL_INC300MV);
+    // 背光初始化gpio
+    GPIO_InitStruct.GPIO_Mode = GPIO_MODE_OUTPUT_CMOS;
+    GPIO_InitStruct.GPIO_Pin = LCD_BL_GPIO_PIN;
+    GPIOBToF_Init(LCD_BL_GPIO, &GPIO_InitStruct);
+    // 全显 1s
+		Lcd_disp_mode = LCD_FULL_DISP;            // 显示模式初始为到全显模式
+    gui_lcd_Event |= FLAG_LCD_FULL_DISP_BIT; // 控制全显标记
+}
+
+/**********************************************************************
+**函数原型:	void lcd_init_temp_wakeup(void)
+**函数作用:	lcd 按键唤醒之后的初始化
+**入口参数:	无
+**出口参数:	无
+**备    注: 无
+************************************************************************/
+void lcd_init_temp_wakeup(void)
+{
+    LCD_InitType LCD_InitStruct;
+    GPIO_InitType GPIO_InitStruct;
+    LCD_DeInit();
+    LCD_InitStruct.BKFILL = LCD_BKFILL;
+    LCD_InitStruct.Drv = LCD_LP_Drv;
+    LCD_InitStruct.FBMODE = LCD_FBMODE_BUFA;
+    LCD_InitStruct.FRQ = LCD_FRQ;
+    LCD_InitStruct.SWPR = LCD_SWPR;
+    LCD_InitStruct.Type = LCD_COM_Type;
+    LCD_Init(&LCD_InitStruct);
+    LCD_Clean();
+    LCD_IO_INIT();
+    LCD_BiasModeConfig(LCD_BMODE_DIV3);
+    LCD_VoltageConfig(LCD_VOL_INC300MV);
+    // 背光初始化
+    GPIO_InitStruct.GPIO_Mode = GPIO_MODE_OUTPUT_CMOS;
+    GPIO_InitStruct.GPIO_Pin = LCD_BL_GPIO_PIN;
+    GPIOBToF_Init(LCD_BL_GPIO, &GPIO_InitStruct);
+		
+    Menu_Index = LCD_01_CUSTOMER_ID;
+}
+
+/**********************************************************************
+**函数原型:	void LCD_Clean(void)
+**函数作用:	lcd清屏
+**入口参数:	无
+**出口参数:	无
+**备    注: lcd显示缓存清零
+************************************************************************/
+void LCD_Clean()
+{
+    int i;
+    lcd_icon.ul = 0;
+    memset(lcd_num_up_2, 0x00, sizeof(lcd_num_up_2));
+    memset(lcd_num_up_3, 0x00, sizeof(lcd_num_up_3));
+    memset(lcd_num_down, 0, sizeof(lcd_num_down));
+
+    for (i = 0; i < 40; i++) {
+        LCD->FB[i] = 0x0;
+    }
+}
+
+/**********************************************************************
+**函数原型:	void LCD_FULL(void)
+**函数作用:	lcd全显
+**入口参数:	无
+**出口参数:	无
+**备    注: lcd显示全显
+************************************************************************/
+void LCD_FULL()
+{
+    //    int i;
+    //    for (i = 0; i < 40; i++)
+    //    {
+    //        LCD->FB[i] = 0xffffffff;
+    //    }
+    lcd_icon.ul = 0xffffffff;
+    memset(lcd_num_up_2, 0xff, sizeof(lcd_num_up_2));
+    memset(lcd_num_up_3, 0xff, sizeof(lcd_num_up_3));
+    memset(lcd_num_down, 0xffff, sizeof(lcd_num_down));
+}
+
+/**********************************************************************
+**函数原型:	void Down_2shortNum_Reload_up(const char *format, ...)
+**函数作用:	lcd上排 2位短代码数字位 数据更新
+                        场景一: 显示当前输入的键盘秘钥的个数
+                        场景二: 显示当前屏幕功能码
+**入口参数:
+**出口参数:	无
+**备    注: lcd上排数字显示更新
+************************************************************************/
+void Down_2shortNum_Reload_up(int upNum)
+{
+    uint64_t bcd_num = hextobcd(upNum);
+
+    // 上排显示的数小于10
+    if (upNum >= 0 && upNum < 10) {
+        lcd_num_up_2[0] = bit7_short_num_ziku_lib[0]; // 1. 短号码十位数 为0
+        lcd_num_up_2[1] = bit7_short_num_ziku_lib[upNum];
+    } else {
+        // upNum >=10
+        lcd_num_up_2[0] = bit7_short_num_ziku_lib[(uint8_t)(bcd_num >> 8)]; // 十位
+        lcd_num_up_2[1] = bit7_short_num_ziku_lib[(uint8_t)bcd_num];        // 个位
+    }
+}
+
+/**********************************************************************
+**函数原型:	void Down_Character_Reload_up(const char *format, ...)
+**函数作用:	lcd上排 3位短代码数字位 数据更新
+**入口参数:
+**出口参数:	无
+**备    注: lcd上排数字显示更新
+************************************************************************/
+void Down_3shortNum_Reload_up(int upNum)
+{
+    uint64_t bcd_num = hextobcd(upNum);
+
+    // 上排显示的数小于10
+    if (upNum >= 0 && upNum < 10) {
+        lcd_num_up_3[0] = bit7_short_num_ziku_lib[0]; // 1. 短号码十位数 为0
+        lcd_num_up_3[1] = bit7_short_num_ziku_lib[upNum];
+    } else {
+        // upNum >=10
+        lcd_num_up_3[0] = bit7_short_num_ziku_lib[(uint8_t)(bcd_num >> 8)]; // 十位
+        lcd_num_up_3[1] = bit7_short_num_ziku_lib[(uint8_t)bcd_num];        // 个位
+    }
+}
+
+/**********************************************************************
+**函数原型:	void Down_Character_Reload_up(const char *format, ...)
+**函数作用:	lcd1~8  数字位显示
+**入口参数:	const char *format, ...    不定长字符串
+**出口参数:	无
+**备    注: lcd下排显示更新
+************************************************************************/
+void Down_bit14Character_Reload_down(const char *format, ...)
+{
+    char LCD_buf[13] = {0};                        // 要显示的全部数据信息
+    char LCD_buf_reverse[13] = {0};                // 反向存放要展示数据,主要是为了处理浮点数
+    char LCD_data_buf[8] = {0};                    // 字母数字和 - 的数据, 刨除小数点和 :
+    uint8_t len = 0;                               // 写入的实际长度
+    uint8_t lcd_buf_reverse_offset = 0;            // 反向遍历数据的偏移量
+    uint8_t LCD_buf_len = 0;                       // 字母 数字 和 - 的长度
+    memset(lcd_num_down, 0, sizeof(lcd_num_down)); // 清空下排显示
+    // 小数点和时间符号清空
+    LCD_P1_mh1 = 0;
+    LCD_P2_mh2 = 0;
+    LCD_P3_dot1 = 0;
+    LCD_P4_dot2 = 0;
+    LCD_P5_dot3 = 0;
+    LCD_P6_dot4 = 0;
+    va_list args;
+    va_start(args, format);
+    // 按照格式 将要显示的数据存入LCD_BUF
+    len = vsnprintf(LCD_buf, sizeof(LCD_buf) + 1, format, args);
+
+    // 长度限制
+    if (len > 13) {
+        len = 13;
+    }
+
+    lcd_buf_reverse_offset = len - 1;
+
+    // 处理lcd屏幕需要展示的数据
+    for (uint8_t i = 0; i < len; i++) {
+        // 空格 || 第一个0-9数字 ||  a到z || A-Z || - || _  || :  并且总长度长度要小于8
+        if ((LCD_buf[i] == 0x20 || (LCD_buf[i] >= 0x30 && LCD_buf[i] <= 0x39) || (LCD_buf[i] >= 0x61 && LCD_buf[i] <= 0x7A)
+        || (LCD_buf[i] >= 0x41 && LCD_buf[i] <= 0x5A) || (LCD_buf[i] == 0x2D) || (LCD_buf[i] == 0x5F) || (LCD_buf[i] == 0x3A))
+                && (LCD_buf_len < 8)) {
+            // 将符合上述的数据放入 data_buf中
+            LCD_data_buf[LCD_buf_len] = LCD_buf[i];
+            LCD_buf_len++; // 长度 + 1
+        }
+
+        // 将数据反向放入 LCD_buf_reverse
+        LCD_buf_reverse[i] = LCD_buf[lcd_buf_reverse_offset--];
+    }
+
+    if (LCD_buf_reverse[2] == '.') {
+        // 两位小数
+        LCD_P5_dot3 = 1; 
+
+        // 到数第6位是 .
+        if (LCD_buf_reverse[5] == '.') {
+            LCD_P4_dot2 = 1;
+        }
+    }
+    // 时间
+    else if (LCD_buf_reverse[2] == ':') {
+        // 显示时间冒号都显示
+        LCD_P1_mh1 = 1;
+        LCD_P2_mh2 = 1;
+    }
+    // 四位小数
+    else if (LCD_buf_reverse[4] == '.') {
+        LCD_P3_dot1 = 1;
+    }
+    // 一位小数
+    else if (LCD_buf_reverse[1] == '.') {
+        LCD_P6_dot4 = 1;
+			
+				if(LCD_buf_reverse[3] == '.'){ // 版本号
+					LCD_P5_dot3 = 1;
+				}
+			
+    } else if (LCD_buf_reverse[3] == '.') {
+        LCD_P4_dot2 = 1;
+    }
+
+    // 遍历符合条件的数据
+    for (uint8_t j = 0; j < LCD_buf_len; j++) {
+        // 0-9 数字
+        if (LCD_data_buf[j] >= 0x30 && LCD_data_buf[j] <= 0x39) {
+            lcd_num_down[j + (8 - LCD_buf_len)] = bit14_ziku_lib[LCD_data_buf[j] - 0x30];
+        }
+        // a-z
+        else if (LCD_data_buf[j] >= 0x61 && LCD_data_buf[j] <= 0x7A) {
+            lcd_num_down[j + (8 - LCD_buf_len)] = bit14_ziku_lib[LCD_data_buf[j] - 0x57];
+        }
+        // A-Z
+        else if (LCD_data_buf[j] >= 0x41 && LCD_data_buf[j] <= 0x5A) {
+            lcd_num_down[j + (8 - LCD_buf_len)] = bit14_ziku_lib[LCD_data_buf[j] - 0x37];
+        }
+        // -
+        else if (LCD_data_buf[j] == 0x2D) {
+            lcd_num_down[j + (8 - LCD_buf_len)] = bit14_ziku_lib[36];
+        } else if (LCD_data_buf[j] == 0x5F) {
+            lcd_num_down[j + (8 - LCD_buf_len)] = bit14_ziku_lib[37];
+        }
+        // 默认
+        else {
+            lcd_num_down[j + (8 - LCD_buf_len)] = 0;
+        }
+    }
+
+    va_end(args);
+}
+
+
+
+/**********************************************************************
+**函数原型:	void Down_Character_Reload_uint(const char *format, ...)
+**函数作用:	lcd9~14  单位位显示
+**入口参数:	const char *format, ...    不定长字符串（只能是单独的单位例如：“kwh”“kw”“h”“w”“a”“v”“r”）
+**出口参数:	无
+**备    注: lcd单位显示更新
+************************************************************************/
+void Down_Character_Reload_uint(const char *format, ...)
+{
+    char LCD_buf[6] = {0};
+    uint32_t len;
+    va_list args;
+    va_start(args, format);
+    len = vsnprintf(LCD_buf, sizeof(LCD_buf) + 1, format, args);
+
+    for (uint8_t i = 0; i < len; i++) {
+        if (LCD_buf[i] == 'h' || LCD_buf[i] == 'H') {
+            LCD_T12_hleft = 1;
+            LCD_T13_hright = 1;
+        } else if (LCD_buf[i] == 'R' || LCD_buf[i] == 'r') {
+            LCD_T12_hleft = 1;
+        } else if (LCD_buf[i] == 'A' || LCD_buf[i] == 'a') {
+            LCD_T10_Aleft = 1;
+            LCD_T11_Aright = 1;
+        } else if (LCD_buf[i] == 'k' || LCD_buf[i] == 'K') {
+            LCD_T7_K = 1;
+        } else if (LCD_buf[i] == 'W' || LCD_buf[i] == 'w') {
+            LCD_T8_V = 1;
+            LCD_T9_Wmid = 1;
+            LCD_T10_Aleft = 1;
+        } else if (LCD_buf[i] == 'v' || LCD_buf[i] == 'V') {
+            LCD_T8_V = 1;
+        }
+    }
+
+    va_end(args);
+}
+
+/**********************************************************************
+**函数原型:	void segment_select(void)
+**函数作用:	将lcd缓存与标准数码管字库bit位一一对应
+**入口参数:	无
+**出口参数:	无
+**备    注: 无
+************************************************************************/
+void segment_select()
+{
+    /***********************第一行数字*********************************/
+    // 7管数字1
+    lcd_fb1.bits.bit0 = lcd_num_up_2[0] & 0x01;        // a
+    lcd_fb1.bits.bit2 = (lcd_num_up_2[0] >> 1) & 0x01; // b
+    lcd_fb1.bits.bit5 = (lcd_num_up_2[0] >> 2) & 0x01; // c
+    lcd_fb1.bits.bit6 = (lcd_num_up_2[0] >> 3) & 0x01; // d
+    lcd_fb1.bits.bit4 = (lcd_num_up_2[0] >> 4) & 0x01; // e
+    lcd_fb1.bits.bit1 = (lcd_num_up_2[0] >> 5) & 0x01; // f
+    lcd_fb1.bits.bit3 = (lcd_num_up_2[0] >> 6) & 0x01; // g
+    // 7管数字2
+    lcd_fb1.bits.bit8 = lcd_num_up_2[1] & 0x01;         // a
+    lcd_fb1.bits.bit10 = (lcd_num_up_2[1] >> 1) & 0x01; // b
+    lcd_fb1.bits.bit13 = (lcd_num_up_2[1] >> 2) & 0x01; // c
+    lcd_fb1.bits.bit14 = (lcd_num_up_2[1] >> 3) & 0x01; // d
+    lcd_fb1.bits.bit12 = (lcd_num_up_2[1] >> 4) & 0x01; // e
+    lcd_fb1.bits.bit9 = (lcd_num_up_2[1] >> 5) & 0x01;  // f
+    lcd_fb1.bits.bit11 = (lcd_num_up_2[1] >> 6) & 0x01; // g
+    // 7管数字3
+    lcd_fb1.bits.bit23 = lcd_num_up_3[0] & 0x01;        // a
+    lcd_fb1.bits.bit21 = (lcd_num_up_3[0] >> 1) & 0x01; // b
+    lcd_fb1.bits.bit18 = (lcd_num_up_3[0] >> 2) & 0x01; // c
+    lcd_fb1.bits.bit17 = (lcd_num_up_3[0] >> 3) & 0x01; // d
+    lcd_fb1.bits.bit19 = (lcd_num_up_3[0] >> 4) & 0x01; // e
+    lcd_fb1.bits.bit22 = (lcd_num_up_3[0] >> 5) & 0x01; // f
+    lcd_fb1.bits.bit20 = (lcd_num_up_3[0] >> 6) & 0x01; // g
+    // 7管数字4
+    lcd_fb1.bits.bit31 = lcd_num_up_3[1] & 0x01;        // a
+    lcd_fb1.bits.bit29 = (lcd_num_up_3[1] >> 1) & 0x01; // b
+    lcd_fb1.bits.bit26 = (lcd_num_up_3[1] >> 2) & 0x01; // c
+    lcd_fb1.bits.bit25 = (lcd_num_up_3[1] >> 3) & 0x01; // d
+    lcd_fb1.bits.bit27 = (lcd_num_up_3[1] >> 4) & 0x01; // e
+    lcd_fb1.bits.bit30 = (lcd_num_up_3[1] >> 5) & 0x01; // f
+    lcd_fb1.bits.bit28 = (lcd_num_up_3[1] >> 6) & 0x01; // g
+    // 7管数字5
+    lcd_fb2.bits.bit7 = lcd_num_up_3[2] & 0x01;        // a
+    lcd_fb2.bits.bit5 = (lcd_num_up_3[2] >> 1) & 0x01; // b
+    lcd_fb2.bits.bit2 = (lcd_num_up_3[2] >> 2) & 0x01; // c
+    lcd_fb2.bits.bit1 = (lcd_num_up_3[2] >> 3) & 0x01; // d
+    lcd_fb2.bits.bit3 = (lcd_num_up_3[2] >> 4) & 0x01; // e
+    lcd_fb2.bits.bit6 = (lcd_num_up_3[2] >> 5) & 0x01; // f
+    lcd_fb2.bits.bit4 = (lcd_num_up_3[2] >> 6) & 0x01; // g
+    /**************** 第一行图标 ***********************/
+    lcd_fb7.bits.bit8 = LCD_T1_COMM;     // T1 通讯图标
+    lcd_fb7.bits.bit16 = LCD_T2_BAT;     // T2 电池标记
+    lcd_fb7.bits.bit24 = LCD_T3_REVE;    // T3 反向电流图标
+    lcd_fb8.bits.bit0 = LCD_T4_RELAY;    // T4 继电器图标
+    lcd_fb8.bits.bit8 = LCD_T6_TAMPER;   // T6 篡改图标
+    lcd_fb9.bits.bit24 = LCD_T7_K;       // T7 K
+    lcd_fb6.bits.bit0 = LCD_T8_V;        // T8 V
+    lcd_fb5.bits.bit16 = LCD_T9_Wmid;    // T9  w中间
+    lcd_fb2.bits.bit16 = LCD_T10_Aleft;  // T10  A左边
+    lcd_fb2.bits.bit8 = LCD_T11_Aright;  // T11  A右边
+    lcd_fb1.bits.bit24 = LCD_T12_hleft;  // T12  h左边
+    lcd_fb1.bits.bit16 = LCD_T13_hright; // T12  h右边
+    /***********************第二行数字*********************************/
+    // 14管 数字6
+    lcd_fb7.bits.bit17 = lcd_num_down[0] & 0x01;         // a
+    lcd_fb7.bits.bit20 = (lcd_num_down[0] >> 1) & 0x01;  // b
+    lcd_fb7.bits.bit23 = (lcd_num_down[0] >> 2) & 0x01;  // c
+    lcd_fb7.bits.bit15 = (lcd_num_down[0] >> 3) & 0x01;  // d
+    lcd_fb7.bits.bit12 = (lcd_num_down[0] >> 4) & 0x01;  // e
+    lcd_fb7.bits.bit9 = (lcd_num_down[0] >> 5) & 0x01;   // f
+    lcd_fb7.bits.bit11 = (lcd_num_down[0] >> 6) & 0x01;  // g1
+    lcd_fb7.bits.bit21 = (lcd_num_down[0] >> 7) & 0x01;  // g2
+    lcd_fb7.bits.bit10 = (lcd_num_down[0] >> 8) & 0x01;  // h
+    lcd_fb7.bits.bit18 = (lcd_num_down[0] >> 9) & 0x01;  // i
+    lcd_fb7.bits.bit19 = (lcd_num_down[0] >> 10) & 0x01; // j
+    lcd_fb7.bits.bit22 = (lcd_num_down[0] >> 11) & 0x01; // k
+    lcd_fb7.bits.bit14 = (lcd_num_down[0] >> 12) & 0x01; // l
+    lcd_fb7.bits.bit13 = (lcd_num_down[0] >> 13) & 0x01; // m
+    // 14管 数字7
+    lcd_fb8.bits.bit1 = lcd_num_down[1] & 0x01;          // a
+    lcd_fb8.bits.bit4 = (lcd_num_down[1] >> 1) & 0x01;   // b
+    lcd_fb8.bits.bit7 = (lcd_num_down[1] >> 2) & 0x01;   // c
+    lcd_fb7.bits.bit31 = (lcd_num_down[1] >> 3) & 0x01;  // d
+    lcd_fb7.bits.bit28 = (lcd_num_down[1] >> 4) & 0x01;  // e
+    lcd_fb7.bits.bit25 = (lcd_num_down[1] >> 5) & 0x01;  // f
+    lcd_fb7.bits.bit27 = (lcd_num_down[1] >> 6) & 0x01;  // g1
+    lcd_fb8.bits.bit5 = (lcd_num_down[1] >> 7) & 0x01;   // g2
+    lcd_fb7.bits.bit26 = (lcd_num_down[1] >> 8) & 0x01;  // h
+    lcd_fb8.bits.bit2 = (lcd_num_down[1] >> 9) & 0x01;   // i
+    lcd_fb8.bits.bit3 = (lcd_num_down[1] >> 10) & 0x01;  // j
+    lcd_fb8.bits.bit6 = (lcd_num_down[1] >> 11) & 0x01;  // k
+    lcd_fb7.bits.bit30 = (lcd_num_down[1] >> 12) & 0x01; // l
+    lcd_fb7.bits.bit29 = (lcd_num_down[1] >> 13) & 0x01; // m
+    // 14管 数字8
+    lcd_fb9.bits.bit17 = lcd_num_down[2] & 0x01;         // a
+    lcd_fb9.bits.bit20 = (lcd_num_down[2] >> 1) & 0x01;  // b
+    lcd_fb9.bits.bit23 = (lcd_num_down[2] >> 2) & 0x01;  // c
+    lcd_fb8.bits.bit15 = (lcd_num_down[2] >> 3) & 0x01;  // d
+    lcd_fb8.bits.bit12 = (lcd_num_down[2] >> 4) & 0x01;  // e
+    lcd_fb8.bits.bit9 = (lcd_num_down[2] >> 5) & 0x01;   // f
+    lcd_fb8.bits.bit11 = (lcd_num_down[2] >> 6) & 0x01;  // g1
+    lcd_fb9.bits.bit21 = (lcd_num_down[2] >> 7) & 0x01;  // g2
+    lcd_fb8.bits.bit10 = (lcd_num_down[2] >> 8) & 0x01;  // h
+    lcd_fb9.bits.bit18 = (lcd_num_down[2] >> 9) & 0x01;  // i
+    lcd_fb9.bits.bit19 = (lcd_num_down[2] >> 10) & 0x01; // j
+    lcd_fb9.bits.bit22 = (lcd_num_down[2] >> 11) & 0x01; // k
+    lcd_fb8.bits.bit14 = (lcd_num_down[2] >> 12) & 0x01; // l
+    lcd_fb8.bits.bit13 = (lcd_num_down[2] >> 13) & 0x01; // m
+    // 14管 数字9
+    lcd_fb10.bits.bit1 = lcd_num_down[3] & 0x01;         // a
+    lcd_fb10.bits.bit4 = (lcd_num_down[3] >> 1) & 0x01;  // b
+    lcd_fb10.bits.bit7 = (lcd_num_down[3] >> 2) & 0x01;  // c
+    lcd_fb9.bits.bit31 = (lcd_num_down[3] >> 3) & 0x01;  // d
+    lcd_fb9.bits.bit28 = (lcd_num_down[3] >> 4) & 0x01;  // e
+    lcd_fb9.bits.bit25 = (lcd_num_down[3] >> 5) & 0x01;  // f
+    lcd_fb9.bits.bit27 = (lcd_num_down[3] >> 6) & 0x01;  // g1
+    lcd_fb10.bits.bit5 = (lcd_num_down[3] >> 7) & 0x01;  // g2
+    lcd_fb9.bits.bit26 = (lcd_num_down[3] >> 8) & 0x01;  // h
+    lcd_fb10.bits.bit2 = (lcd_num_down[3] >> 9) & 0x01;  // i
+    lcd_fb10.bits.bit3 = (lcd_num_down[3] >> 10) & 0x01; // j
+    lcd_fb10.bits.bit6 = (lcd_num_down[3] >> 11) & 0x01; // k
+    lcd_fb9.bits.bit30 = (lcd_num_down[3] >> 12) & 0x01; // l
+    lcd_fb9.bits.bit29 = (lcd_num_down[3] >> 13) & 0x01; // m
+    // 14管 数字10
+    lcd_fb10.bits.bit17 = lcd_num_down[4] & 0x01;         // a
+    lcd_fb10.bits.bit20 = (lcd_num_down[4] >> 1) & 0x01;  // b
+    lcd_fb10.bits.bit23 = (lcd_num_down[4] >> 2) & 0x01;  // c
+    lcd_fb10.bits.bit15 = (lcd_num_down[4] >> 3) & 0x01;  // d
+    lcd_fb10.bits.bit12 = (lcd_num_down[4] >> 4) & 0x01;  // e
+    lcd_fb10.bits.bit9 = (lcd_num_down[4] >> 5) & 0x01;   // f
+    lcd_fb10.bits.bit11 = (lcd_num_down[4] >> 6) & 0x01;  // g1
+    lcd_fb10.bits.bit21 = (lcd_num_down[4] >> 7) & 0x01;  // g2
+    lcd_fb10.bits.bit10 = (lcd_num_down[4] >> 8) & 0x01;  // h
+    lcd_fb10.bits.bit18 = (lcd_num_down[4] >> 9) & 0x01;  // i
+    lcd_fb10.bits.bit19 = (lcd_num_down[4] >> 10) & 0x01; // j
+    lcd_fb10.bits.bit22 = (lcd_num_down[4] >> 11) & 0x01; // k
+    lcd_fb10.bits.bit14 = (lcd_num_down[4] >> 12) & 0x01; // l
+    lcd_fb10.bits.bit13 = (lcd_num_down[4] >> 13) & 0x01; // m
+    // 14管 数字11
+    lcd_fb5.bits.bit25 = lcd_num_down[5] & 0x01;         // a
+    lcd_fb5.bits.bit28 = (lcd_num_down[5] >> 1) & 0x01;  // b
+    lcd_fb5.bits.bit31 = (lcd_num_down[5] >> 2) & 0x01;  // c
+    lcd_fb6.bits.bit7 = (lcd_num_down[5] >> 3) & 0x01;   // d
+    lcd_fb6.bits.bit4 = (lcd_num_down[5] >> 4) & 0x01;   // e
+    lcd_fb6.bits.bit1 = (lcd_num_down[5] >> 5) & 0x01;   // f
+    lcd_fb6.bits.bit3 = (lcd_num_down[5] >> 6) & 0x01;   // g1
+    lcd_fb5.bits.bit29 = (lcd_num_down[5] >> 7) & 0x01;  // g2
+    lcd_fb6.bits.bit2 = (lcd_num_down[5] >> 8) & 0x01;   // h
+    lcd_fb5.bits.bit26 = (lcd_num_down[5] >> 9) & 0x01;  // i
+    lcd_fb5.bits.bit27 = (lcd_num_down[5] >> 10) & 0x01; // j
+    lcd_fb5.bits.bit30 = (lcd_num_down[5] >> 11) & 0x01; // k
+    lcd_fb6.bits.bit6 = (lcd_num_down[5] >> 12) & 0x01;  // l
+    lcd_fb6.bits.bit5 = (lcd_num_down[5] >> 13) & 0x01;  // m
+    // 14管 数字12
+    lcd_fb2.bits.bit25 = lcd_num_down[6] & 0x01;         // a
+    lcd_fb2.bits.bit28 = (lcd_num_down[6] >> 1) & 0x01;  // b
+    lcd_fb2.bits.bit31 = (lcd_num_down[6] >> 2) & 0x01;  // c
+    lcd_fb5.bits.bit23 = (lcd_num_down[6] >> 3) & 0x01;  // d
+    lcd_fb5.bits.bit20 = (lcd_num_down[6] >> 4) & 0x01;  // e
+    lcd_fb5.bits.bit17 = (lcd_num_down[6] >> 5) & 0x01;  // f
+    lcd_fb5.bits.bit19 = (lcd_num_down[6] >> 6) & 0x01;  // g1
+    lcd_fb2.bits.bit29 = (lcd_num_down[6] >> 7) & 0x01;  // g2
+    lcd_fb5.bits.bit18 = (lcd_num_down[6] >> 8) & 0x01;  // h
+    lcd_fb2.bits.bit26 = (lcd_num_down[6] >> 9) & 0x01;  // i
+    lcd_fb2.bits.bit27 = (lcd_num_down[6] >> 10) & 0x01; // j
+    lcd_fb2.bits.bit30 = (lcd_num_down[6] >> 11) & 0x01; // k
+    lcd_fb5.bits.bit22 = (lcd_num_down[6] >> 12) & 0x01; // l
+    lcd_fb5.bits.bit21 = (lcd_num_down[6] >> 13) & 0x01; // m
+    // 14管 数字13
+    lcd_fb2.bits.bit9 = lcd_num_down[7] & 0x01;          // a
+    lcd_fb2.bits.bit12 = (lcd_num_down[7] >> 1) & 0x01;  // b
+    lcd_fb2.bits.bit15 = (lcd_num_down[7] >> 2) & 0x01;  // c
+    lcd_fb2.bits.bit23 = (lcd_num_down[7] >> 3) & 0x01;  // d
+    lcd_fb2.bits.bit20 = (lcd_num_down[7] >> 4) & 0x01;  // e
+    lcd_fb2.bits.bit17 = (lcd_num_down[7] >> 5) & 0x01;  // f
+    lcd_fb2.bits.bit19 = (lcd_num_down[7] >> 6) & 0x01;  // g1
+    lcd_fb2.bits.bit13 = (lcd_num_down[7] >> 7) & 0x01;  // g2
+    lcd_fb2.bits.bit18 = (lcd_num_down[7] >> 8) & 0x01;  // h
+    lcd_fb2.bits.bit10 = (lcd_num_down[7] >> 9) & 0x01;  // i
+    lcd_fb2.bits.bit11 = (lcd_num_down[7] >> 10) & 0x01; // j
+    lcd_fb2.bits.bit14 = (lcd_num_down[7] >> 11) & 0x01; // k
+    lcd_fb2.bits.bit22 = (lcd_num_down[7] >> 12) & 0x01; // l
+    lcd_fb2.bits.bit21 = (lcd_num_down[7] >> 13) & 0x01; // m
+    /**************** 第二行图标 ***********************/
+    lcd_fb9.bits.bit16 = LCD_P1_mh1;  // P1
+    lcd_fb10.bits.bit16 = LCD_P2_mh2; // P2
+    lcd_fb10.bits.bit0 = LCD_P3_dot1; // P3
+    lcd_fb10.bits.bit8 = LCD_P4_dot2; // P4
+    lcd_fb5.bits.bit24 = LCD_P5_dot3; // P5
+    lcd_fb2.bits.bit24 = LCD_P6_dot4; // P6
+}
+
+/**********************************************************************
+**函数原型:	void 	LCD_DISPLAY(void)
+**函数作用:	显示更新
+**入口参数:	无
+**出口参数:	无
+**备    注: 无
+************************************************************************/
+void LCD_DISPLAY()
+{
+
+		segment_select();
+		LCD->FB[1] = lcd_fb1.ul;
+		LCD->FB[2] = lcd_fb2.ul;
+		LCD->FB[3] = lcd_fb3.ul;
+		LCD->FB[5] = lcd_fb5.ul;
+		LCD->FB[6] = lcd_fb6.ul;
+		LCD->FB[7] = lcd_fb7.ul;
+		LCD->FB[8] = lcd_fb8.ul;
+		LCD->FB[9] = lcd_fb9.ul;
+		LCD->FB[10] = lcd_fb10.ul;
+    
+}
+
+// 背光处理
+void LCD_backlight(void)
+{
+    // 正常上电时， 背光常亮
+    if (METER_SLEEP_STATUS == 0 && METER_TEMP_WAKE_UP_FLAG == 0) {
+        LCD_BL(1);
+    } else {
+        LCD_BL(0);
+    }
+}
+
+
+
+
+
+// lcd电池欠压图标闪烁函数
+void Lcd_bat_icon_flash(void)
+{
+    if (LCD_T2_BAT) {
+        LCD_T2_BAT = 0;
+    } else {
+        LCD_T2_BAT = 1;
+    }
+}
+
+// 图标显示
+void LCD_special(void)
+{
+	
+				if(EM_SPECIAL.changnei == 0)
+				{// 场外模式
+						LCD_T1_COMM = METER_COMMUNICATION_FLAG ? 1 : 0;   	// 电表通讯状态显示
+						LCD_T3_REVE = METER_REVERSE_CURRENT_FLAG ? 1 : 0; 	// 电表反向电流状态显示
+						LCD_T4_RELAY = EM_SPECIAL.relay_state ? 0 : 1;      // 电表继电器状态显示
+
+						if (MainData.event_data.tampering_status != 0) {
+								// 篡改标记
+								LCD_T6_TAMPER = 1;
+						} else {
+								LCD_T6_TAMPER = 0;
+						}
+
+						if (last_tempercode != 99) {
+								Down_2shortNum_Reload_up(last_tempercode);
+						} else {
+								memset(lcd_num_up_2, sizeof(lcd_num_up_2), 0); // 清空篡改码
+						}
+				}
+				else
+				{// 场内模式
+						LCD_T1_COMM = 1;
+						LCD_T2_BAT = 1;
+						LCD_T3_REVE = 1;
+						LCD_T6_TAMPER =1;
+				}
+        
+    
+}
+
+// 屏幕显示事件处理
+void lcd_event_proc(void)
+{
+    if (gui_lcd_Event & FLAG_LCD_FULL_DISP_BIT) {// 全显事件
+			
+				Lcd_disp_mode = LCD_FULL_DISP;            // 切换显示模式到全显模式
+        gui_lcd_Event &= ~FLAG_LCD_FULL_DISP_BIT; // 取消置位全显事件
+        METER_LCD_FULL_FLAG = 1;                  // 全显标记置位
+        LCD_FULL();                               // 全显函数
+        LCD_DISPLAY();
+        uw_Delay_lcd_full_end_1ms = 2000;         // 持续时间为1s
+			
+    } else if (gui_lcd_Event & FLAG_LCD_PAGE_DISP_BIT) {// 轮显页面切换事件
+			
+        gui_lcd_Event &= ~FLAG_LCD_PAGE_DISP_BIT;
+				
+        lcd_page_disp_mode_autoswitch();
+    
+		} else if (gui_lcd_Event & FLAG_LCD_SPECIAL_DISP_BIT) {// 特殊页面模式切换设置
+      
+				gui_lcd_Event &= ~FLAG_LCD_SPECIAL_DISP_BIT;
+				LCD_Clean(); // 清屏
+        lcd_disp_mode_change_special();
+    }
+}

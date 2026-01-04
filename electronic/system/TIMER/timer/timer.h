@@ -10,13 +10,23 @@
  TMR_IRQn               TMR0_IRQn             //中断向量
  TMR_Priority           0                     //中断优先级
 ************************************************************************************/	 
-#define TIMER_LOAD    (13107200/100 - 1)   //10ms
-#define LOW_TIMER_LOAD    (819200/100 - 1)   //10ms
-//#define TIMER2_LOAD    (65536*2/100 - 1)  //200us
-#define TIMER2_LOAD  5241 
-void timer_init(TMR_TypeDef *time_name, uint32_t ClockSource, uint32_t EXTGT, uint32_t Period , uint32_t IRQn_en);
-void timer_init1(TMR_TypeDef *time_name, uint32_t ClockSource, uint32_t EXTGT, uint32_t Period , uint32_t IRQn_en);
+#define TIMER0_LOAD		(CLK_GetPCLKFreq() / 100 - 1)   //10ms
+#define TIMER1_LOAD		(CLK_GetPCLKFreq() / 6400 - 1)	// 156.25us
+
+#define TIMER0_LOAD_LP    (CLK_GetPCLKFreq()/100 - 1)   //10ms
+
+
+//#define TIMER2_LOAD  CLK_GetPCLKFreq()/1000/10*2 -1  // 13107200/1000/10*2 -1   (0.2ms)
+//#define TIMER2_LOAD 5241 * 2
+
+
+void timer_init(TMR_Type *time_name, uint32_t ClockSource, uint32_t EXTGT, uint32_t Period , uint32_t IRQn_en);
+void timer_init1(TMR_Type *time_name, uint32_t ClockSource, uint32_t EXTGT, uint32_t Period , uint32_t IRQn_en);
 void Delay_ms(uint32_t times);
 void timers_init(uint8_t type);
+void timers_init1(void);
+
 
 #endif
+
+

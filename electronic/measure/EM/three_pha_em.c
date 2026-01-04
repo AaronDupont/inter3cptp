@@ -1,3070 +1,1996 @@
-/*****************************************************************************************************
-****å…¬å¸åç§°ï¼šâ– æ— é”¡ä¸­ä»ªæ™ºèƒ½ç§‘æŠ€æœ‰é™å…¬å¸
-****æ–‡ä»¶åç§°ï¼šâ– em.c
-****æ‘˜    è¦ï¼šâ– è®¡é‡æ¨¡å—
-******************************************************************************************************/
-#include "three_pha_em.h"
-//em_Pulse_t em_Pulse={0};
-em_config_t em_config = {0};
-//em_Pulse_history_t em_Pulse_history={0};
-uint32_t write_em_time = 0;
-S_RacCtrl gs_RacCtrl;  // å®šä¹‰å…¨å±€å˜é‡
-S_RacPhy gs_RacPhy;     // å®šä¹‰å…¨å±€å˜é‡
-three_phase_process_t three_phase_process = three_phase_data_read; //ä¸‰ç›¸ç”µè¡¨å¤„ç†æµç¨‹
+#include "main.h"
 
-uint8_t only_APhy_flag = 0; //Aç›¸
-uint8_t only_BPhy_flag = 0; //Bç›¸
-uint8_t only_CPhy_flag = 0; //Cç›¸
-uint8_t only_DPhy_flag = 1; //Dç›¸
-uint8_t ABCPhy_flag = 0; //åˆå…ƒ
-uint8_t APhy_power_flag = 1; //Aç›¸æœ‰ç”µï¼Œ0æ— ç”µå‹å’Œç”µæµçŠ¶æ€
-uint8_t BPhy_power_flag = 1; //Bç›¸æœ‰ç”µï¼Œ0æ— ç”µå‹å’Œç”µæµçŠ¶æ€
-uint8_t CPhy_power_flag = 1; //Cç›¸æœ‰ç”µï¼Œ0æ— ç”µå‹å’Œç”µæµçŠ¶æ€
-uint8_t DPhy_power_flag = 1; //é›¶çº¿æœ‰ç”µï¼Œ0æ— ç”µå‹å’Œç”µæµçŠ¶æ€
-uint8_t guc_ReadingABC_Flg; //æ­£åœ¨è¯»æœ‰æ•ˆå€¼æ•°æ®æœŸé—´æ ‡å¿—
-uint8_t three_phase_angle_flag;//UIè§’æ ‡å¿—ä½
+uint16_t Three_phase_em_read_msCnt; // ÈıÏà¶ÁÈ¡¼ÆÁ¿¼ÆÊ±¼ÆÊıÆ÷
+Three_phase_measure_init_T Three_phase_measure_init = measure_Ram_Init;	// ¼ÆÁ¿Ğ¾Æ¬³õÊ¼»¯×´Ì¬»ú
 
-uint8_t flgEtPara_InitA = 0; //Aç›¸
-uint8_t flgEtPara_InitB = 0; //Bç›¸
-uint8_t flgEtPara_InitC = 0; //Cç›¸
-
-int calendar_setting(uint8_t * data)
+// ¼ÆÁ¿Ïà¹ØÊı¾İ¹ÜÀí
+Three_phase_data_T Three_phase_data =
 {
+    // ¼ÆÁ¿Ğ¾Æ¬ÔËĞĞ×´Ì¬»ú
+    .Three_phase_measure_process = measure_init,
 
-    int num_hex_values = sizeof(data) / sizeof(data[0]);
-    char chars[num_hex_values + 1]; // ä¸ºå­—ç¬¦ä¸²ç•™ä¸€ä¸ªé¢å¤–çš„ä½ç½®æ¥å­˜æ”¾å­—ç¬¦ä¸²ç»ˆæ­¢ç¬¦ '\0'
-
-    // è½¬æ¢ä¸ºå­—ç¬¦
-    for (int i = 0; i < num_hex_values; i++)
+    // ¼ÆÁ¿Ğ¾Æ¬¼Ä´æÆ÷ÅäÖÃÏà¹Ø²ÎÊı
+    .Three_phase_reg_init =
     {
-        chars[i] = data[i];
-    }
-
-    chars[num_hex_values] = '\0'; // æ·»åŠ å­—ç¬¦ä¸²ç»ˆæ­¢ç¬¦
-
-
-    // å°†å­—ç¬¦è½¬æ¢ä¸º16è¿›åˆ¶æ•°
-    unsigned int hex_result;
-    sscanf(chars, "%X", &hex_result);
-
-
-
-    // å°†16è¿›åˆ¶æ•°è½¬æ¢ä¸ºåè¿›åˆ¶æ•°
-    int decimal_result = hex_result;
-
-    return	decimal_result;
-}
-
-
-void current_reversal_start(void)
-{
-    //....................æ—è·¯æ—¶é—´æ•°æ®å­˜å‚¨(fraud detection log)........................................
-    DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_power_quality_index); //è¯»å‡ºç´¢å¼•å€¼
-
-    if(MainData.power_quality_index.power_quality_index_sum > 51)
-    {
-        // å¦‚æœå¤šäº†ï¼Œ æ€»æ¡æ•° + 1 ï¼Œ æ»¡äº†ä¸æ‰§è¡Œ
-        MainData.power_quality_index.power_quality_index_sum = 0;
-        MainData.power_quality_index.power_quality_index = 0;
-    }
-
-    if(MainData.power_quality_index.power_quality_index == 50)
-    {
-        // å¦‚æœæ¡æ•°æ˜¯50 ï¼Œ indexæ¢å¤0 ï¼Œ sum = 51
-        MainData.power_quality_index.power_quality_index = 0;
-        MainData.power_quality_index.power_quality_index_sum = 51;
-    }
-
-    // åŠ ä¹‹å‰ï¼Œ index + 1
-    MainData.power_quality_index.power_quality_index++;
-
-    if(MainData.power_quality_index.power_quality_index_sum < 51)
-    {
-        // å¦‚æœæ²¡æ»¡ï¼Œ æ€»æ¡æ•° + 1 ï¼Œ æ»¡äº†ä¸æ‰§è¡Œ
-        MainData.power_quality_index.power_quality_index_sum++;
-    }
-
-
-
-    // å®¹å™¨
-    power_quality_log_data_t  power_quality_log_posite;
-
-    // è®¡ç®—åè®®æ—¶é—´
-    transfer_time_2_str();
-
-    // æ—è·¯æ•°æ®
-    uint8_t bypass_evevt_start_date[26] = {tm_year[0], tm_year[1], tm_year[2], tm_year[3], tm_month[0], tm_month[1], tm_day[0], tm_day[1], 0x30, 0xB1,
-                                           tm_hour[0], tm_hour[1], tm_minute[0], tm_minute[1], tm_sec[0], tm_sec[1], 0x30, 0x30, 0x30, 0x30, 0xB7, 0xB8, 0x30, 0x30, 0x35, 0x42
-                                          };
-
-
-    memcpy(power_quality_log_posite.power_quality_log_data, &bypass_evevt_start_date[0], 26); //å†™
-
-
-
-    power_quality_store_data_write_to_eeprom(MainData.power_quality_index.power_quality_index, (uint8_t*)&power_quality_log_posite, 26);//å­˜å‚¨æ•°æ®
-
-    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_power_quality_index); //å­˜å‚¨é•¿åº¦
-}
-
-
-void current_reversal_over(void)
-{
-    //....................æ—è·¯æ—¶é—´æ•°æ®å­˜å‚¨(fraud detection log)........................................
-    DataLayer_operation(MAINDATA_READ, DATALAYER_OPERATION_power_quality_index); //è¯»å‡ºç´¢å¼•å€¼
-
-    if(MainData.power_quality_index.power_quality_index_sum > 51)
-    {
-        // å¦‚æœå¤šäº†ï¼Œ æ€»æ¡æ•° + 1 ï¼Œ æ»¡äº†ä¸æ‰§è¡Œ
-        MainData.power_quality_index.power_quality_index_sum = 0;
-        MainData.power_quality_index.power_quality_index = 0;
-    }
-
-    if(MainData.power_quality_index.power_quality_index == 50)
-    {
-        // å¦‚æœæ¡æ•°æ˜¯50 ï¼Œ indexæ¢å¤0 ï¼Œ sum = 51
-        MainData.power_quality_index.power_quality_index = 0;
-        MainData.power_quality_index.power_quality_index_sum = 51;
-    }
-
-    // åŠ ä¹‹å‰ï¼Œ index + 1
-    MainData.power_quality_index.power_quality_index++;
-
-    if(MainData.power_quality_index.power_quality_index_sum < 51)
-    {
-        // å¦‚æœæ²¡æ»¡ï¼Œ æ€»æ¡æ•° + 1 ï¼Œ æ»¡äº†ä¸æ‰§è¡Œ
-        MainData.power_quality_index.power_quality_index_sum++;
-    }
-
-
-
-    // å®¹å™¨
-    power_quality_log_data_t  power_quality_log_posite;
-
-    // è®¡ç®—åè®®æ—¶é—´
-    transfer_time_2_str();
-
-    // æ—è·¯æ•°æ®
-    uint8_t bypass_evevt_start_date[26] = {tm_year[0], tm_year[1], tm_year[2], tm_year[3], tm_month[0], tm_month[1], tm_day[0], tm_day[1], 0x30, 0xB1,
-                                           tm_hour[0], tm_hour[1], tm_minute[0], tm_minute[1], tm_sec[0], tm_sec[1], 0x30, 0x30, 0x30, 0x30, 0xB7, 0xB8, 0x30, 0x30, 0xC6, 0x44
-                                          };
-
-
-    memcpy(power_quality_log_posite.power_quality_log_data, &bypass_evevt_start_date[0], 26); //å†™
-
-
-
-    power_quality_store_data_write_to_eeprom(MainData.power_quality_index.power_quality_index, (uint8_t*)&power_quality_log_posite, 26);//å­˜å‚¨æ•°æ®
-
-    DataLayer_operation(MAINDATA_WRITE, DATALAYER_OPERATION_power_quality_index); //å­˜å‚¨é•¿åº¦
-
-}
-
-
-
-uint8_t current_reversal_start_flag = 1;
-uint8_t current_reversal_end_flag = 0;
-uint8_t direct_resersal = 0;
-uint8_t direct_forward = 0;
-void current_reversal_detection(void)
-{
-    //if(((EM_VALUE.A_Phase_parameter.a_active_powerfactor<-0.1)||(EM_VALUE.B_Phase_parameter.b_active_powerfactor<-0.1)||(EM_VALUE.C_Phase_parameter.c_active_powerfactor<-0.1))&&(current_reversal_start_flag==1))
-    if((em_register.A_phase_power.am_diretct == 0 || em_register.B_phase_power.am_diretct == 0 || em_register.C_phase_power.am_diretct == 0) && (current_reversal_start_flag == 1))
-    {
-        direct_resersal++;
-
-        if(direct_resersal >= 5) //ç´¯è®¡åˆ¤æ–­ å¤§äºç­‰äº5æ¬¡åˆ™åˆ¤æ–­ä¸ºåå‘
+        // ÅäÖÃ³£¹æ¼Ä´æÆ÷²ÎÊı
+        .Three_phase_measure_Reg_Init =
         {
-            direct_resersal = 0;
-            current_reversal_start();
-            current_reversal_start_flag = 0;
-            current_reversal_end_flag = 1;
-        }
+            // ¼Ä´æÆ÷µØÖ·		ÅäÖÃ²ÎÊı
+            {RegANCtrl0,     0x00071111},		// Ä£Äâ¿ØÖÆ¼Ä´æÆ÷ 0
+            {RegANCtrl1,     0x00000000},		// Ä£Äâ¿ØÖÆ¼Ä´æÆ÷ 1
+            {RegANCtrl2,     0x7F005400},		// Ä£Äâ¿ØÖÆ¼Ä´æÆ÷ 2  	¿ª¹ØABCÈıÏàµçÑ¹¡¢µçÁ÷¡¢ÁãÏßµçÁ÷adc²ÉÑù£¬0x54ÊÇÄ¬ÈÏ½¨ÒéÖµ
+            {RegANCtrl3,     0x00000406},		// Ä£Äâ¿ØÖÆ¼Ä´æÆ÷ 3  	ADCÊ±ÖÓÆµÂÊ=819.2Khz  µçÄÜ¼ÆÁ¿Ê±ÖÓ=6.5536Mhz 0x406Îª½¨ÒéÖµ
+            {RegMTPARA0,     0x000000FF},		// ¼ÆÁ¿¿ØÖÆ¼Ä´æÆ÷ 0  	Ê¹ÄÜABCÈıÏàµçÑ¹¡¢µçÁ÷¡¢ÁãÏßµçÁ÷Í¨µÀADCÊı×ÖĞÅºÅÊäÈë
+            {RegMTPARA1,     0x00000000},		// ¼ÆÁ¿¿ØÖÆ¼Ä´æÆ÷ 1  	ABCÈıÏàµçÑ¹¡¢µçÁ÷¡¢ÁãÏßµçÁ÷Í¨µÀÊı×ÖÔöÒæ¿ØÖÆ
+            {RegMTPARA2,     0x027FA033},		// ¼ÆÁ¿¿ØÖÆ¼Ä´æÆ÷ 2  	±È²î·Ö¶Î½ûÖ¹£¬½Ç²î·Ö¶ÎÊ¹ÄÜ DMASPIÊä³öÊ¹ÄÜ Ê¹ÄÜÆÕÍ¨ÄÜÁ¿ÀÛ¼Ó  CF0 CF1Êä³öÊ¹ÄÜ
+            {ZZCPSEL,        0x00000000},		// Æğ¶¯/Ç±¶¯Ä£Ê½Ñ¡Ôñ¼Ä´æÆ÷   Æô¶¯Ç±¶¯Ä£Ê½£º¸ù¾İ»ù²¨Ë²Ê±µçÁ÷ÓĞĞ§ÖµÅĞ¶Ï
+            {ZZPA0,          0x00000015},		// È«²¨/»ù²¨ºÏÏàÓĞ¹¦¹¦ÂÊ 0 ×éºÏ¼Ä´æÆ÷  È«²¨/»ù²¨ºÏÏàÓĞ¹¦¹¦ÂÊ0=a¡¢b¡¢cÓĞ¹¦¹¦ÂÊ´úÊıºÍ   CF0
+            {ZZPA1,          0x0000002A},		// È«²¨/»ù²¨ºÏÏàÓĞ¹¦¹¦ÂÊ 0 ×éºÏ¼Ä´æÆ÷  È«²¨/»ù²¨ºÏÏàÓĞ¹¦¹¦ÂÊ1=a¡¢b¡¢cÓĞ¹¦¹¦ÂÊ¾ø¶ÔÖµºÍ
+            {ZZQA0,          0x00000015},		// È«²¨/»ù²¨ºÏÏàÎŞ¹¦¹¦ÂÊ 0 ×éºÏ¼Ä´æÆ÷  È«²¨/»ù²¨ºÏÏàÎŞ¹¦¹¦ÂÊ0=a¡¢b¡¢cÎŞ¹¦¹¦ÂÊ´úÊıºÍ   CF1
+            {ZZQA1,          0x0000002A},		// È«²¨/»ù²¨ºÏÏàÎŞ¹¦¹¦ÂÊ 1 ×éºÏ¼Ä´æÆ÷  È«²¨/»ù²¨ºÏÏàÎŞ¹¦¹¦ÂÊ1=a¡¢b¡¢cÎŞ¹¦¹¦ÂÊ¾ø¶ÔÖµºÍ
+            {ZZAPPA,         0x00000007},		// È«²¨/»ù²¨ºÏÏàÊÓÔÚ¹¦ÂÊ×éºÏ¼Ä´æÆ÷     È«²¨/»ù²¨ºÏÏàÊÓÔÚ¹¦ÂÊ=a¡¢b¡¢bÈıÏàË²Ê±ÊÓÔÚºÍ
+            {ZZPCF0A,        0x00002211},		// CF Âö³åÀ´Ô´Ñ¡Ôñ¼Ä´æÆ÷               CF1~4Âö³åÀ´Ô´ÅäÖÃ  CF0=ÓĞ¹¦¹¦ÂÊ0  CF1=ÎŞ¹¦¹¦ÂÊ0  CF2=ÓĞ¹¦¹¦ÂÊ1  CF3=ÓĞ¹¦¹¦ÂÊ2
+            {ZZEGYTHH,       0x00000000},		// ÄÜÁ¿ÀÛ¼ÓÃÅÏŞÖµ¼Ä´æÆ÷¸ßÎ»
+            {ZZEGYTHL,       0x0337B994},		// ÄÜÁ¿ÀÛ¼ÓÃÅÏŞÖµ¼Ä´æÆ÷µÍÎ»            ÄÜÁ¿ÃÅÏŞ
+            {RegCTHH,        0x00005699},		// Æğ¶¯/Ç±¶¯ÅĞ¶ÏÃÅÏŞÖµÉÏÏŞ¼Ä´æÆ÷
+            {RegCTHL,        0x00003DDB},		// Æğ¶¯/Ç±¶¯ÅĞ¶ÏÃÅÏŞÖµÏÂÏŞ¼Ä´æÆ÷
+            {RegZZDCUM,		 0x00000000},		// µçÁ÷¼ì²âÃÅÏŞÖµ¼Ä´æÆ÷
+            {RegIRQ0,        0x00008000},		// IRQ0 ÖĞ¶ÏÊ¹ÄÜ¼Ä´æÆ÷
+            {RegIRQ1,        0x00008000},		// IRQ1 ÖĞ¶ÏÊ¹ÄÜ¼Ä´æÆ÷
+        },
 
-
-    }
-
-    //if(((EM_VALUE.A_Phase_parameter.a_active_powerfactor>0.1)||(EM_VALUE.B_Phase_parameter.b_active_powerfactor>0.1)||(EM_VALUE.C_Phase_parameter.c_active_powerfactor>0.1))&&(current_reversal_end_flag==1))
-    if((em_register.A_phase_power.am_diretct == 1 || em_register.B_phase_power.am_diretct == 1 || em_register.C_phase_power.am_diretct == 1) && (current_reversal_end_flag == 1))
-    {
-        direct_forward++;
-
-        if(direct_forward >= 5) //ç´¯è®¡åˆ¤æ–­ å¤§äºç­‰äº5æ¬¡åˆ™åˆ¤æ–­ä¸ºæ­£å‘
+        //ÅäÖÃĞ£±í¼Ä´æÆ÷²ÎÊı
+        .Three_phase_measure_jbReg_Init =
         {
-            direct_forward = 0;
-            current_reversal_over();
-            current_reversal_start_flag = 1;
-            current_reversal_end_flag = 0;
-        }
+            // ¼Ä´æÆ÷µØÖ·			 Ğ£±í²ÎÊıµØÖ·
+            // µçÑ¹
+            {RegWARTUA, (uint8_t*)&JB_REG_PARAM_DATA.slWARTUA },
+            {RegWARTUB, (uint8_t*)&JB_REG_PARAM_DATA.slWARTUB },
+            {RegWARTUC, (uint8_t*)&JB_REG_PARAM_DATA.slWARTUC },
+            // µçÁ÷
+            {RegWARTIA, (uint8_t*)&JB_REG_PARAM_DATA.slWARTIA },
+            {RegWARTIB, (uint8_t*)&JB_REG_PARAM_DATA.slWARTIB },
+            {RegWARTIC, (uint8_t*)&JB_REG_PARAM_DATA.slWARTIC },
+            {RegWARTIN, (uint8_t*)&JB_REG_PARAM_DATA.slWARTIN },
+            // ÓĞ¹¦±È²îĞ£Õı
+            {RegWAPTA0, (uint8_t*)&JB_REG_PARAM_DATA.slWAPTAK0},
+            {RegWAPTB0, (uint8_t*)&JB_REG_PARAM_DATA.slWAPTBK0},
+            {RegWAPTC0, (uint8_t*)&JB_REG_PARAM_DATA.slWAPTCK0},
+            // ÎŞ¹¦±È²îĞ£Õı
+            {RegWAQTA,  (uint8_t*)&JB_REG_PARAM_DATA.slWAPTAK0},
+            {RegWAQTB,  (uint8_t*)&JB_REG_PARAM_DATA.slWAPTBK0},
+            {RegWAQTC,  (uint8_t*)&JB_REG_PARAM_DATA.slWAPTCK0},
+            // ÓĞ¹¦¶ş´Î±È²îĞ£Õı
+            {RegWWAPTA, (uint8_t*)&JB_REG_PARAM_DATA.slWWAPTA },
+            {RegWWAPTB, (uint8_t*)&JB_REG_PARAM_DATA.slWWAPTB },
+            {RegWWAPTC, (uint8_t*)&JB_REG_PARAM_DATA.slWWAPTC },
+            // ÎŞ¹¦¶ş´Î±È²îĞ£Õı
+            {RegWWAQTA, (uint8_t*)&JB_REG_PARAM_DATA.slWWAPTA },
+            {RegWWAQTB, (uint8_t*)&JB_REG_PARAM_DATA.slWWAPTB },
+            {RegWWAQTC, (uint8_t*)&JB_REG_PARAM_DATA.slWWAPTC },
+            // ½Ç²îĞ£Õı
+            {RegWAEC0,  (uint8_t*)&JB_REG_PARAM_DATA.ulWAEC0  },
+            {RegWAEC1,  (uint8_t*)&JB_REG_PARAM_DATA.ulWAEC0  },
+            {RegWAEC2,  (uint8_t*)&JB_REG_PARAM_DATA.ulWAEC0  },
+            {RegWAEC3,  (uint8_t*)&JB_REG_PARAM_DATA.ulWAEC0  },
+            {RegWAEC4,  (uint8_t*)&JB_REG_PARAM_DATA.ulWAEC0  },
+        },
+    },
 
-    }
-}
-
-
-
-
-
-uint8_t setting_day_flag = 1;
-int Tariff;
-
-
-
-uint8_t forword_phase;
-void three_pha_max_demad(void) //æœ€å¤§éœ€é‡
-{
-    if((EM_VALUE.A_Phase_parameter.a_active_powerfactor > 0.1) || (EM_VALUE.B_Phase_parameter.b_active_powerfactor > 0.1) || (EM_VALUE.C_Phase_parameter.c_active_powerfactor > 0.1)
-            || (EM_VALUE.A_Phase_parameter.a_reactive_powerfactor > 0.1) || (EM_VALUE.B_Phase_parameter.b_reactive_powerfactor > 0.1) || (EM_VALUE.C_Phase_parameter.c_reactive_powerfactor > 0.1))
+    // ¼ÆÁ¿Ğ¾Æ¬¶ÁÈ¡¼Ä´æÆ÷Ïà¹Ø²ÎÊı
+    .Three_phase_measure_read_reg =
     {
-        forword_phase = 1;
+        // µçÑ¹¡¢¹¦ÂÊ¶¼±£ÁôÁ½Î»Ğ¡Êı
+        // µçÁ÷±£ÁôÈıÎ»Ğ¡Êı
+        // ¼Ä´æÆ÷µØÖ·	´æ·Å¶ÁÈ¡Êı¾İµÄµØÖ·		¶ÁÈ¡³¤¶È		×ª»»±ÈÀıÏµÊı
+        // µçÑ¹
+        {RMSWUA,    (uint8_t*)&THREE_PHASE_MEASURE_DATA.U_X[E_PHS_A], 4, 14995},
+        {RMSWUB,    (uint8_t*)&THREE_PHASE_MEASURE_DATA.U_X[E_PHS_B], 4, 14995},
+        {RMSWUC,    (uint8_t*)&THREE_PHASE_MEASURE_DATA.U_X[E_PHS_C], 4, 14995},
 
-        if((((EM_VALUE.A_Phase_parameter.Pa > 10) && 	(EM_VALUE.A_Phase_parameter.Pa < 99999999)) || ((EM_VALUE.A_Phase_parameter.Qa > 10) && (EM_VALUE.A_Phase_parameter.Qa < 99999999)))
-                || (((EM_VALUE.B_Phase_parameter.Pb > 10)  && 	(EM_VALUE.B_Phase_parameter.Pb < 99999999)) || ((EM_VALUE.B_Phase_parameter.Qb > 10) && (EM_VALUE.B_Phase_parameter.Qb < 99999999)))
-                || (((EM_VALUE.C_Phase_parameter.Pc > 10)  && 	(EM_VALUE.C_Phase_parameter.Pc < 99999999)) || ((EM_VALUE.C_Phase_parameter.Qc > 10) && (EM_VALUE.C_Phase_parameter.Qc < 99999999))))
+        // µçÁ÷
+        // ÁãÏßµçÁ÷×ª»»ÏµÊıÓëABCÏàµçÁ÷×ª»»ÏµÊıÏà²î10±¶
+        {RMSWIA,    (uint8_t*)&THREE_PHASE_MEASURE_DATA.I_X[E_PHS_A], 4, 133333},
+        {RMSWIB,    (uint8_t*)&THREE_PHASE_MEASURE_DATA.I_X[E_PHS_B], 4, 133333},
+        {RMSWIC,    (uint8_t*)&THREE_PHASE_MEASURE_DATA.I_X[E_PHS_C], 4, 133333},
+        {RMSWIN,    (uint8_t*)&THREE_PHASE_MEASURE_DATA.I_X[E_PHS_N], 4, 13333},
+
+        // ÓĞ¹¦¹¦ÂÊ
+        {DATAWPA,   (uint8_t*)&THREE_PHASE_MEASURE_DATA.P_X[E_PHS_A], 4, 239.92},
+        {DATAWPB,   (uint8_t*)&THREE_PHASE_MEASURE_DATA.P_X[E_PHS_B], 4, 239.92},
+        {DATAWPC,   (uint8_t*)&THREE_PHASE_MEASURE_DATA.P_X[E_PHS_C], 4, 239.92},
+        {DATAWPABC, (uint8_t*)&THREE_PHASE_MEASURE_DATA.P_X[E_PHS_ALL], 4, 239.92},
+
+        // ÎŞ¹¦¹¦ÂÊ
+        {DATAWQA,   (uint8_t*)&THREE_PHASE_MEASURE_DATA.Q_X[E_PHS_A], 4, -239.92},
+        {DATAWQB,   (uint8_t*)&THREE_PHASE_MEASURE_DATA.Q_X[E_PHS_B], 4, -239.92},
+        {DATAWQC,   (uint8_t*)&THREE_PHASE_MEASURE_DATA.Q_X[E_PHS_C], 4, -239.92},
+        {DATAWQABC, (uint8_t*)&THREE_PHASE_MEASURE_DATA.Q_X[E_PHS_ALL], 4, -239.92},
+
+        // ÊÓÔÚ¹¦ÂÊ
+        {DATAMAPPA, (uint8_t*)&THREE_PHASE_MEASURE_DATA.S_X[E_PHS_A], 4, 239.92},
+        {DATAMAPPB, (uint8_t*)&THREE_PHASE_MEASURE_DATA.S_X[E_PHS_B], 4, 239.92},
+        {DATAMAPPC, (uint8_t*)&THREE_PHASE_MEASURE_DATA.S_X[E_PHS_C], 4, 239.92},
+        {DATAMASSUM, (uint8_t*)&THREE_PHASE_MEASURE_DATA.S_X[E_PHS_ALL], 4, 239.92},
+
+        // ÆµÂÊ
+        {DATAFREQA, (uint8_t*)&THREE_PHASE_MEASURE_DATA.freq[E_PHS_A], 2, 1},
+        {DATAFREQB, (uint8_t*)&THREE_PHASE_MEASURE_DATA.freq[E_PHS_B], 2, 1},
+        {DATAFREQC, (uint8_t*)&THREE_PHASE_MEASURE_DATA.freq[E_PHS_C], 2, 1},
+
+        // ÏàÎ»µçÑ¹
+        {DATAPHSB,  (uint8_t*)&THREE_PHASE_MEASURE_DATA.Vagl_X[E_PHS_B], 2, 1},
+        {DATAPHSC,  (uint8_t*)&THREE_PHASE_MEASURE_DATA.Vagl_X[E_PHS_C], 2, 1},
+
+        // ÏàÎ»µçÁ÷
+        {DATAPHSIA, (uint8_t*)&THREE_PHASE_MEASURE_DATA.VIagl_X[E_PHS_A], 2, 1},
+        {DATAPHSIB, (uint8_t*)&THREE_PHASE_MEASURE_DATA.VIagl_X[E_PHS_B], 2, 1},
+        {DATAPHSIC, (uint8_t*)&THREE_PHASE_MEASURE_DATA.VIagl_X[E_PHS_C], 2, 1},
+    },
+
+    // ³õÊ¼»¯¼ÆÁ¿±¨¾¯Ïà¹Ø±êÖ¾
+    .Alarm =
+    {
+        // ¼ÆÁ¿±¨¾¯²úÉú×´Ì¬Î»
+        .alarm_read =
         {
-            //log_print2(0X05,"AAAAAAAAAAAAAAA");
-            EM_VALUE.active_max_demand = (EM_VALUE.A_Phase_parameter.Pa > EM_VALUE.B_Phase_parameter.Pb) ? ((EM_VALUE.A_Phase_parameter.Pa > EM_VALUE.C_Phase_parameter.Pc) ? EM_VALUE.A_Phase_parameter.Pa : EM_VALUE.C_Phase_parameter.Pc) : ((EM_VALUE.B_Phase_parameter.Pb > EM_VALUE.C_Phase_parameter.Pc) ? EM_VALUE.B_Phase_parameter.Pb : EM_VALUE.C_Phase_parameter.Pc);
-            EM_VALUE.reactive_max_demand = (EM_VALUE.A_Phase_parameter.Qa > EM_VALUE.B_Phase_parameter.Qb) ? ((EM_VALUE.A_Phase_parameter.Qa > EM_VALUE.C_Phase_parameter.Qc) ? EM_VALUE.A_Phase_parameter.Qa : EM_VALUE.C_Phase_parameter.Qc) : ((EM_VALUE.B_Phase_parameter.Qb > EM_VALUE.C_Phase_parameter.Qc) ? EM_VALUE.B_Phase_parameter.Qb : EM_VALUE.C_Phase_parameter.Qc);
-
-            max_demand_data_update(forword_phase, EM_VALUE.active_max_demand, EM_VALUE.reactive_max_demand);
-////									log_print2(0X05,"A1: %.3f,%.3f,%.3f",EM_VALUE.A_Phase_parameter.Pa,EM_VALUE.B_Phase_parameter.Pb,EM_VALUE.C_Phase_parameter.Pc);
-////						      log_print2(0X05,"Q1: %.3f,%.3f,%.3f",EM_VALUE.A_Phase_parameter.Qa,EM_VALUE.B_Phase_parameter.Qb,EM_VALUE.C_Phase_parameter.Qc);
-////
-
-        }
-
-    }
-    else
-    {
-        forword_phase = 0;
-
-        if((((EM_VALUE.A_Phase_parameter.Pa > 10) && 	(EM_VALUE.A_Phase_parameter.Pa < 99999999)) || ((EM_VALUE.A_Phase_parameter.Qa > 10) && (EM_VALUE.A_Phase_parameter.Qa < 99999999)))
-                || (((EM_VALUE.B_Phase_parameter.Pb > 10)  && 	(EM_VALUE.B_Phase_parameter.Pb < 99999999)) || ((EM_VALUE.B_Phase_parameter.Qb > 10) && (EM_VALUE.B_Phase_parameter.Qb < 99999999)))
-                || (((EM_VALUE.C_Phase_parameter.Pc > 10)  && 	(EM_VALUE.C_Phase_parameter.Pc < 99999999)) || ((EM_VALUE.C_Phase_parameter.Qc > 10) && (EM_VALUE.C_Phase_parameter.Qc < 99999999))))
+            .ReadRegister_T.Readalarm = 0x0000,
+        },
+        // ¼ÆÁ¿±¨¾¯¼ÇÂ¼×´Ì¬Î»
+        .alarm_write =
         {
-
-            EM_VALUE.active_max_demand = (EM_VALUE.A_Phase_parameter.Pa > EM_VALUE.B_Phase_parameter.Pb) ? ((EM_VALUE.A_Phase_parameter.Pa > EM_VALUE.C_Phase_parameter.Pc) ? EM_VALUE.A_Phase_parameter.Pa : EM_VALUE.C_Phase_parameter.Pc) : ((EM_VALUE.B_Phase_parameter.Pb > EM_VALUE.C_Phase_parameter.Pc) ? EM_VALUE.B_Phase_parameter.Pb : EM_VALUE.C_Phase_parameter.Pc);
-            EM_VALUE.reactive_max_demand = (EM_VALUE.A_Phase_parameter.Qa > EM_VALUE.B_Phase_parameter.Qb) ? ((EM_VALUE.A_Phase_parameter.Qa > EM_VALUE.C_Phase_parameter.Qc) ? EM_VALUE.A_Phase_parameter.Qa : EM_VALUE.C_Phase_parameter.Qc) : ((EM_VALUE.B_Phase_parameter.Qb > EM_VALUE.C_Phase_parameter.Qc) ? EM_VALUE.B_Phase_parameter.Qb : EM_VALUE.C_Phase_parameter.Qc);
-
-            max_demand_data_update(forword_phase, EM_VALUE.active_max_demand, EM_VALUE.reactive_max_demand);
-            //log_print2(0X05,"-A1: %.3f,%.3f",EM_VALUE.A_Phase_parameter.Pa,EM_VALUE.A_Phase_parameter.Qa);
-
-
-        }
-
-    }
-
-
-}
-
-//save_type:0  ç­‰å¾…å­˜å‚¨ï¼Œ1ï¼šç«‹å³å­˜å‚¨
-uint8_t forword_phase = 1;
-void three_pha_energy(uint8_t save_type)
-{
-    if((EM_VALUE.A_Phase_parameter.a_active_powerfactor > 0.1) || (EM_VALUE.B_Phase_parameter.b_active_powerfactor > 0.1) || (EM_VALUE.C_Phase_parameter.c_active_powerfactor > 0.1)
-            || (EM_VALUE.A_Phase_parameter.a_reactive_powerfactor > 0.1) || (EM_VALUE.B_Phase_parameter.b_reactive_powerfactor > 0.1) || (EM_VALUE.C_Phase_parameter.c_reactive_powerfactor > 0.1))
-    {
-        forword_phase = 1;
-        energy_data_update(forword_phase, EM_DATA.positive_active_total_power, EM_DATA.positive_reactive_total_power, save_type);
-    }
-    else
-    {
-        forword_phase = 0;
-        energy_data_update(forword_phase, EM_DATA.opositive_active_total_power, EM_DATA.opositive_reactive_total_power, save_type);
-
-    }
-
-
-    his_energy_update();	// å†å²energyä¿å­˜
-
-}
-
-
-/**********************************************************************
-**å‡½æ•°åŸå‹:	int32_t bm_to_ym(int32_t bm)
-**å‡½æ•°ä½œç”¨:	è¡¥ç è½¬åŸç ï¼ˆç»å¯¹å€¼ï¼‰
-**å…¥å£å‚æ•°:	int32_t bm  è¡¥ç 
-**å‡ºå£å‚æ•°:	int32_t ym  åŸç 
-**å¤‡    æ³¨:	æ— 
-************************************************************************/
-int32_t bm_to_ym(int32_t bm) // è¡¥ç è½¬åŸç 
-{
-    int32_t ym, res;
-    res = (bm & 0x80000000);
-
-    if (res) // è´Ÿæ•°
-    {
-        ym = ~bm; // ç¬¦å·ä½ä¸å˜å»ç»å¯¹å€¼è®¡ç®—
-        ym += 1;
-
-    }
-    else // æ­£æ•°
-    {
-        ym = bm;
-    }
-
-    return ym;
-}
-/**********************************************************************
-**å‡½æ•°åŸå‹:	void em_checkdata_init(void)
-**å‡½æ•°ä½œç”¨:	ç”µè¡¨æ ¡æ ‡å‚æ•°åˆå§‹åŒ–
-**å…¥å£å‚æ•°:	æ— 
-**å‡ºå£å‚æ•°:	æ— 
-**å¤‡    æ³¨:	æ— 
-************************************************************************/
-void em_checkdata_init()
-{
-    /************************æ ¡è¡¨å¯„å­˜å™¨æ¸…é›¶********************************/
-    memset(&EM_CHECK, 0, sizeof(EM_CHECK));
-    /************************æœ‰æ•ˆå€¼è¯¯å·®å€¼æ¸…é›¶********************************/
-    memset(&EM_VALUE, 0, sizeof(EM_CHECK));
-}
-/**********************************************************************
-**å‡½æ•°åŸå‹:	void em_ctrl_set(void)
-**å‡½æ•°ä½œç”¨:	è®¡ç®—å•ä½ç”µå‹ç”µæµåŠŸç‡çš„å¯„å­˜æœºå€¼
-**å…¥å£å‚æ•°:	æ— 
-**å‡ºå£å‚æ•°:	æ— 
-**å¤‡    æ³¨:	intput_v intput_Ia intput_Ibä¸ºå•ç‰‡æœºå¼•è„šè¾“å…¥çš„ç”µå‹
-			ç”µå‹ï¼š 0.066Ã—8Ã—825272641/220 = 1980654;
-						ç”µæµ Aï¼š0.00125Ã—32Ã—825272641/5 = 4621526ï¼›
-						ç”µæµ Bï¼š0.01Ã—4Ã—825272641/5 = 6602181ï¼›
-						åŠŸç‡ Aï¼š0.066Ã—8Ã—0.000875Ã—32Ã—634300460/(220Ã—5)=8525;
-						åŠŸç‡ Bï¼š0.066Ã—8Ã—0.01Ã—4Ã—634300460/(220Ã—5)=12178;
-************************************************************************/
-
-/*
-#define rated_voltage  220  //220V
-
-#define start_current   0.01
-#define rated_current   5
-#define manganin_resistance   170   //é”°é“œé˜»å€¼ 250  å¾®æ¬§
-#define transformer_parameter  2  //äº’æ„Ÿå™¨å‚æ•° 2ma
-#define Pulse_constant   32
-*/
-void em_ctrl_set()
-{
-    /*ç”µå‹é‡‡æ ·ä½¿ç”¨çš„æ˜¯ 6Ã—200kÎ©+360Î©çš„åˆ†å‹ç”µè·¯*/
-    em_config.intput_v = ((float_t)rated_voltage * 360) / (1200360);
-	
-	/* ç”µæµé‡‡æ ·é‡‡ç”¨4maçš„ */
-	em_config.intput_Ia = ((float_t)transformer_parameter * (ib_res + ib_res)) / 1000;	
-	
-	/* ç”µå‹çš„æ¯”ä¾‹ç³»æ•°è®¡ç®—, å…¬å¼(ç”µå‹é‡‡æ ·è¾“å…¥ä¿¡å· * ADC * ç³»ç»Ÿå¢ç›Š) */	
-	em_config.ratio_volt = (em_config.intput_v * 1 * 919495302) / rated_voltage;
-
-	/* ç”µæµçš„æ¯”ä¾‹ç³»æ•°è®¡ç®—, å…¬å¼(ç”µå‹é‡‡æ ·è¾“å…¥ä¿¡å· * ADC * ç³»ç»Ÿå¢ç›Š) */
-	em_config.ratio_IA = (em_config.intput_Ia * 4 * 919495302) / (float_t)rated_current;
-	
-	/* åŠŸç‡çš„æ¯”ä¾‹ç³»æ•°è®¡ç®—, å…¬å¼(ç”µå‹é‡‡æ ·è¾“å…¥ä¿¡å· * ADC * ç³»ç»Ÿå¢ç›Š) */
-	em_config.ratio_PA = (em_config.intput_v * em_config.intput_Ia * 1 * 4 * 709441000) / 
-						(float_t)(rated_voltage * rated_current);		
-	
-	// å¯åŠ¨é˜ˆå€¼
-    em_config.start_threshold = ((1800000) / ((Pulse_constant) * (start_current / rated_current) * rated_voltage *
-                                 rated_current * 16))  * 2048;
-
-	
-	/* ç”µå‹çš„æ¯”ä¾‹ç³»æ•°è®¡ç®—, å…¬å¼(ç”µå‹é‡‡æ ·è¾“å…¥ä¿¡å· * ADC * ç³»ç»Ÿå¢ç›Š) */	
-//	em_config.ratio_volt = (em_config.intput_v * 1 * 825272641) / rated_voltage;
-//
-//	/* ç”µæµçš„æ¯”ä¾‹ç³»æ•°è®¡ç®—, å…¬å¼(ç”µå‹é‡‡æ ·è¾“å…¥ä¿¡å· * ADC * ç³»ç»Ÿå¢ç›Š) */
-////	em_config.ratio_IA = (em_config.intput_Ia * 32 * 825272641) / (float_t)rated_current;
-//	em_config.ratio_IA = (em_config.intput_Ia * 32 * 919495302) / (float_t)rated_current;
-//	
-//	
-//	/* åŠŸç‡çš„æ¯”ä¾‹ç³»æ•°è®¡ç®—, å…¬å¼(ç”µå‹é‡‡æ ·è¾“å…¥ä¿¡å· * ADC * ç³»ç»Ÿå¢ç›Š) */
-//	em_config.ratio_PA = (em_config.intput_v * em_config.intput_Ia * 1 * 32 * 709441000) / 
-//						(float_t)(rated_voltage * rated_current);	
-//
-//	em_config.ratio_PA = (em_config.intput_v * em_config.intput_Ia * 1 * 32 * 634300460) / 
-//							(float_t)(rated_voltage * rated_current);
-
-	// èƒ½é‡æ¡¶é—¨é™å€¼
-//    em_config.Pulse_threshold = ((em_config.intput_v * em_config.intput_Ia * 4 * 709441000 * 3 * 10) / 
-//								(float_t)(rated_voltage * rated_current) / (float_t)(Pulse_constant)) * 600000; //38,298,204,965.4545
-//	log_print2(LL_ALL, "InIv=%.6f", em_config.intput_v);
-//	log_print2(LL_ALL, "InIa=%.6f", em_config.intput_Ia);
-//	log_print2(LL_ALL, "RatioV=%-u",  em_config.ratio_volt);
-//	log_print2(LL_ALL, "RatioI=%-u",  em_config.ratio_IA);
-//	log_print2(LL_ALL, "RatioP=%-u",  em_config.ratio_PA);
-
-
-}
-
-
-
-
-
-/**********************************************************************
-**å‡½æ•°åŸå‹:	void em_Set_checksum(void)
-**å‡½æ•°ä½œç”¨:	æ ¡éªŒå’Œè®¡ç®—ä¸å†™å…¥
-**å…¥å£å‚æ•°:	æ— 
-**å‡ºå£å‚æ•°:	æ— 
-**å¤‡    æ³¨:
-************************************************************************/
-//void em_Set_checksum()
-//{
-//	uint8_t i;
-//	uint32_t temp, checksum;
-//	/* Set checksum */
-//	checksum = 0;
-//	for (i = 0; i < 8; i++)
-//	{
-//		if (EM_ReadReg(i, &temp))
-//		{
-//			log_print(LL_ALL, "Failed to read %x\r\n", i);
-//		}
-//		checksum += temp;
-//	}
-//	for (i = 0x25; i < 0x3b; i++)
-//	{
-//		if (EM_ReadReg(i, &temp))
-//		{
-//			log_print(LL_ALL, "Failed to read %x\r\n", i);
-//		}
-//		checksum += temp;
-//	}
-//	for (i = 0x55; i < 0x61; i++)
-//	{
-//		if (EM_ReadReg(i, &temp))
-
-//		{
-//			log_print(LL_ALL, "Failed to read %x\r\n", i);
-//		}
-//		checksum += temp;
-//	}
-//	checksum = 0xffffffff - checksum;
-//	Delay_ms(10);
-//	if (EM_WriteReg(EM_CFG_CKSUM, checksum))
-//	{
-//		log_print(LL_ALL, "Failed to read a register of the EM_CFG_CKSUM \r\n");
-//	}
-//}
-/**********************************************************************
-**å‡½æ•°åŸå‹:	float_t em_error_compute(float_t value_n,float_t value)
-**å‡½æ•°ä½œç”¨:	è®¡ç®—è¯¯å·®å€¼
-**å…¥å£å‚æ•°:	float_t value_n  é¢å®šå€¼
-			float_t value    æœ‰æ•ˆå€¼
-**å‡ºå£å‚æ•°:	float_t E        è¯¯å·®å€¼
-**å¤‡    æ³¨:
-************************************************************************/
-float_t em_error_compute(float_t value_n, float_t value)
-{
-    float_t E = 0;
-    E = (value - value_n) / value_n;
-    return E;
-}
-/**********************************************************************
-**å‡½æ•°åŸå‹:	float_t em_ratioerror_compute(float_t E, int32_t em_check)
-**å‡½æ•°ä½œç”¨:	è®¡ç®—æ ¡æ­£å¯„å­˜å™¨å€¼
-**å…¥å£å‚æ•°:	float_t E           è¯¯å·®å€¼
-			float_t em_check    å†å²æ ¡æ­£å¯„å­˜å™¨è¡¥ç 
-**å‡ºå£å‚æ•°:	float_t S           æ ¡æ­£å¯„å­˜å™¨è¡¥ç 
-**å¤‡    æ³¨:
-************************************************************************/
-float_t em_ratioerror_compute(float_t E, int32_t em_check) // è®¡ç®—æ¯”å·®å€¼
-{
-    float_t S = 0;
-    S = (2147483648 * ((1 / (1 + E)) - 1)) + (em_check * (1 / (1 + E)));
-    return S;
-}
-
-
-enum
-{
-    Rac_Idle = 0,
-    Rac_Send,
-    Rac_Rev,
-    Rac_WaitPro,
-    Rac_Done
-
+            .WriteRegister_T.Writealarm = 0x0000,
+        },
+    },
 };
 
 
 
 /**********************************************************************
-**å‡½æ•°åŸå‹:	void Uart5_Transmit(void)
-**å‡½æ•°ä½œç”¨:	å‘è®¡é‡èŠ¯ç‰‡å‘é€æ•°æ®
-**å¤‡    æ³¨:
+**º¯ÊıÔ­ĞÍ:	void Three_phase_em_read_timer_handler(void)
+**º¯Êı×÷ÓÃ:	¶¨Ê±ÉèÖÃ¶ÁÈ¡¼ÆÁ¿Ğ¾Æ¬Êı¾İ±ê¼ÇµÄ´¦Àíº¯Êı
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
 ************************************************************************/
-void Uart5_Transmit(void)
+void Three_phase_em_read_timer_handler(void)
 {
-    uint8_t i;
-
-    //guc_DyUart4Over = Const_DyUart4Over;//ç«¯å£è¶…æ—¶ä¿æŠ¤
-    if(gs_RacCtrl.ucStatus == Rac_Send)
+    // ¼ÆÁ¿³õÊ¼»¯³É¹¦ÇÒÕı³£ÉÏµç
+    if (METER_EM_NORMAL_FLAG == 1 && METER_SLEEP_STATUS == 0 && METER_TEMP_WAKE_UP_FLAG == 0)
     {
-        if(gs_RacCtrl.ucSendPoint < gs_RacCtrl.ucSendLen)
+        // Èç¹ûÔÚ¶Á¼ÆÁ¿Ğ¾Æ¬¼Ä´æÆ÷Êı¾İ²»Ôö¼Ó¼ÆÊıÆ÷µÄÖµ
+        // ÏÖÔÚµÄ¶Á·½Ê½ÊÇ Ã¿´Î¶ÁÁ½¸ö¼Ä´æÆ÷ ²»ÊÇÒ»´Î¶ÁÍêËùÓĞµÄ¼Ä´æÆ÷
+        // ×Ü¹²¶Á27¸ö¼ÆÁ¿¼Ä´æÆ÷ Ã¿Á½´Î¶Á¼ä¸ôÎª30ms,¶ÁÍê27¼ÆÁ¿¼Ä´æÆ÷×ÜÓÃÊ±810ms
+        if (gui_system_Event & FLAG_ET_READRMS)
         {
-            UART5->DATA = gs_RacCtrl.sen_Buf[gs_RacCtrl.ucSendPoint++];//å‘é€æ•°æ®
+            return;
+        }
+
+        Three_phase_em_read_msCnt++;
+
+        // 30ms¶ÁÈ¡¼ÆÁ¿Êı¾İ(Ã¿½øÒ»´Î¶ÁÁ½¸ö¼ÆÁ¿¼Ä´æÆ÷)
+        if (Three_phase_em_read_msCnt >= 3)
+        {
+            Three_phase_em_read_msCnt = 0;
+            gui_system_Event |= FLAG_ET_READRMS;
+        }
+    }
+}
+
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_measure_para_init(void)
+**º¯Êı×÷ÓÃ:	Ğ£±í²ÎÊıÑéÖ¤
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
+************************************************************************/
+void Three_measure_para_init(void)
+{
+    // ¶ÁĞ£±íÊı¾İ
+    eeprom_stroage_process(Operation_Read, Config_Checkmeter, (uint8_t*)&EM_Write_Module.JB_Param_Data, sizeof(JB_REG_PARAM_DATA));
+    memcpy(&JB_REG_PARAM_DATA, &EM_Write_Module.JB_Param_Data, sizeof(JB_REG_PARAM_DATA));
+
+    // ÑéÖ¤Ğ£ÑéºÍÊÇ·ñÕıÈ·
+    // ²»ÕıÈ·Çå³ıĞ£±í²ÎÊı
+    if (JB_REG_PARAM_DATA.usChksum != Alog_CalcChksum((uint8_t * )&JB_REG_PARAM_DATA, offsetof(JB_Reg_Param_Data_T, usChksum)))
+    {
+        memset((uint8_t*)&JB_REG_PARAM_DATA, 0, sizeof(JB_Reg_Param_Data_T));
+        JB_REG_PARAM_DATA.usChksum = Alog_CalcChksum((uint8_t*)&JB_REG_PARAM_DATA, offsetof(JB_Reg_Param_Data_T, usChksum));
+        // Ğ´²ÎÊıµ½EEPROM
+        eeprom_stroage_process(Operation_Write, Config_Checkmeter, (uint8_t*)&JB_REG_PARAM_DATA, sizeof(JB_REG_PARAM_DATA));
+        log_print(LL_ALL, "JB Param Init");
+    }
+}
+
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	uint8_t Three_phase_measure_Irq_get(void)
+**º¯Êı×÷ÓÃ:	¼ÆÁ¿Ğ¾Æ¬ÖĞ¶Ï»ñÈ¡
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	·µ»Ø¼ÆÁ¿Ğ¾Æ¬ÖĞ¶Ï×´Ì¬
+**±¸    ×¢: ·µ»Ø1´ú±íÒì³£
+************************************************************************/
+uint8_t Three_phase_measure_Irq_get(void)
+{
+    return GPIOA_ReadInputDataBit(GPIOA, GPIO_Pin_9);
+}
+
+
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	uint8_t Three_phase_measure_para_set(void)
+**º¯Êı×÷ÓÃ:	Ğ£±íÁ÷³Ì Ğ£Õı¼ÆÁ¿Ğ¾Æ¬Ğ£±í¼Ä´æÆ÷
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	true:Ğ´Èë³É¹¦		false:Ğ´ÈëÊ§°Ü
+**±¸    ×¢:
+************************************************************************/
+uint8_t Three_phase_measure_para_set(void)
+{
+    uint32_t tempdata;
+    uint32_t checksum;
+    uint8_t success_cnt = 0;
+    // »ñÈ¡Ğ£±íÊı¾İ
+    memcpy(&JB_REG_PARAM_DATA, &EM_Write_Module.JB_Param_Data, sizeof(JB_REG_PARAM_DATA));
+//	log_print(LL_ALL, "U A:%X", Common_EM_Data.JB_Param_Data.slWARTUA);
+//	log_print(LL_ALL, "U B:%X", Common_EM_Data.JB_Param_Data.slWARTUB);
+//	log_print(LL_ALL, "U C:%X", Common_EM_Data.JB_Param_Data.slWARTUC);
+
+
+//	eeprom_stroage_process(Operation_Read, Config_Checkmeter, (uint8_t*)&JB_REG_PARAM_DATA, sizeof(JB_REG_PARAM_DATA));
+    // ¼ÆËãÒªÅäÖÃµÄĞ£±í¼Ä´æÆ÷¸öÊı
+    uint8_t jb_reg_cnt = sizeof(THREE_PHASE_MEASURE_JBREG_INIT) / sizeof(Three_phase_measure_jbreg_init_T);
+
+    // ÅäÖÃĞ£±í¼Ä´æÆ÷
+    for (uint8_t reg_init = 0; reg_init < jb_reg_cnt; reg_init ++)
+    {
+        memcpy((uint8_t*)&tempdata, THREE_PHASE_MEASURE_JBREG_INIT[reg_init].jb_para_add, 4);
+        success_cnt += MySoftSPI_WriteReg(tempdata, THREE_PHASE_MEASURE_JBREG_INIT[reg_init].addr, 4);
+        checksum += tempdata;
+    }
+
+    // Ğ£±í¼Ä´æÆ÷¶¼Ğ´ÈëÕıÈ·
+    if (success_cnt == jb_reg_cnt)
+    {
+        // Çå³ı×Ü¹¦
+        memset((uint8_t*)&THREE_PHASE_ACCUMULATE_ENERGY.Energy_Active, 0x00, sizeof(THREE_PHASE_ACCUMULATE_ENERGY.Energy_Active));
+        memset((uint8_t*)&THREE_PHASE_ACCUMULATE_ENERGY.Energy_Reactive, 0x00, sizeof(THREE_PHASE_ACCUMULATE_ENERGY.Energy_Reactive));
+        // ¼ÆËãĞ£ÑéºÍ²¢°ÑĞ£±íÊı¾İ±£´æµ½EEPROM
+        JB_REG_PARAM_DATA.usChksum = Alog_CalcChksum((uint8_t*)&JB_REG_PARAM_DATA, offsetof(JB_Reg_Param_Data_T, usChksum));
+        eeprom_stroage_process(Operation_Write, Config_Checkmeter, (uint8_t*)&JB_REG_PARAM_DATA, sizeof(JB_REG_PARAM_DATA));
+        return (true);
+    }
+
+    else
+    {
+        return (false);
+    }
+
+}
+
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	uint8_t Three_phase_measure_set(uint8_t ctrl)
+**º¯Êı×÷ÓÃ:	¼ÆÁ¿Ğ¾Æ¬³õÊ¼»¯¼Ä´æÆ÷
+**Èë¿Ú²ÎÊı:	Three_phase_measure_init_T ctrl : Òª³õÊ¼»¯Á÷³Ì
+**³ö¿Ú²ÎÊı:	true:ÅäÖÃ³É¹¦		false:ÅäÖÃÊ§°Ü
+**±¸    ×¢:
+************************************************************************/
+uint8_t Three_phase_measure_set(Three_phase_measure_init_T ctrl)
+{
+    bool result = false;// ¶ÁĞ´¼Ä´æÆ÷·µ»Ø½á¹û
+    uint32_t tempdata = 0; // ÁÙÊ±´¢´æ»º´æ
+    uint32_t success_cnt = 0; // Ğ´¼Ä´æÆ÷µÄ³É¹¦´ÎÊı
+    uint32_t checksum; // Ğ£ÑéºÍ
+    uint8_t reg_init; // ÅäÖÃ¼Ä´æÆ÷µÄ¼ÆÊıÆ÷
+
+    // Ğ´RAM¼Ä´æÆ÷£¨Ö÷ÒªÊÇÇå³ıRAM£©
+    if (ctrl == measure_Ram_Init)
+    {
+        // Ğ´¼Ä´æÆ÷,Èç¹ûÊ§°ÜÔÙĞ´Ò»´Î
+        result = (MySoftSPI_WriteReg(0x100000FF, RegMTPARA0, 4));
+
+        if (result == false)
+        {
+            MySoftSPI_WriteReg(0x100000FF, RegMTPARA0, 4);
+        }
+
+        // Ğ´Íê¶ÁÒ»´Î¼Ä´æÆ÷ÊÇ·ñĞ´Èë³É¹¦
+        if (MySoftSPI_ReadReg((uint8_t * )&tempdata, RegMTPARA0, 4))
+        {
+            // ¶Á³öµÄÊı¾İºÍĞ´ÈëµÄÊı¾İ²»Ò»ÖÂ·µ»Ø´íÎó
+            if (tempdata != 0x100000FF)
+                return (false);
+        }
+        // Ğ´Á½´ÎĞ´²»³É¹¦·µ»Ø´íÎó
+        else
+        {
+            return (false);
+        }
+
+        // Çå¿Õ¼ÆÁ¿Ğ¾Æ¬µÄRAM
+        // ¼Ä´æÆ÷µØÖ··¶Î§ÊÇ0xC800~0xC837 ºÍ 0xC880~0xC8B7
+        // Ã¿Ò»¶ÎÊÇ56¸ö¼Ä´æÆ÷
+        for (uint8_t i = 0; i < 56; i ++)
+        {
+            success_cnt += MySoftSPI_WriteReg(0, (0xC800 + i), 4);
+            success_cnt += MySoftSPI_WriteReg(0, (0xC880 + i), 4);
+        }
+
+        // Çå³ı³É¹¦·µ»Øture,·ñÔò·µ»Øfalse
+        if (success_cnt == 112)
+            return(true);
+        else
+            return (false);
+    }
+    // ÉèÖÃ¼Ä´æÆ÷²ÎÊı
+    else if (ctrl == measure_Reg_Init)
+    {
+        checksum = 0;// ³õÊ¼»¯Ğ£ÑéºÍ
+
+        // Çå¿ÕµçÄÜ¼ÆÁ¿Ä£¿é²¿·ÖµÄRAM
+        if (!MySoftSPI_WriteReg(0xAA000000, RegMTPARA0, 4))
+        {
+            return (false);
+        }
+
+        Delay_ms(20);
+        // ¼ÆËãÒªÅäÖÃµÄ¼Ä´æÆ÷¸öÊı
+        // ÅäÖÃ³£¹æ¼Ä´æÆ÷µÄ¸öÊı
+        uint8_t reg_cnt = sizeof(THREE_PHASE_MEASURE_REG_INIT) / sizeof(Three_phase_measure_reg_init_T);
+        // ÅäÖÃĞ£±í¼Ä´æÆ÷µÄÊı¾İ
+        uint8_t jb_reg_cnt = sizeof(THREE_PHASE_MEASURE_JBREG_INIT) / sizeof(Three_phase_measure_jbreg_init_T);
+
+        // ÅäÖÃ³£¹æ¼Ä´æÆ÷
+        for (reg_init = 0; reg_init < reg_cnt; reg_init ++)
+        {
+            success_cnt += MySoftSPI_WriteReg(THREE_PHASE_MEASURE_REG_INIT[reg_init].data, THREE_PHASE_MEASURE_REG_INIT[reg_init].addr, 4);
+            checksum += THREE_PHASE_MEASURE_REG_INIT[reg_init].data;
+            uint32_t dataread;
+        }
+
+        // ÅäÖÃĞ£±í¼Ä´æÆ÷
+        for (reg_init = 0; reg_init < jb_reg_cnt; reg_init ++)
+        {
+            memcpy((uint8_t*)&tempdata, THREE_PHASE_MEASURE_JBREG_INIT[reg_init].jb_para_add, 4);
+            success_cnt += MySoftSPI_WriteReg(tempdata, THREE_PHASE_MEASURE_JBREG_INIT[reg_init].addr, 4);
+            checksum += tempdata;
+        }
+
+        // ÅäÖÃÄÜÁ¿Âö³å¼ÆÊıÆ÷(³õÊ¼»¯ĞèÒªÇåÁã)
+        success_cnt += MySoftSPI_WriteReg(0x0000, CF0CNTREG, 4);
+        success_cnt += MySoftSPI_WriteReg(0x0000, CF1CNTREG, 4);
+
+
+        // Ã¿Ò»¸ö¼Ä´æÆ÷ÅäÖÃ¶¼Ğ´Èë³É¹¦
+        if (success_cnt == reg_cnt + jb_reg_cnt + 2)
+        {
+            // ¼ÆËãĞ£ÑéºÍ²¢Ğ´Èë¼Ä´æÆ÷
+            checksum = 0xFFFFFFFF - checksum;
+
+            if (MySoftSPI_WriteReg(checksum, RegCKSUM, 4))
+                return true;
+            else
+                return false;
         }
         else
         {
-            gs_RacCtrl.ucStatus = Rac_Rev; //æ¥æ”¶è¿™å®Œæˆï¼Œå˜æ›´ä¸ºæ¥æ”¶çŠ¶æ€
+            return (false);
         }
     }
-}
-
-
-
-/**********************************************************************
-**å‡½æ•°åŸå‹:	void Uart5_Receive(void)
-**å‡½æ•°ä½œç”¨:	è®¡é‡èŠ¯ç‰‡æ¥æ”¶ä¸­æ–­
-**å¤‡    æ³¨:
-************************************************************************/
-void Uart5_Receive(void)
-{
-    if (gs_RacCtrl.ucStatus == Rac_Rev)
+    // ¼ì²âĞ¾Æ¬ÊÇ·ñÕı³£¹¤×÷
+    else if (ctrl == measure_Check)
     {
-        if (gs_RacCtrl.ucRevPoint < gs_RacCtrl.ucRevLen)
+        // ÉèÖÃ¼Ä´æÆ÷Íê³Éºó1Ãë,½«¼ÆÁ¿Ğ¾Æ¬µÄÖĞ¶Ï¼Ä´æÆ÷ÇåÁã
+        if (MySoftSPI_WriteReg(0x00000000, 0xA002, 4))
         {
-            //æ¥æ”¶ä¸­
-            if (gs_RacCtrl.ucRevPoint == 0)
+            // ¼ÆÁ¿Ğ¾Æ¬ÎŞÖĞ¶ÏÊä³ö,Õı³£ÔËĞĞ
+            if (!Three_phase_measure_Irq_get())
             {
-                memset(gs_RacCtrl.rev_Buf, 0, sizeof(gs_RacCtrl.rev_Buf));
-
-                if(UART5->DATA == 0x7D)
-                {
-                    gs_RacCtrl.rev_Buf[gs_RacCtrl.ucRevPoint++] = UART5->DATA;
-                }
+                return true;
             }
-            else
-            {
-                gs_RacCtrl.rev_Buf[gs_RacCtrl.ucRevPoint++] = UART5->DATA;
-
-                if(gs_RacCtrl.ucRevPoint == gs_RacCtrl.ucRevLen) //æ¥æ”¶å®Œæˆ
-                {
-                    gs_RacCtrl.ucStatus = Rac_WaitPro;
-                }
-            }
-
         }
-    }
-}
-/*=========================================================================================\n
-* @function_name: WriteRaccoon
-* @function_file: Raccoon.h
-* @æè¿°: å‘raccoonå‘é€æ•°æ®
-*
-*
-* @å‚æ•°:
-* @param:Data  å†™å…¥æ•°æ®
-*               å­—èŠ‚1ï¼šå¸§å¤´0xFE    å­—èŠ‚2ï¼šé«˜4ä½åœ°å€é«˜4bitï¼Œä½4ä½æ§åˆ¶
-*               å­—èŠ‚3ï¼šåœ°å€ä½8bit  å­—èŠ‚4~7ï¼šæ•°æ®   å­—èŠ‚8ï¼šæ ¡éªŒ
-* @param:addr  å†™å…¥åœ°å€
-* æ§åˆ¶
-* @è¿”å›:
-* @return: uint8_t
-* @ä½œè€…:   lwb (2013-07-04)
-* @å¤‡æ³¨:
-*-------------------------------------------------------------------------------------------
-* @ä¿®æ”¹äºº:  hjj
-* @ä¿®æ”¹å†…å®¹: æ·»åŠ Raccoonç‰©ç†åœ°å€ï¼Œä¸‰ç›¸è¡¨ä¸€å…±ä½¿ç”¨3ä¸ªRaccoon
-* @param:Phyadd Raccoonåœ°å€
 
-===========================================================================================*/
-
-void ReadRaccoonInt(uint16_t Addr, uint8_t num, uint8_t Phyadd)
-{
-    uint8_t i;
-
-    //ç»„åŒ…å‘é€æ•°æ®åˆ°è®¡é‡æ¨¡å—
-    gs_RacCtrl.sen_Buf[0] = 0x7d;
-    gs_RacCtrl.sen_Buf[1] = (uint8_t)((Addr & 0x0f00) >> 4) + RacRead; //V9240æ²¡æœ‰ç‰‡é€‰åœ°å€ï¼Œé»˜è®¤0ï¼›zyj 11.4
-    gs_RacCtrl.sen_Buf[2] = (uint8_t)(Addr & 0x00ff);
-
-    gs_RacCtrl.sen_Buf[3] = num;                   //numï¼šéœ€è¦è¯»å–å¤šå°‘å­—çš„å†…å®¹
-    gs_RacCtrl.sen_Buf[4] = 0;
-    gs_RacCtrl.sen_Buf[5] = 0;
-    gs_RacCtrl.sen_Buf[6] = 0;
-    gs_RacCtrl.sen_Buf[7] = 0;                    //sum æ¸…é›¶
-
-    for(i = 0; i < 7; i++)
-    {
-        gs_RacCtrl.sen_Buf[7] += gs_RacCtrl.sen_Buf[i];
-    }
-
-    gs_RacCtrl.sen_Buf[7]  = ~gs_RacCtrl.sen_Buf[7];
-    gs_RacCtrl.sen_Buf[7]  = gs_RacCtrl.sen_Buf[7] + 0x33;
-
-    switch(Phyadd)          //GPIOæ§åˆ¶V9240é€šä¿¡ å¼€å¯ zyj 11.4
-    {
-        case APhy:
-            PHACtrlEnable();  //å¼€å¯Aç›¸é€šé“
-            break;
-
-        case BPhy:
-            PHBCtrlEnable();  //å¼€å¯Bç›¸é€šé“
-            break;
-
-        case CPhy:
-            PHCCtrlEnable();  //å¼€å¯Cç›¸é€šé“
-            break;
-
-        case DPhy:
-            PHDCtrlEnable();  //å¼€å¯Dç›¸é€šé“
-            break;
-    }
-
-    gs_RacCtrl.ucStatus = Rac_Send;     //è¿›å…¥å‘é€çŠ¶æ€
-    gs_RacCtrl.ucSendLen = 8;
-    gs_RacCtrl.ucSendPoint = 0;
-    gs_RacCtrl.ucRevLen = (num * 4) +4;
-    gs_RacCtrl.ucRevPoint = 0;
-
-    gs_RacPhy.uc_Phystat = Phyadd;
-    gs_RacPhy.uc_Sendstat = true;
-    gs_RacPhy.uc_Uartstat |= flgEtreadint;
-    Uart5_Transmit();   //å°†ç»„çš„åŒ…é€šè¿‡ä¸²å£5å‘é€æ•°æ®
-
-    //log_print2(0X05,"2:%d\r\n",uw_Delay_Pha_1ms);
-    //Delay_ms(100);
-    uw_Delay_Pha_1ms = 300;//è¶…æ—¶300MS
-
-//    switch(Phyadd)          //GPIOæ§åˆ¶V9240é€šä¿¡ å…³é—­ zyj 11.4
-//    {
-//      case APhy:
-//          PHACtrlDisable();  //å…³é—­Aç›¸é€šé“
-//          break;
-//      case BPhy:
-//
-//          PHBCtrlDisable();   //å…³é—­Bç›¸é€šé“
-//          break;
-//      case CPhy:
-//
-//          PHCCtrlDisable();  //å…³é—­Cç›¸é€šé“
-//          break;
-//			case DPhy:
-//
-//          PHDCtrlDisable();  //å…³é—­Dç›¸é€šé“
-//          break;
-//    }
-}
-
-
-///*=========================================================================================\n
-//* @function_name: void RaccoonPHACtrlDisable(uint8_t Phyadd)
-//* @function_file: Raccoon.c
-//* @æè¿°: å…³é—­å¯¹åº”ç›¸ä½çš„é‡‡é›†é€šé“
-//* @ä½œè€…:
-//===========================================================================================*/
-//void RaccoonPHACtrlDisable(uint8_t Phyadd){
-//	switch(Phyadd)          //GPIOæ§åˆ¶V9240é€šä¿¡ å…³é—­ zyj 11.4
-//    {
-//      case APhy:
-//          PHACtrlDisable();  //å…³é—­Aç›¸é€šé“
-//          break;
-//      case BPhy:
-//
-//          PHBCtrlDisable();   //å…³é—­Bç›¸é€šé“
-//          break;
-//      case CPhy:
-//
-//          PHCCtrlDisable();  //å…³é—­Cç›¸é€šé“
-//          break;
-//			case DPhy:
-//
-//          PHDCtrlDisable();  //å…³é—­Dç›¸é€šé“
-//          break;
-//    }
-
-//}
-
-uint8_t  WriteRaccoon(uint32_t Data, uint16_t Addr, uint8_t Phyadd)
-{
-    uint8_t i;
-    volatile uint8_t ucSum;
-    //...........................ä¸²å£ç»„åŒ…................................
-    gs_RacCtrl.sen_Buf[0] = 0x7D;
-    gs_RacCtrl.sen_Buf[1] = (uint8_t)((Addr & 0x0f00) >> 4) + RacWrite; //V9240æ²¡æœ‰ç‰‡é€‰åœ°å€ï¼Œé»˜è®¤0ï¼›zyj 11.4
-    gs_RacCtrl.sen_Buf[2] = (uint8_t)(Addr & 0x00ff);
-
-    gs_RacCtrl.sen_Buf[3] = (uint8_t)(Data & 0x000000ff);
-    gs_RacCtrl.sen_Buf[4] = (uint8_t)((Data & 0x0000ff00) >> 8);
-    gs_RacCtrl.sen_Buf[5] = (uint8_t)((Data & 0x00ff0000) >> 16);
-    gs_RacCtrl.sen_Buf[6] = (uint8_t)((Data & 0xff000000) >> 24);
-    //è®¡ç®—æ ¡éªŒå’Œ
-    gs_RacCtrl.sen_Buf[7] =  gs_RacCtrl.sen_Buf[0];
-
-    for(i = 1; i < 7; i++)
-    {
-        gs_RacCtrl.sen_Buf[7] += gs_RacCtrl.sen_Buf[i];
-    }
-
-    gs_RacCtrl.sen_Buf[7]  = ~gs_RacCtrl.sen_Buf[7];
-    gs_RacCtrl.sen_Buf[7]  = gs_RacCtrl.sen_Buf[7] + 0x33;
-
-
-    switch(Phyadd)          //GPIOæ§åˆ¶V9240é€šä¿¡ å¼€å¯ zyj 11.4
-    {
-        case APhy:
-            PHACtrlEnable(); //æ‰“å¼€Aç›¸é€šé“  ä¸ä½¿èƒ½å°†æ¥æ”¶ä¸åˆ°è®¡é‡èŠ¯ç‰‡å‘çš„æ•°æ®
-            break;
-
-        case BPhy:
-            PHBCtrlEnable();   //æ‰“å¼€Bç›¸é€šé“
-            break;
-
-        case CPhy:
-            PHCCtrlEnable();  //æ‰“å¼€Cç›¸é€šé“
-            break;
-
-        case DPhy:
-            PHDCtrlEnable();  //æ‰“å¼€Cç›¸é€šé“
-            break;
-    }
-
-    gs_RacCtrl.ucStatus = Rac_Send;     //è¿›å…¥å‘é€çŠ¶æ€
-    gs_RacCtrl.ucSendLen = 8;
-    gs_RacCtrl.ucSendPoint = 0;
-    gs_RacCtrl.ucRevLen = 4;
-    gs_RacCtrl.ucRevPoint = 0;
-    gs_RacPhy.uc_Uartstat |= flgEtwrite;
-
-    Uart5_Transmit(); //é€šè¿‡ä¸²å£5å‘é€ç»„åŒ…æ•°æ®
-    Delay_ms(35);  //å»¶æ—¶çš„ç›®çš„æ˜¯ç¡®ä¿gs_RacCtrl.rev_Bufæ¥æ”¶å®Œè®¡é‡èŠ¯ç‰‡å‘é€çš„æ•°æ®ï¼Œä¸å»¶æ—¶ä¼šå¯¼è‡´gs_RacCtrl.rev_Bufä¸ºç©ºï¼Œå³æ²¡æœ‰æ¥æ”¶åˆ°æ•°æ®
-
-    gs_RacPhy.uc_Uartstat &= ~flgEtwrite;
-    ucSum = 0;
-
-    for(i = 0; i < 3; i++)
-    {
-        ucSum += gs_RacCtrl.rev_Buf[i];
-    }
-
-    ucSum = ~ucSum;
-    ucSum += 0x33;
-    //Delay_ms(5);
-
-    switch(Phyadd)          //GPIOæ§åˆ¶V9240é€šä¿¡ å…³é—­ zyj 11.4
-    {
-        case APhy:
-            PHACtrlDisable();  //å…³é—­Aé€šé“
-            break;
-
-        case BPhy:
-            PHBCtrlDisable();  //å…³é—­Bé€šé“
-            break;
-
-        case CPhy:
-            PHCCtrlDisable();  //å…³é—­Cé€šé“
-            break;
-
-        case DPhy:
-            PHDCtrlDisable();  //å…³é—­Cé€šé“
-            break;
-
-    }
-
-    if(gs_RacCtrl.rev_Buf[3] == ucSum) //æ ¡éªŒè¿”å›æ•°æ®
-    {
-        //log_print2(0X05,"Write:true,%02x,%02x\r\n",Phyadd,Addr);
-        return true;
+        return false;
     }
     else
     {
-        // uart1_sendbuf(gs_RacCtrl.rev_Buf,4);
-        //log_print2(0X05,"write:false,%02x,%02x\r\n",Phyadd,Addr);
         return false;
     }
-
 }
 
 
-
-
-uint16_t const  RegAddr[] =
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	uint8_t Three_pha_measure_init(void)
+**º¯Êı×÷ÓÃ:	¼ÆÁ¿Ğ¾Æ¬³õÊ¼»¯Á÷³Ì
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	true:³É¹¦		false:Ê§°Ü
+**±¸    ×¢:
+************************************************************************/
+uint8_t Three_pha_measure_init(void)
 {
-
-    SysCtrl,     //ç³»ç»Ÿé…ç½®å¯„å­˜å™¨
-    BPFPARA,     //å¸¦é€šæ»¤æ³¢å™¨ç³»æ•°å¯„å­˜å™¨
-
-    UC,        //å…¨æ³¢ç”µå‹æœ‰æ•ˆå€¼æ¯”å·®å¯„å­˜å™¨
-    IAC,       //å…¨æ³¢ç”µæµæœ‰æ•ˆå€¼æ¯”å·®å¯„å­˜å™¨
-    PAC,        //å…¨æ³¢æœ‰åŠŸåŠŸç‡æ¯”å·®å¯„å­˜å™¨
-    PADCC,      //å…¨æ³¢æœ‰åŠŸåŠŸç‡äºŒæ¬¡è¡¥å¿å€¼å¯„å­˜å™¨
-    QADCC,      //å…¨æ³¢æ— åŠŸåŠŸç‡äºŒæ¬¡è¡¥å¿å€¼å¯„å­˜å™¨
-
-};
-
-/*=========================================================================================\n
-* @function_name: RecoverBPFPARA_Value
-* @æè¿°: ä¸Šç”µæ¢å¤å¸¦é€šæ»¤æ³¢å™¨ç³»æ•°å€¼
-*
-* @å‚æ•°:
-*
-* @è¿”å›:
-* @return: void
-* @å¤‡æ³¨:
-*-------------------------------------------------------------------------------------------
-* @ä¿®æ”¹äºº:
-* @ä¿®æ”¹å†…å®¹:
-===========================================================================================*/
-void RecoverBPFPARA_Value(void)
-{
-    gs_BPFPARA_Value.BPFPARA_Value[0] = BPFPARA_ValueDef; //Aç›¸å‚æ•°
-    gs_BPFPARA_Value.BPFPARA_Value[1] = BPFPARA_ValueDef; //Bç›¸å‚æ•°
-    gs_BPFPARA_Value.BPFPARA_Value[2] = BPFPARA_ValueDef; //Cç›¸å‚æ•°
-    gs_BPFPARA_Value.BPFPARA_Value[3] = BPFPARA_ValueDef; //Dç›¸å‚æ•°
-}
-
-/*=========================================================================================\n
-* @function_name: UpdateRaccoonPara
-* @function_file: Raccoon.c
-* @æè¿°: è¯¥å‡½æ•°çš„ä¸»è¦åŠŸèƒ½æ˜¯æ›´æ–°ç”µè¡¨å‚æ•°ï¼Œä½¿ç”¨UpdateRaccoonPara å‡½æ•°å°†æ–°çš„å‚æ•°å†™å…¥åˆ°ç›¸åº”çš„å¯„å­˜å™¨ä¸­
-* @ä½œè€…:
-===========================================================================================*/
-
-S_BPFPARA_Value gs_BPFPARA_Value;
-uint8_t three_pha[4] = {0x00, 0x04, 0x08, 0x10};        //00ï¼šAç›¸  04ï¼šBç›¸  08ï¼šCç›¸
-const uint32_t SysCtrl_Value[] = {SysCtrl_ValueA, SysCtrl_ValueB, SysCtrl_ValueC, SysCtrl_ValueD};
-
-uint8_t UpdateRaccoonPara(void)
-{
-    uint8_t i, j, tmp;
-    uint32_t ucSum = 0;
-    uint32_t err_count = 0;//å¤±è´¥ç»Ÿè®¡
-    int32_t *ul_pRacReg;
-
-    for(j = 0; j < 4; j++) //å¤–å±‚ for å¾ªç¯éå† jï¼Œè¡¨ç¤ºå¤„ç†ä¸‰ä¸ªä¸åŒçš„ç›¸ï¼ˆå¦‚ A ç›¸ã€B ç›¸ã€C ç›¸ï¼‰
+    // Òì³£Çé¿ö´òÓ¡ÈÕÖ¾²¢ÖØĞÂ¿ªÊ¼Á÷³Ì
+    switch(Three_phase_measure_init)
     {
-        ucSum = 0;
-        WDT_Clear();
+        // Çå³ıRAM
+        case measure_Ram_Init:
+        {
+            // Çå³ıRAM³É¹¦Ìø×ªÏÂÒ»²½
+            if (Three_phase_measure_set(measure_Ram_Init))
+            {
+                Delay_ms(200);
+                Three_phase_measure_init = measure_Reg_Init;
+                log_print(LL_ALL, "measure ram init success");
+            }
+            else
+            {
+                Three_phase_measure_init = measure_Ram_Init;
+                log_print(LL_ALL, "measure ram init fail");
+            }
+        }
+        break;
 
-        for(i = 0; i < 7; i++) //å†…å±‚ for å¾ªç¯éå†å¯„å­˜å™¨åœ°å€ RegAddr
+        // ÅäÖÃ¼ÆÁ¿Ğ¾Æ¬¼Ä´æÆ÷²ÎÊı
+        case measure_Reg_Init:
+        {
+            // ¼Ä´æÆ÷ÅäÖÃ³É¹¦Ìø×ªÏÂÒ»²½
+            if (Three_phase_measure_set(measure_Reg_Init))
+            {
+                Delay_ms(1000);
+                Three_phase_measure_init = measure_Check;
+                log_print(LL_ALL, "measure reg init success");
+
+            }
+            else
+            {
+                Three_phase_measure_init = measure_Ram_Init;
+                log_print(LL_ALL, "measure reg init fail");
+            }
+        }
+        break;
+
+        // ¼ì²âĞ¾Æ¬ÊÇ·ñÕı³£¹¤×÷
+        case measure_Check:
+        {
+            // Õı³£¹¤×÷
+            if (Three_phase_measure_set(measure_Check))
+            {
+                // ÎªÒì³£Çé¿ö³õÊ¼»¯¼ÆÁ¿Ğ¾Æ¬×ö×¼±¸
+                Three_phase_measure_init = measure_Ram_Init;
+                log_print(LL_ALL, "measure check init success");
+
+                return true;
+            }
+            else
+            {
+                Three_phase_measure_init = measure_Ram_Init;
+                log_print(LL_ALL, "Check error");
+            }
+        }
+        break;
+    }
+
+
+    return false;
+}
+
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_phase_em_init(void)
+**º¯Êı×÷ÓÃ:	ÈıÏàµç±í¼ÆÁ¿³õÊ¼»¯
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
+************************************************************************/
+void Three_phase_em_init(void)
+{
+    // 220v²Å³õÊ¼»¯¼ÆÁ¿Ğ¾Æ¬
+    if (METER_RUNNING_STATUS == 0)
+    {
+        // SPI´®¿Ú³õÊ¼»¯
+        MySoftSPI_Init();
+        Delay_ms(5);
+
+        // Ğ£±í²ÎÊıÑéÖ¤
+        Three_measure_para_init();
+
+        // ¼ÆÁ¿Ğ¾Æ¬Æô¶¯Á÷³Ì
+        while (1)
         {
             WDT_Clear();
-            //log_print2(0X05,"i:%d",i);
-            /*
-              i=0 ç³»ç»Ÿæ§åˆ¶å¯„å­˜å™¨      i=1 å¸¦é€šæ»¤æ³¢å™¨
-              i=2 ç”µå‹æœ‰æ•ˆå€¼æ¯”å·®æ ¡æ­£  i=3 ç”µæµæœ‰æ•ˆå€¼æ¯”å·®å¯„å­˜å™¨
-            		    i=4 æœ‰åŠŸåŠŸç‡æ¯”å·®å¯„å­˜å™¨  i=5 æœ‰åŠŸåŠŸç‡äºŒæ¬¡è¡¥å¿å¯„å­˜å™¨
-              i=6 æ— åŠŸåŠŸç‡äºŒæ¬¡è¡¥å¿å¯„å­˜å™¨
-              switch (1) æœ‰åŠŸåŠŸç‡è§’å·® (2) ç”µæµæœ‰æ•ˆå€¼å°ä¿¡å·äºŒæ¬¡è¡¥å¿
-                                                     					       */
 
-            if(i < 2)  //SysCtrl, BPFPARA
+            if (Three_pha_measure_init() == true)
             {
-                if( i == 0) //SysCtrl
-                {
-                    tmp = WriteRaccoon(SysCtrl_Value[j], RegAddr[i], three_pha[j]); //ç³»ç»Ÿæ§åˆ¶å¯„å­˜å™¨
-
-                    if(tmp == false) //å¦‚æœå†™å…¥å¤±è´¥ï¼ˆtmp == falseï¼‰ï¼Œåˆ™é‡è¯•ä¸€æ¬¡
-                    {
-                        tmp = WriteRaccoon(SysCtrl_Value[j], RegAddr[i], three_pha[j]);
-                    }
-
-                    ucSum += SysCtrl_Value[j];
-                    WDT_Clear();
-                }
-                else     //BPFPARA
-                {
-                    tmp = WriteRaccoon(gs_BPFPARA_Value.BPFPARA_Value[j], RegAddr[i], three_pha[j]); //å¸¦é€šæ»¤æ³¢å™¨
-
-                    if(tmp == false)
-                    {
-
-                        tmp = WriteRaccoon(gs_BPFPARA_Value.BPFPARA_Value[j], RegAddr[i], three_pha[j]);
-
-                    }
-
-                    ucSum += gs_BPFPARA_Value.BPFPARA_Value[j];
-                    WDT_Clear();
-                }
-            }
-            else
-            {
-                if(i == 2)
-                {
-                    switch(three_pha[j])   //RacUC,RacIAC,RacPAC,RacPADCC,RacQADCC
-                    {
-
-                        case APhy:
-                            ul_pRacReg = (int32_t*)&EM_CHECK.A_phase_error_correct.Va_value;
-                            break;
-
-                        case BPhy:
-                            ul_pRacReg = (int32_t*)&EM_CHECK.B_phase_error_correct.Vb_value;
-                            break;
-
-                        case CPhy:
-                            ul_pRacReg = (int32_t*)&EM_CHECK.C_phase_error_correct.Vc_value;
-                            break;
-
-                        case DPhy:
-                            ul_pRacReg = (int32_t*)&EM_CHECK.D_phase_error_correct.Vd_value;
-                            break;
-                    }
-
-                }
-
-                if(i == 4) //RacPAC
-                {
-//											  if(EM_CHECK.A_phase_error_correct.Pa_activepower == 0){//åˆå§‹åŒ–
-//													EM_CHECK.A_phase_error_correct.Pa_activepower = (int32_t)em_ratioerror_compute(0.006, 0);
-//													//log_print2(0X05,"ul_pRacReg: %d,%d,%f",ul_pRacReg[i-2],three_pha[j],(int32_t)em_ratioerror_compute(0.006, 0));
-//												}
-
-                    tmp = WriteRaccoon(ul_pRacReg[i - 2], RegAddr[i], three_pha[j]);
-
-                    if(tmp == false)
-                    {
-                        tmp = WriteRaccoon(ul_pRacReg[i - 2], RegAddr[i], three_pha[j]);
-                    }
-
-                    ucSum += ul_pRacReg[i - 2];
-
-                    tmp = WriteRaccoon(ul_pRacReg[i - 2], QAC, three_pha[j]); //Aè·¯æ— åŠŸæ¯”å·® = æœ‰åŠŸæ¯”å·®
-
-                    if(tmp == false)
-                    {
-                        tmp = WriteRaccoon(ul_pRacReg[i - 2], QAC, three_pha[j]); //Aè·¯æ— åŠŸæ¯”å·® = æœ‰åŠŸæ¯”å·®
-                    }
-
-                    ucSum += ul_pRacReg[i - 2];
-
-                }
-                else
-                {
-                    if(j == 3) //é›¶çº¿
-                    {
-                        EM_CHECK.D_phase_error_correct.Id_value = (int32_t)em_ratioerror_compute(14.85, 0);//é›¶çº¿ç”µæµ
-                    }
-
-                    tmp = WriteRaccoon(ul_pRacReg[i - 2], RegAddr[i], three_pha[j]);
-
-                    if(tmp == false)
-                    {
-                        tmp = WriteRaccoon(ul_pRacReg[i - 2], RegAddr[i], three_pha[j]);
-                    }
-
-                    ucSum += ul_pRacReg[i - 2];
-                }
-            }
-
-            if(tmp == false)
-            {
-                err_count++;
-                //log_print2(0X05,"init:false,%02x,%02x\r\n",RegAddr[i],three_pha[j]);
-            }
-
-        }
-
-        switch(three_pha[j])   //æœ‰åŠŸåŠŸç‡è§’å·®
-        {
-            case APhy:
-                //log_print2(0X05,"111111111111111111111111111111");
-                ul_pRacReg = (int32_t*)&EM_CHECK.A_phase_error_correct.a_angular_deviation;
                 break;
-
-            case BPhy:
-                ul_pRacReg = (int32_t*)&EM_CHECK.B_phase_error_correct.b_angular_deviation;
-                break;
-
-            case CPhy:
-                ul_pRacReg = (int32_t*)&EM_CHECK.C_phase_error_correct.c_angular_deviation;
-                break;
-
-            case DPhy:
-                //log_print2(0X05,"EM_CHECKD:  %d",EM_CHECK.D_phase_error_correct.Id_value);
-                ul_pRacReg = (int32_t*)&EM_CHECK.D_phase_error_correct.d_angular_deviation;
-                break;
-
-        }
-
-        tmp = WriteRaccoon(*ul_pRacReg, PHC, three_pha[j]);
-
-        if(tmp == false)
-        {
-            tmp = WriteRaccoon(*ul_pRacReg, PHC, three_pha[j]);
-        }
-
-        ucSum += *ul_pRacReg;
-
-        if(tmp == false)
-        {
-            err_count++;
-            //log_print2(0X05,"init:false,%02x,%02x\r\n",PHC,three_pha[j]);
-        }
-
-        switch(three_pha[j])   //ç”µæµæœ‰æ•ˆå€¼å°ä¿¡å·äºŒæ¬¡è¡¥å¿
-        {
-            case APhy:
-                ul_pRacReg = (int32_t*)&EM_CHECK.A_phase_error_correct.Ia_value_small;
-                break;
-
-            case BPhy:
-                ul_pRacReg = (int32_t*)&EM_CHECK.B_phase_error_correct.Ib_value_small;
-                break;
-
-            case CPhy:
-                ul_pRacReg = (int32_t*)&EM_CHECK.C_phase_error_correct.Ic_value_small;
-                break;
-
-            case DPhy:
-                ul_pRacReg = (int32_t*)&EM_CHECK.D_phase_error_correct.Id_value_small;
-                break;
-
-        }
-
-        tmp = WriteRaccoon(*ul_pRacReg, IADCC, three_pha[j]);
-
-        if(tmp == false)
-        {
-            tmp = WriteRaccoon(*ul_pRacReg, IADCC, three_pha[j]);
-        }
-
-        ucSum += *ul_pRacReg;
-
-        if(tmp == false)
-        {
-            err_count++;
-            //log_print2(0X05,"init:false,%02x,%02x\r\n",IADCC,three_pha[j]);
-        }
-
-        WriteRaccoon( AnaCtrl1_Val, 0x0183, three_pha[j]); //CSEL<1ï¼š0>è®¾ç½®ä¸º11
-        ucSum += AnaCtrl1_Val;
-
-        ucSum = 0xFFFFFFFF-ucSum;//æ ¡éªŒå’Œå†™å…¥
-
-        if(tmp == true)
-        {
-            if(j == 0) //Aç›¸
-            {
-                product_process(3, 10030, 1); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºæˆåŠŸ
-            }
-            else if(j == 1)  //Bç›¸
-            {
-                product_process(3, 10031, 1); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºæˆåŠŸ
-            }
-            else if(j == 2)  //Cç›¸
-            {
-                product_process(3, 10032, 1); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºæˆåŠŸ
-            }
-            else if(j == 3)  //Dç›¸
-            {
-                product_process(3, 10033, 1); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºæˆåŠŸ
-            }
-
-            //log_print2(0X05,"%d,init:done,%02x\r\n",three_pha[j],ucSum);
-        }
-        else
-        {
-            if(j == 0)
-            {
-                product_process(3, 10030, 0); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºå¤±è´¥
-            }
-            else if(j == 1)
-            {
-                product_process(3, 10031, 0); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºå¤±è´¥
-            }
-            else if(j == 2)
-            {
-                product_process(3, 10032, 0); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºå¤±è´¥
-            }
-            else if(j == 3)
-            {
-                product_process(3, 10033, 0); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºå¤±è´¥
             }
         }
 
-        WriteRaccoon( ucSum, CKSUM, three_pha[j]);
-        WDT_Clear();
+        // ¼ÆÁ¿Õı³£ÔËĞĞµÄ±êÖ¾Î»
+        METER_EM_NORMAL_FLAG = 1;
+        log_print(LL_ALL, "em init success");
     }
-
-    //å˜æ›´èŠ¯ç‰‡åˆå§‹åŒ–çŠ¶æ€
-    if(err_count == 0)
-    {
-        product_process(3, 1003, 1); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºæˆåŠŸ
-    }
-    else
-    {
-        product_process(3, 1003, 0); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºæˆå¤±è´¥
-    }
-
-    return true;
-}
-
-/*=========================================================================================\n
-* @function_name: UpdateRaccoonParaABC
-* @æè¿°æ›´æ–°æ ¡è¡¨å‚æ•°ï¼Œç›¸ä½é€šç”µæƒ…å†µ
-*
-* @å‚æ•°: phyadd  ç›¸ä½ pow æœ‰ç”µæ ‡å¿—
-* @å¤‡æ³¨:
-*-------------------------------------------------------------------------------------------
-* @ä¿®æ”¹äºº:
-* @ä¿®æ”¹å†…å®¹:
-===========================================================================================*/
-uint8_t UpdateRaccoonParaABC(uint8_t phyadd)
-{
-    uint8_t i, j, tmp;
-    uint32_t ucSum = 0;
-    int32_t *ul_pRacReg;
-
-    if(phyadd == APhy)
-    {
-        j = 0;
-    }
-    else if(phyadd == BPhy)
-    {
-        j = 1;
-    }
-    else if(phyadd == CPhy)
-    {
-        j = 2;
-    }
-    else if(phyadd == DPhy)
-    {
-        j = 3;
-    }
-
-    for(i = 0; i < 7; i++) //å†…å±‚ for å¾ªç¯éå†å¯„å­˜å™¨åœ°å€ RegAddr
-    {
-        //log_print2(0X05,"i:%d",i);
-        /*
-          i=0 ç³»ç»Ÿæ§åˆ¶å¯„å­˜å™¨      i=1 å¸¦é€šæ»¤æ³¢å™¨
-          i=2 ç”µå‹æœ‰æ•ˆå€¼æ¯”å·®æ ¡æ­£  i=3 ç”µæµæœ‰æ•ˆå€¼æ¯”å·®å¯„å­˜å™¨
-        		    i=4 æœ‰åŠŸåŠŸç‡æ¯”å·®å¯„å­˜å™¨  i=5 æœ‰åŠŸåŠŸç‡äºŒæ¬¡è¡¥å¿å¯„å­˜å™¨
-          i=6 æ— åŠŸåŠŸç‡äºŒæ¬¡è¡¥å¿å¯„å­˜å™¨
-          switch (1) æœ‰åŠŸåŠŸç‡è§’å·® (2) ç”µæµæœ‰æ•ˆå€¼å°ä¿¡å·äºŒæ¬¡è¡¥å¿
-                                                 					       */
-
-        if(i < 2)  //SysCtrl, BPFPARA
-        {
-            if( i == 0) //SysCtrl
-            {
-                tmp = WriteRaccoon(SysCtrl_Value[j], RegAddr[i], phyadd); //ç³»ç»Ÿæ§åˆ¶å¯„å­˜å™¨
-
-                if(tmp == false) //å¦‚æœå†™å…¥å¤±è´¥ï¼ˆtmp == falseï¼‰ï¼Œåˆ™é‡è¯•ä¸€æ¬¡
-                {
-                    tmp = WriteRaccoon(SysCtrl_Value[j], RegAddr[i], phyadd); //ç³»ç»Ÿæ§åˆ¶å¯„å­˜å™¨
-                }
-
-                //æ ¡éªŒå’Œ
-                ucSum += SysCtrl_Value[j];//ul_pRacReg[i];
-
-            }
-            else     //BPFPARA
-            {
-                tmp = WriteRaccoon(gs_BPFPARA_Value.BPFPARA_Value[j], RegAddr[i], phyadd); //å¸¦é€šæ»¤æ³¢å™¨
-
-                if(tmp == false) //å¦‚æœå†™å…¥å¤±è´¥ï¼ˆtmp == falseï¼‰ï¼Œåˆ™é‡è¯•ä¸€æ¬¡
-                {
-                    tmp = WriteRaccoon(gs_BPFPARA_Value.BPFPARA_Value[j], RegAddr[i], phyadd); //å¸¦é€šæ»¤æ³¢å™¨
-
-                }
-
-                ucSum += gs_BPFPARA_Value.BPFPARA_Value[j];//ul_pRacReg[i];
-
-            }
-        }
-        else
-        {
-            if(i == 2)
-            {
-                switch(phyadd)   //RacUC,RacIAC,RacPAC,RacPADCC,RacQADCC
-                {
-
-                    case APhy:
-                        ul_pRacReg = (int32_t*)&EM_CHECK.A_phase_error_correct.Va_value;
-                        break;
-
-                    case BPhy:
-                        ul_pRacReg = (int32_t*)&EM_CHECK.B_phase_error_correct.Vb_value;
-                        break;
-
-                    case CPhy:
-                        ul_pRacReg = (int32_t*)&EM_CHECK.C_phase_error_correct.Vc_value;
-                        break;
-
-                    case DPhy:
-                        ul_pRacReg = (int32_t*)&EM_CHECK.D_phase_error_correct.Vd_value;
-                        break;
-                }
-
-            }
-
-            if(i == 4) //RacPAC
-            {
-                tmp = WriteRaccoon(ul_pRacReg[i - 2], RegAddr[i], phyadd);
-
-                if(tmp == false) //å¦‚æœå†™å…¥å¤±è´¥ï¼ˆtmp == falseï¼‰ï¼Œåˆ™é‡è¯•ä¸€æ¬¡
-                {
-                    tmp = WriteRaccoon(ul_pRacReg[i - 2], RegAddr[i], phyadd);
-                }
-
-                ucSum += ul_pRacReg[i - 2];
-
-                tmp = WriteRaccoon(ul_pRacReg[i - 2], QAC, phyadd); //Aè·¯æ— åŠŸæ¯”å·® = æœ‰åŠŸæ¯”å·®
-
-                if(tmp == false) //å¦‚æœå†™å…¥å¤±è´¥ï¼ˆtmp == falseï¼‰ï¼Œåˆ™é‡è¯•ä¸€æ¬¡
-                {
-                    tmp = WriteRaccoon(ul_pRacReg[i - 2], QAC, phyadd); //Aè·¯æ— åŠŸæ¯”å·® = æœ‰åŠŸæ¯”å·®
-                }
-
-                ucSum += ul_pRacReg[i - 2];
-            }
-            else
-            {
-                if(j == 3) //é›¶çº¿
-                {
-                    EM_CHECK.D_phase_error_correct.Id_value = (int32_t)em_ratioerror_compute(14.85, 0);//é›¶çº¿ç”µæµ
-                }
-
-                tmp = WriteRaccoon(ul_pRacReg[i - 2], RegAddr[i], phyadd);
-
-                if(tmp == false) //å¦‚æœå†™å…¥å¤±è´¥ï¼ˆtmp == falseï¼‰ï¼Œåˆ™é‡è¯•ä¸€æ¬¡
-                {
-                    tmp = WriteRaccoon(ul_pRacReg[i - 2], RegAddr[i], phyadd);
-                }
-
-                ucSum += ul_pRacReg[i - 2];
-            }
-        }
-
-    }
-
-    switch(phyadd)   //æœ‰åŠŸåŠŸç‡è§’å·®
-    {
-        case APhy:
-            //log_print2(0X05,"111111111111111111111111111111");
-            ul_pRacReg = (int32_t*)&EM_CHECK.A_phase_error_correct.a_angular_deviation;
-            break;
-
-        case BPhy:
-            ul_pRacReg = (int32_t*)&EM_CHECK.B_phase_error_correct.b_angular_deviation;
-            break;
-
-        case CPhy:
-            ul_pRacReg = (int32_t*)&EM_CHECK.C_phase_error_correct.c_angular_deviation;
-            break;
-
-        case DPhy:
-            ul_pRacReg = (int32_t*)&EM_CHECK.D_phase_error_correct.d_angular_deviation;
-            break;
-
-    }
-
-    tmp = WriteRaccoon(*ul_pRacReg, PHC, phyadd);
-
-    if(tmp == false) //å¦‚æœå†™å…¥å¤±è´¥ï¼ˆtmp == falseï¼‰ï¼Œåˆ™é‡è¯•ä¸€æ¬¡
-    {
-        tmp = WriteRaccoon(*ul_pRacReg, PHC, phyadd);
-    }
-
-    ucSum += *ul_pRacReg;
-
-    switch(phyadd)   //ç”µæµæœ‰æ•ˆå€¼å°ä¿¡å·äºŒæ¬¡è¡¥å¿
-    {
-        case APhy:
-            ul_pRacReg = (int32_t*)&EM_CHECK.A_phase_error_correct.Ia_value_small;
-            break;
-
-        case BPhy:
-            ul_pRacReg = (int32_t*)&EM_CHECK.B_phase_error_correct.Ib_value_small;
-            break;
-
-        case CPhy:
-            ul_pRacReg = (int32_t*)&EM_CHECK.C_phase_error_correct.Ic_value_small;
-            break;
-
-        case DPhy:
-            ul_pRacReg = (int32_t*)&EM_CHECK.D_phase_error_correct.Id_value_small;
-            break;
-
-    }
-
-    tmp = WriteRaccoon(*ul_pRacReg, IADCC, phyadd);
-
-    if(tmp == false) //å¦‚æœå†™å…¥å¤±è´¥ï¼ˆtmp == falseï¼‰ï¼Œåˆ™é‡è¯•ä¸€æ¬¡
-    {
-        tmp = WriteRaccoon(*ul_pRacReg, IADCC, phyadd);
-    }
-
-    ucSum += *ul_pRacReg;
-
-    ucSum += AnaCtrl1_Val;
-    WriteRaccoon( AnaCtrl1_Val, 0x0183, phyadd); //CSEL<1ï¼š0>è®¾ç½®ä¸º11
-
-    ucSum = 0xFFFFFFFF-ucSum;
-    WriteRaccoon(ucSum, CKSUM, phyadd); //å†™å…¥æ ¡éªŒå€¼
-
-    //log_print2(0X05,"%d,reinit:done,%02x\r\n",three_pha[j],ucSum);
-    return true;
 }
 
 
-/*=========================================================================================\n
-* @function_name: RxReset_V9281
-* @function_file: Raccoon.c
-* @æè¿°: ä½ç”µå¹³æœ‰æ•ˆ P2.3è¾“å‡ºä½ç”µå¹³ æŒç»­40ms
-*
-* @å‚æ•°:
-* @è¿”å›:
-* @ä½œè€…:   lwb (2013-07-10)
-* @å¤‡æ³¨:
-*-------------------------------------------------------------------------------------------
-* @ä¿®æ”¹äºº:
-* @ä¿®æ”¹å†…å®¹:
-===========================================================================================*/
-void RxReset_V9240(void)		//	V9240rxå¤ä½
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	uint8_t Three_phase_measure_data_read(uint16_t add, uint8_t* pdata)
+**º¯Êı×÷ÓÃ:	»ñÈ¡¼ÆÁ¿Ğ¾Æ¬¼Ä´æÆ÷Êı¾İ
+**Èë¿Ú²ÎÊı:	uint16_t add:¼Ä´æÆ÷µØÖ·
+			uint8_t* pdata:¶ÁÈ¡Êı¾İ´æ·ÅµÄµØÖ·
+**³ö¿Ú²ÎÊı:	true:³É¹¦		false:Ê§°Ü
+**±¸    ×¢:
+************************************************************************/
+uint8_t Three_phase_measure_data_read(uint16_t add, uint8_t* pdata)
 {
-    PHACtrlEnable();
-    PHBCtrlEnable();
-    PHCCtrlEnable();
-    PHDCtrlEnable();
+    uint8_t result, err;
 
-    GPIOB->OEN &= ~ BIT7; //ä½¿èƒ½txè„šè¾“å‡ºåŠŸèƒ½
-    GPIOB->IE &= ~ BIT7; //ç¦æ­¢txè„šè¾“å…¥åŠŸèƒ½
-
-    GPIOB->DAT &= ~ BIT7; //TXè¾“å‡ºä½ç”µå¹³
-
-    Delay_ms(100);
-
-    GPIOB->DAT |= BIT7;//txæ¢å¤é«˜ç”µå¹³
-
-    PHACtrlDisable();
-    PHBCtrlDisable();
-    PHCCtrlDisable();
-    PHDCtrlDisable();
-
-    Delay_ms(50);
-}
-
-
-typedef struct
-{
-    uint32_t   THValue;
-    uint32_t   Type;              //T1Må’ŒSMODçš„å–å€¼
-} GS_BaudRate;
-
-
-
-const GS_BaudRate  BaudRateTable[5] =
-{
-    {6553600,   600},  //600
-    {6553600,   1200},  //1200
-    {6553600,   2400},  //2400
-    {6553600,   4800},  //4800
-    {6553600,   9600},  //9600
-
-};
-
-void Init_Uart5(uint8_t ucBode)//è®¡é‡èŠ¯ç‰‡æ”¯æŒå¥‡æ ¡éªŒ
-{
-    if(ucBode >= 5)
+    // ¶ÁÈı´Î¼Ä´æÆ÷,ÓĞÒ»´Î³É¹¦ÍË³öÑ­»·,·ñÔòÇå¿ÕÊı¾İ
+    for (err = 0; err < 3; err ++)
     {
-        ucBode = 2;                         //é»˜è®¤2400
+        result = MySoftSPI_ReadReg(pdata, add, 4);
+
+        if (result == true)
+        {
+            break;
+        }
     }
 
-    //é…ç½® GPIOB çš„å¼•è„šã€‚BIT1 è¢«è®¾ç½®ä¸ºè¾“å…¥æ¨¡å¼ï¼Œç¦æ­¢è¾“å‡ºåŠŸèƒ½ï¼Œè¿™é€šå¸¸æ˜¯ RXï¼ˆæ¥æ”¶ï¼‰å¼•è„šçš„è®¾ç½®
-    GPIOB->OEN |= BIT1;	//oen bit1ç½®1ç¦æ­¢iob1è¾“å‡ºåŠŸèƒ½ rx
-    GPIOB->IE |= BIT1;	//ie  bit1ç½®1ä½¿èƒ½iob1è¾“å…¥åŠŸèƒ½ rx
+    if (err == 3)
+    {
+        memset(pdata, 0x00, 4);
+    }
 
-    //é…ç½® TXï¼ˆå‘é€ï¼‰å¼•è„šã€‚BIT7 è¢«è®¾ç½®ä¸ºè¾“å‡ºæ¨¡å¼ï¼Œç¦æ­¢è¾“å…¥åŠŸèƒ½
-    GPIOB->OEN &= ~BIT7; //ä½¿èƒ½txè„šè¾“å‡ºåŠŸèƒ½
-    GPIOB->IE &= ~ BIT7; //ç¦æ­¢txè„šè¾“å…¥åŠŸèƒ½
-
-    UART5->CTRL2 |= 0X02;//å¸¦å¥‡å¶æ ¡éªŒï¼Œ1ï¼šå¥‡å¶æ ¡éªŒï¼Œ1+8+1+1 æ¨¡å¼ï¼Œå¥‡å¶æ ¡éªŒä½ç”± PMODE å¯„å­˜å™¨æ§åˆ¶
-    UART5->CTRL2 |= 0x04;//V9240  å¥‡æ ¡éªŒ
-    UART5->BAUDDIV = (BaudRateTable[ucBode].THValue) / (BaudRateTable[ucBode].Type);
-
-    UART5->INTSTS |= BIT1 + BIT5; //æ¸…é™¤æ¥æ”¶å‘é€ä¸­æ–­æ ‡å¿—
-    UART5->CTRL |= 0x03;	//uartæ¥æ”¶å‘é€ä½¿èƒ½
-
-    UART5->CTRL |= 0X108;	//BIT8å‘é€å®Œæˆä¸­æ–­ BIT3æ¥æ”¶ä¸­æ–­ ä½¿èƒ½
-
-    CORTEX_SetPriority_ClearPending_EnableIRQ(UART5_IRQn, 0);	//è®¾ç½®uart5ä¸­æ–­ä¼˜å…ˆçº§ä¸º0
-
-
+    return (result);
 }
 
-//void Clashin(void)
-//{
-//	 //ExInt2IE&=~BIT3;   //å…³ä¸­æ–­æ¥æ”¶ï¼›
-//		UART4->CTRL &=~ BIT3;	//å…³é—­è¯»è®¡é‡uartæ¥æ”¶ä¸­æ–­
-//    gs_RacPhy.uc_Physendtim = 0; //è¯»ABCä¸‰ç›¸è¶…æ—¶å…³é—­ï¼›
-////    guc_ABCreadbegian = 0; //ABCä¸‰ç›¸å‘¨æœŸè¯»å®šæ—¶å™¨å…³é—­;
-////    gui_ReadABCPhy = 0;
-//    gs_RacPhy.uc_Sendstat = false;
-//    //guc_CommDelayTime=8;
-//    //while(guc_CommDelayTime);
-//    //ExInt2IE |= BIT3;
-//    UART4->CTRL |= BIT3;
-//    gs_RacPhy.uc_Uartstat = 0;
-//
-//}
-
-void measure_para_Updata(void)
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	Three_phase_measure_process_T Three_phase_em_data_read(void)
+**º¯Êı×÷ÓÃ:	ÈıÏà¼ÆÁ¿Ğ¾Æ¬Êı¾İ»ñÈ¡
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	¼ÆÁ¿Ğ¾Æ¬ÔËĞĞ×´Ì¬
+**±¸    ×¢:
+************************************************************************/
+Three_phase_measure_process_T Three_phase_em_data_read(void)
 {
-    //Clashin();
-    RecoverBPFPARA_Value();
-    UpdateRaccoonPara();  //æ›´æ–°ç”µè¡¨å‚æ•°ï¼Œä½¿ç”¨UpdateRaccoonPara å‡½æ•°å°†æ–°çš„å‚æ•°å†™å…¥åˆ°ç›¸åº”çš„å¯„å­˜å™¨ä¸­
-    //BroadcastWriteRaccoon(AnaCtrl1_Val, 0x0183); //CSEL<1ï¼š0>è®¾ç½®ä¸º01
-}
+    uint8_t forcnt;
+    static uint8_t Regcnt = 0; // ¼Ä´æÆ÷¶ÁÈ¡Ë÷Òı
+    int32_t tempdata;
 
-void measure_para_init(void)
-{
-	/* èƒ½é‡æ¡¶é—¨é™å€¼è®¡ç®—å…¬å¼ï¼š(P * T * N) / 2	å‚è€ƒV9240è®¡ç®—å‚æ•°è¡¨æ ¼ */
-	em_config.Pulse_threshold = 119681890;
+    // µÚÒ»²½¶ÁÈ¡Êı¾İ
+    // ¼ì²âµ½¼ÆÁ¿Ğ¾Æ¬ÓĞÖĞ¶Ï,Òì³£×´Ì¬
+    if (Three_phase_measure_Irq_get())
+    {
+        gui_op_Event |= FLAG_OP_EM_INIT;
+        log_print(LL_ALL, "measure Irq get Error");
+        THREE_PHASE_MEASURE_PROCESS = measure_err;
+        return measure_err;
+    }
 
-	log_print2(LL_ALL, "Pulse_threshold = %d", em_config.Pulse_threshold);
+    // Ã¿´Î¶ÁÈ¡2¸ö¼Ä´æÆ÷Êı¾İ
+    for (forcnt = 0; forcnt < 2; forcnt ++)
+    {
+        // ¶Á¼ÆÁ¿Ğ¾Æ¬¼Ä´æÆ÷Êı¾İ
+        if (Three_phase_measure_data_read(Three_phase_data.Three_phase_measure_read_reg[Regcnt].addr, (uint8_t * )&tempdata))
+        {
+            // ¸ù¾İ¶ÁµÄ¼Ä´æÆ÷ÀàĞÍ×ö´¦Àí
+            switch (Three_phase_data.Three_phase_measure_read_reg[Regcnt].addr)
+            {
+                // ÆµÂÊ
+                case DATAFREQA:
+                case DATAFREQB:
+                case DATAFREQC:
+                {
+                    tempdata = 327680000 / tempdata;
+                }
+                break;
+
+                // ÏàÎ»µçÑ¹¡¢µçÁ÷´¦Àí
+                case DATAPHSB:
+                case DATAPHSC:
+                case DATAPHSIA:
+                case DATAPHSIB:
+                case DATAPHSIC:
+                {
+                    tempdata = 3600 * (tempdata + 1) / 2048;    // (·Å´óÊ®±¶±£ÁôĞ¡Êı)
+                }
+                break;
+				
+				// ÈıÏàµçÑ¹
+				case RMSWUA:
+				case RMSWUB:
+				case RMSWUC:
+				{
+                    tempdata /= Three_phase_data.Three_phase_measure_read_reg[Regcnt].cali;
+					tempdata *= MainData.em_special.CT_multiple.PT;
+				}
+				break;
 	
+				// ÈıÏàµçÁ÷
+				case RMSWIA:
+				case RMSWIB:
+				case RMSWIC:
+				case RMSWIN:
+				{
+                    tempdata /= Three_phase_data.Three_phase_measure_read_reg[Regcnt].cali;
+					tempdata *= MainData.em_special.CT_multiple.CT;
+				}
+				break;
+				
+				// ÈıÏàµçÁ÷
+				// ÓĞ¹¦
+				case DATAWPA:
+				case DATAWPB:
+				case DATAWPC:
+				case DATAWPABC:
+				// ÎŞ¹¦
+				case DATAWQA:
+				case DATAWQB:
+				case DATAWQC:
+				case DATAWQABC:
+				// ÊÓÔÚ
+				case DATAMAPPA:
+				case DATAMAPPB:
+				case DATAMAPPC:
+				case DATAMASSUM:
+				{
+                    tempdata /= Three_phase_data.Three_phase_measure_read_reg[Regcnt].cali;
+					tempdata = tempdata * MainData.em_special.CT_multiple.CT * MainData.em_special.CT_multiple.PT;
+				}
+				break;
+                // Ä¬ÈÏ´¦Àí ×ª»»±ÈÀıÏµÊı
+                default:
+                {
+                    tempdata /= Three_phase_data.Three_phase_measure_read_reg[Regcnt].cali;
+                }
+                break;
+            }
+
+            // ½«´¦ÀíºóµÄÊı¾İ¸´ÖÆµ½ µç±í¼ÆÁ¿Êı¾İÖĞ
+            memcpy(Three_phase_data.Three_phase_measure_read_reg[Regcnt].em_data_add, (uint8_t*)&tempdata, Three_phase_data.Three_phase_measure_read_reg[Regcnt].len);
+        }
+        // ¶ÁÈı´Î¶Á²»µ½,ÖØĞÂ³õÊ¼»¯¼ÆÁ¿Ğ¾Æ¬
+        else
+        {
+            Regcnt = 0;
+            gui_op_Event |= FLAG_OP_EM_INIT;
+            THREE_PHASE_MEASURE_PROCESS = measure_err;
+            return measure_err;
+        }
+
+        Regcnt ++;
+
+        // ¼Ä´æÆ÷¶¼¶ÁÍêÁË
+        if (Regcnt >= sizeof(Three_phase_data.Three_phase_measure_read_reg) / sizeof(Three_phase_measure_read_reg_T))
+        {
+            break;
+        }
+    }
+
+    // µÚ¶ş²½
+    // ¼ì²éÊı¾İºÏ·¨ĞÔ
+    if (Regcnt >= sizeof(Three_phase_data.Three_phase_measure_read_reg) / sizeof(Three_phase_measure_read_reg_T))
+    {
+        // ÖØÖÃË÷Òı
+        Regcnt = 0;
+
+        // ¶ÔÃ¿Ò»Ïà½øĞĞÊı¾İ¼ìÑé ²»ºÏ·¨ÇåÁã
+        // µçÁ÷Ğ¡ÓÚ17ma ²»ÏÔÊ¾
+        // ¹¦ÂÊĞ¡ÓÚ2w ²»ÏÔÊ¾
+        for (forcnt = 0; forcnt < E_PHS_ALL - 1; forcnt ++)
+        {
+            // ÓĞ¹¦¹¦ÂÊ
+            if (abs(THREE_PHASE_MEASURE_DATA.P_X[forcnt]) < MEASURE_PWR_BOTTOM_LIMIT)
+            {
+                THREE_PHASE_MEASURE_DATA.P_X[forcnt] = 0;
+            }
+
+            // ÎŞ¹¦¹¦ÂÊ
+            if (abs(THREE_PHASE_MEASURE_DATA.Q_X[forcnt]) < MEASURE_PWR_BOTTOM_LIMIT)
+            {
+                THREE_PHASE_MEASURE_DATA.Q_X[forcnt] = 0;
+            }
+
+            // ÊÓÔÚ¹¦ÂÊ
+            if (abs(THREE_PHASE_MEASURE_DATA.S_X[forcnt]) < MEASURE_PWR_BOTTOM_LIMIT)
+            {
+                THREE_PHASE_MEASURE_DATA.S_X[forcnt] = 0;
+            }
+
+            // µçÁ÷
+            if (THREE_PHASE_MEASURE_DATA.I_X[forcnt] < MEASURE_I_BOTTOM_LIMIT)
+            {
+                THREE_PHASE_MEASURE_DATA.I_X[forcnt] = 0;
+
+            }
+
+            // ¼ÆËã¸÷Ïà¹¦ÂÊÒòÊı
+            // ÊÓÔÚ¹¦ÂÊÎª0Ê±, ¹¦ÂÊÒòÊıÎª1
+            if (abs(THREE_PHASE_MEASURE_DATA.S_X[forcnt]) == 0)
+            {
+                // ·Å´ó1000±¶±£ÁôĞ¡Êı
+                THREE_PHASE_MEASURE_DATA.PF_X[forcnt] = 1000;
+                THREE_PHASE_MEASURE_DATA.PF_REACT_X[forcnt] = 1000;
+            }
+            else
+            {
+                // ·Å´ó1000±¶±£ÁôĞ¡Êı
+                THREE_PHASE_MEASURE_DATA.PF_X[forcnt] = (int16_t)((float)THREE_PHASE_MEASURE_DATA.P_X[forcnt] / THREE_PHASE_MEASURE_DATA.S_X[forcnt] * 1000);
+                THREE_PHASE_MEASURE_DATA.PF_REACT_X[forcnt] = (int16_t)((float)THREE_PHASE_MEASURE_DATA.Q_X[forcnt] / THREE_PHASE_MEASURE_DATA.S_X[forcnt] * 1000);
+            }
+        }
+
+        // ¶ÔºÏÔª½øĞĞÊı¾İ¼ìÑé ²»ºÏ·¨ÇåÁã
+        // ÓĞ¹¦¹¦ÂÊ
+        if ((THREE_PHASE_MEASURE_DATA.P_X[E_PHS_A] == 0) &&
+                (THREE_PHASE_MEASURE_DATA.P_X[E_PHS_B] == 0) &&
+                (THREE_PHASE_MEASURE_DATA.P_X[E_PHS_C] == 0))
+        {
+            THREE_PHASE_MEASURE_DATA.P_X[E_PHS_ALL] = 0;
+        }
+
+        // ÎŞ¹¦¹¦ÂÊ
+        if ((THREE_PHASE_MEASURE_DATA.Q_X[E_PHS_A] == 0) &&
+                (THREE_PHASE_MEASURE_DATA.Q_X[E_PHS_B] == 0) &&
+                (THREE_PHASE_MEASURE_DATA.Q_X[E_PHS_C] == 0))
+        {
+            THREE_PHASE_MEASURE_DATA.Q_X[E_PHS_ALL] = 0;
+        }
+
+        // ÏóÏŞÈ·¶¨
+        if (THREE_PHASE_MEASURE_DATA.P_X[E_PHS_ALL] < 0)
+        {
+            // ÓĞ¹¦¹¦ÂÊÎª¸ºÊ±,¸ù¾İÎŞ¹¦¹¦ÂÊÈ·¶¨ÏóÏŞII»¹ÊÇIII
+            THREE_PHASE_MEASURE_DATA.Quadrant = THREE_PHASE_MEASURE_DATA.Q_X[E_PHS_ALL] < 0 ? E_Q_III : E_Q_II;
+        }
+        else
+        {
+            // ÓĞ¹¦¹¦ÂÊÎªÕıÊ±,¸ù¾İÎŞ¹¦¹¦ÂÊÈ·¶¨ÏóÏŞI»¹ÊÇIV
+            THREE_PHASE_MEASURE_DATA.Quadrant = THREE_PHASE_MEASURE_DATA.Q_X[E_PHS_ALL] < 0 ? E_Q_IV : E_Q_I;
+        }
+
+        // ÊÓÔÚ¹¦ÂÊ
+        if ((THREE_PHASE_MEASURE_DATA.P_X[E_PHS_ALL] == 0 ) &&
+                (THREE_PHASE_MEASURE_DATA.Q_X[E_PHS_ALL] == 0))
+        {
+            THREE_PHASE_MEASURE_DATA.S_X[E_PHS_ALL] = 0;
+        }
+
+        // ¹¦ÂÊÒòÊı
+        if (THREE_PHASE_MEASURE_DATA.S_X[E_PHS_ALL] == 0)
+        {
+            // ·Å´ó1000±¶±£ÁôĞ¡Êı
+            THREE_PHASE_MEASURE_DATA.PF_X[E_PHS_ALL] = 1000;
+            THREE_PHASE_MEASURE_DATA.PF_REACT_X[E_PHS_ALL] = 1000;
+        }
+        else
+        {
+            THREE_PHASE_MEASURE_DATA.PF_X[E_PHS_ALL] = (int16_t)((float)THREE_PHASE_MEASURE_DATA.P_X[E_PHS_ALL] / THREE_PHASE_MEASURE_DATA.S_X[E_PHS_ALL] * 1000);
+            THREE_PHASE_MEASURE_DATA.PF_REACT_X[E_PHS_ALL] = (int16_t)((float)THREE_PHASE_MEASURE_DATA.Q_X[E_PHS_ALL] / THREE_PHASE_MEASURE_DATA.S_X[E_PHS_ALL] * 1000);
+        }
+
+        // ÆµÂÊ
+        THREE_PHASE_MEASURE_DATA.freq[E_PHS_ALL] = (uint32_t)Compare_Max(THREE_PHASE_MEASURE_DATA.freq[E_PHS_A], THREE_PHASE_MEASURE_DATA.freq[E_PHS_B], THREE_PHASE_MEASURE_DATA.freq[E_PHS_C]);
+
+        THREE_PHASE_MEASURE_PROCESS = measure_completed;
+        return measure_completed;
+    }
+
+    THREE_PHASE_MEASURE_PROCESS = measure_reading;
+    return measure_reading;
+}
+
+
+
+/************************************************** Âö³å´¦ÀíÓëµçÄÜ½áËã **************************************************/
+Three_phase_pulse_T Three_phase_pulse;
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_phase_pulse_process(void)
+**º¯Êı×÷ÓÃ:	Âö³å´¦Àí
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
+************************************************************************/
+void Three_phase_pulse_process(void)
+{
+    // 2¸öÂö³åÊı, ³ö1¸öÂö³åµÆ
+    // 4¸öÂö³åµÆ¼Æ10whµÄµçÄÜÒ²¾ÍÊÇ0.01kwh
+    // ÓĞ¹¦
+    if (Three_phase_pulse.act_pulse - Three_phase_pulse.act_last_pulse >= measure_cf_gate)
+    {
+        // Òª½áËãµÄÂö³åÊı
+        Three_phase_pulse.act_pulse_accumulate =  Three_phase_pulse.act_pulse - Three_phase_pulse.act_last_pulse;
+        // ÀÛ¼ÓÖ®Ç°Î´½áËãµÄÂö³åÊı
+        Three_phase_pulse.act_pulse_accumulate += Three_phase_pulse.act_pulse_unaccumulate;
+        Three_phase_pulse.act_pulse_unaccumulate = 0;
+        // ¼ÇÂ¼¶Á³öµÄÂö³åÊı
+        Three_phase_pulse.act_last_pulse = Three_phase_pulse.act_pulse;
+        // ÒªÔö¼ÓµÄµçÄÜ
+        Three_phase_pulse.act_pulse_uint = Three_phase_pulse.act_pulse_accumulate / measure_cf_gate;
+
+        // ÓĞÒª½áËãµÄµçÄÜ
+        if (Three_phase_pulse.act_pulse_uint)
+        {
+            Three_phase_pulse.act_pulse_uint --;
+            // Î´½áËãµÄÂö³åÊı
+            Three_phase_pulse.act_pulse_unaccumulate = Three_phase_pulse.act_pulse_accumulate % measure_cf_gate;
+
+            // ÕıÏò
+            if (((float)THREE_PHASE_MEASURE_DATA.PF_X[E_PHS_ALL] / 1000) > 0.05)
+            {
+                // ÓĞ¹¦ÕıÏò·Ö·ÑÂÊµÄµçÄÜ½áËã
+                THREE_PHASE_ACCUMULATE_ENERGY.Energy_Active.Energy_ALL_Tariff[current_rate].Imp += PULSE_UNIT;
+                // ÓĞ¹¦ÕıÏò×ÜµçÄÜ½áËã
+                THREE_PHASE_ACCUMULATE_ENERGY.Energy_Active.Energy_ALL.Imp += PULSE_UNIT;
+            }
+            // ·´Ïò
+            else
+            {
+                // ÓĞ¹¦·´Ïò·Ö·ÑÂÊµÄµçÄÜ½áËã
+                THREE_PHASE_ACCUMULATE_ENERGY.Energy_Active.Energy_ALL_Tariff[current_rate].Exp += PULSE_UNIT;
+                // ÓĞ¹¦·´Ïò×ÜµçÄÜ½áËã
+                THREE_PHASE_ACCUMULATE_ENERGY.Energy_Active.Energy_ALL.Exp += PULSE_UNIT;
+            }
+
+            // ÓĞ¹¦×Ü¹¦µçÄÜ½áËã
+            THREE_PHASE_ACCUMULATE_ENERGY.Energy_Active.Energy_total += PULSE_UNIT;
+            THREE_PHASE_ACCUMULATE_ENERGY.Energy_Active.Energy_total_tariff[current_rate] += PULSE_UNIT;
+
+            // ÓàÁ¿Êı¾İ¸üĞÂ
+			// ³¡ÄÚ²»¿Û·Ñ
+			if (MainData.em_special.changnei == 0)
+			{
+				Meter_STS_Info.credit.current_credit -= CREIDT_UNIT;
+			}
+        }
+    }
+
+    // ÎŞ¹¦
+    if (Three_phase_pulse.react_pulse - Three_phase_pulse.react_last_pulse >= measure_cf_gate)
+    {
+        // Òª½áËãµÄÂö³åÊı
+        Three_phase_pulse.react_pulse_accumulate =  Three_phase_pulse.react_pulse - Three_phase_pulse.react_last_pulse;
+        // ÀÛ¼ÓÖ®Ç°Î´½áËãµÄÂö³åÊı
+        Three_phase_pulse.react_pulse_accumulate += Three_phase_pulse.react_pulse_unaccumulate;
+        Three_phase_pulse.react_pulse_unaccumulate = 0;
+        // ¼ÇÂ¼¶Á³öµÄÂö³åÊı
+        Three_phase_pulse.react_last_pulse = Three_phase_pulse.react_pulse;
+        // ÒªÔö¼ÓµÄµçÄÜ
+        Three_phase_pulse.react_pulse_uint = Three_phase_pulse.react_pulse_accumulate / measure_cf_gate;
+
+        // ÓĞÒª½áËãµÄµçÄÜ
+        if (Three_phase_pulse.react_pulse_uint)
+        {
+            Three_phase_pulse.react_pulse_uint --;
+            // Ã»½áËãµÄÂö³åÊı
+            Three_phase_pulse.react_pulse_unaccumulate = Three_phase_pulse.react_pulse_accumulate % measure_cf_gate;
+
+            // ÕıÏò
+            if (((float)THREE_PHASE_MEASURE_DATA.PF_REACT_X[E_PHS_ALL] / 1000) > 0.05)
+            {
+                // ÎŞ¹¦·Ö·ÑÂÊ·ÖÏóÏŞµçÄÜ½áËã
+                THREE_PHASE_ACCUMULATE_ENERGY.Energy_Reactive.TariffEnergy[current_rate].Energy[THREE_PHASE_MEASURE_DATA.Quadrant].Imp += PULSE_UNIT;
+                // ÎŞ¹¦·ÖÏóÏŞµçÄÜ½áËã
+                THREE_PHASE_ACCUMULATE_ENERGY.Energy_Reactive.Energy_ALL[THREE_PHASE_MEASURE_DATA.Quadrant].Imp += PULSE_UNIT;
+                // ·Ö·ÑÂÊ ÕıÏòÎŞ¹¦µçÄÜ½áËã
+                THREE_PHASE_ACCUMULATE_ENERGY.Energy_Reactive.Energy_total[current_rate].Imp += PULSE_UNIT;
+                // ÕıÏòÎŞ¹¦µçÄÜ½áËã
+                THREE_PHASE_ACCUMULATE_ENERGY.Energy_Reactive.Energy_total_all.Imp += PULSE_UNIT;
+            }
+            // ·´Ïò
+            else
+            {
+                // ÎŞ¹¦·Ö·ÑÂÊ·ÖÏóÏŞµçÄÜ½áËã
+                THREE_PHASE_ACCUMULATE_ENERGY.Energy_Reactive.TariffEnergy[current_rate].Energy[THREE_PHASE_MEASURE_DATA.Quadrant].Exp += PULSE_UNIT;
+                // ÎŞ¹¦·ÖÏóÏŞµçÄÜ½áËã
+                THREE_PHASE_ACCUMULATE_ENERGY.Energy_Reactive.Energy_ALL[THREE_PHASE_MEASURE_DATA.Quadrant].Exp += PULSE_UNIT;
+                // ·Ö·ÑÂÊ ·´ÏòÎŞ¹¦µçÄÜ½áËã
+                THREE_PHASE_ACCUMULATE_ENERGY.Energy_Reactive.Energy_total[current_rate].Exp += PULSE_UNIT;
+                // ·´ÏòÎŞ¹¦µçÄÜ½áËã
+                THREE_PHASE_ACCUMULATE_ENERGY.Energy_Reactive.Energy_total_all.Exp += PULSE_UNIT;
+            }
+        }
+    }
+}
+
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_phase_energy_accumulate(void)
+**º¯Êı×÷ÓÃ:	µçÄÜ½áËã
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
+************************************************************************/
+void Three_phase_energy_accumulate(void)
+{
+    // ¼ÆÁ¿Ğ¾Æ¬³õÊ¼»¯ÍêÔÙÈ¥¶ÁÂö³å¼ÆÊıÆ÷
+    if (METER_EM_NORMAL_FLAG == 1)
+    {
+        // ¶ÁÈ¡ÓĞ¹¦Âö³åÊı
+        if (MySoftSPI_ReadReg((uint8_t * )&Three_phase_pulse.act_pulse, 0xD008, 4) == false)
+        {
+            log_print(LL_ALL, "cf0 read fail");
+        }
+
+        // ¶ÁÈ¡ÎŞ¹¦Âö³åÊı
+        if (MySoftSPI_ReadReg((uint8_t * )&Three_phase_pulse.react_pulse, 0xD009, 4) == false)
+        {
+            log_print(LL_ALL, "cf1 read fail");
+        }
+
+//		log_print(LL_ALL, "cf0:%d", Three_phase_pulse.act_pulse);
+//		log_print(LL_ALL, "cf1:%d", Three_phase_pulse.react_pulse);
+
+        // Âö³åµçÄÜ½áËã
+        Three_phase_pulse_process();
+    }
+}
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_phase_energy_clear(void)
+**º¯Êı×÷ÓÃ:	µçÄÜÊı¾İÇå¿Õ
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢: Ö÷ÒªÓÃÓÚĞ£±íÁ÷³ÌµÄ±íÇå¿Õ
+************************************************************************/
+void Three_phase_energy_reset(void)
+{
+    memset((uint8_t*)&Three_phase_data.Three_phase_energy, 0, sizeof(Three_phase_data.Three_phase_energy));
+    Common_EM_Read();
+	// ÓĞ¹¦
+    eeprom_stroage_process(Operation_Write, User_Act_Energy, (uint8_t*)&EM_Read_Module.Energy_Active, sizeof(EM_Read_Module.Energy_Active));
+    // ÎŞ¹¦
+    eeprom_stroage_process(Operation_Write, User_React_Energy, (uint8_t*)&EM_Read_Module.Energy_Reactive, sizeof(EM_Read_Module.Energy_Reactive));
+}
+
+
+/**********µçÂ·¼ì²âÏà¹Øº¯Êı************/
+uint8_t miss_volt_a_flag = 0;
+uint8_t miss_volt_a_cnt = 0;
+
+uint8_t miss_volt_b_flag = 0;
+uint8_t miss_volt_b_cnt = 0;
+
+uint8_t miss_volt_c_flag = 0;
+uint8_t miss_volt_c_cnt = 0;
+
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_phase_miss_volt(void)
+**º¯Êı×÷ÓÃ:	È±ÏàµçÂ·¼ì²â
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
+************************************************************************/
+void Three_phase_miss_volt(void)
+{
+    uint32_t V_ulVoltagelimit;  // µçÑ¹ãĞÖµ£¬µçÁ÷ãĞÖµ
+    V_ulVoltagelimit = C_Voltage * 5 / 100;		// 220vµÄ5%
+
+    // ÅĞ¶ÏÃ¿Ò»ÏàÊÇ·ñÈ±Ïà
+    // AÏà  ·ûºÏÈ±ÏàÌõ¼ş
+    if (THREE_PHASE_MEASURE_DATA.U_X[E_PHS_A] < V_ulVoltagelimit)// &&
+    {
+        // ÀÛ¼ÆÅĞ¶Ï ´óÓÚµÈÓÚ3´ÎÔòÅĞ¶ÏÎªÈ±Ïà
+        miss_volt_a_cnt ++;
+
+        if (miss_volt_a_cnt >= 3)
+        {
+            // ÖØÖÃÀÛ¼Æ´ÎÊı
+            miss_volt_a_cnt = 0;
+            // È±Ïà³ÉÁ¢±êÖ¾Î»
+            miss_volt_a_flag = 1;
+            // ÖÃ±êÖ¾Î»,²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+            Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.Miss_U_A, THREE_PHASE_ALARM_READ_FLAG.Miss_U_A);
+        }
+    }
+    else
+    {
+        // ²»·ûºÏÌõ¼ş¾ÍÖØÖÃ¼ÆÊıÆ÷
+        miss_volt_a_cnt = 0;
+
+        // È±Ïà³ÉÁ¢¹ı,²¢ÇÒÏÖÔÚ²»·ûºÏÈ±ÏàÌõ¼ş´ú±íÈ±Ïà½áÊø
+        if (miss_volt_a_flag == 1)
+        {
+            miss_volt_a_flag = 0;
+            // Çå³ı±êÖ¾Î» ²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+            Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.Miss_U_A, THREE_PHASE_ALARM_READ_FLAG.Miss_U_A);
+        }
+    }
+
+    // BÏà  ·ûºÏÈ±ÏàÌõ¼ş
+    if (THREE_PHASE_MEASURE_DATA.U_X[E_PHS_B] < V_ulVoltagelimit)// &&
+    {
+        // ÀÛ¼ÆÅĞ¶Ï ´óÓÚµÈÓÚ3´ÎÔòÅĞ¶ÏÎªÈ±Ïà
+        miss_volt_b_cnt ++;
+
+        if (miss_volt_b_cnt >= 3)
+        {
+            // ÖØÖÃÀÛ¼Æ´ÎÊı
+            miss_volt_b_cnt = 0;
+            // È±Ïà³ÉÁ¢±êÖ¾Î»
+            miss_volt_b_flag = 1;
+            // ÖÃ±êÖ¾Î»,²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+            Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.Miss_U_B, THREE_PHASE_ALARM_READ_FLAG.Miss_U_B);
+        }
+    }
+    else
+    {
+        // ²»·ûºÏÌõ¼ş¾ÍÖØÖÃ¼ÆÊıÆ÷
+        miss_volt_b_cnt = 0;
+
+        // È±Ïà³ÉÁ¢¹ı,²¢ÇÒÏÖÔÚ²»·ûºÏÈ±ÏàÌõ¼ş´ú±íÈ±Ïà½áÊø
+        if (miss_volt_b_flag == 1)
+        {
+            miss_volt_b_flag = 0;
+            // Çå³ı±êÖ¾Î» ²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+            Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.Miss_U_B, THREE_PHASE_ALARM_READ_FLAG.Miss_U_B);
+        }
+    }
+
+    // CÏà  ·ûºÏÈ±ÏàÌõ¼ş
+    if (THREE_PHASE_MEASURE_DATA.U_X[E_PHS_C] < V_ulVoltagelimit)// &&
+    {
+        // ÀÛ¼ÆÅĞ¶Ï ´óÓÚµÈÓÚ3´ÎÔòÅĞ¶ÏÎªÈ±Ïà
+        miss_volt_c_cnt ++;
+
+        if (miss_volt_c_cnt >= 3)
+        {
+            // ÖØÖÃÀÛ¼Æ´ÎÊı
+            miss_volt_c_cnt = 0;
+            // È±Ïà³ÉÁ¢±êÖ¾Î»
+            miss_volt_c_flag = 1;
+            // ÖÃ±êÖ¾Î»,²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+            Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.Miss_U_C, THREE_PHASE_ALARM_READ_FLAG.Miss_U_C);
+        }
+    }
+    else
+    {
+        // ²»·ûºÏÌõ¼ş¾ÍÖØÖÃ¼ÆÊıÆ÷
+        miss_volt_c_cnt = 0;
+
+        // È±Ïà³ÉÁ¢¹ı,²¢ÇÒÏÖÔÚ²»·ûºÏÈ±ÏàÌõ¼ş´ú±íÈ±Ïà½áÊø
+        if (miss_volt_c_flag == 1)
+        {
+            miss_volt_c_flag = 0;
+            // Çå³ı±êÖ¾Î» ²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+            Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.Miss_U_C, THREE_PHASE_ALARM_READ_FLAG.Miss_U_C);
+        }
+    }
+}
+
+uint8_t VoltHighCnt = 0;
+uint8_t VoltHighFlag = 0;
+uint8_t VoltLowCnt = 0;
+uint8_t VoltLowFlag = 0;
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_phase_volt_Check(void)
+**º¯Êı×÷ÓÃ:	¸ßµÍÑ¹µçÂ·¼ì²â
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
+************************************************************************/
+void Three_phase_volt_Check(void)
+{
+    uint32_t V_HighVoltagelimit, V_LowVoltagelimit;
+//	V_HighVoltagelimit = C_Voltage * 120 / 100;
+//	V_LowVoltagelimit = C_Voltage * 78 / 100;
+    V_HighVoltagelimit = Meter_STS_Info.Tamper_Config.Tamper_Config_OverVolt * 100;
+    V_LowVoltagelimit = Meter_STS_Info.Tamper_Config.Tamper_Config_LowVolt * 100;
+
+    // ¸ßµçÑ¹¼ì²â
+    if ((THREE_PHASE_MEASURE_DATA.U_X[E_PHS_A] >= V_HighVoltagelimit) ||
+            (THREE_PHASE_MEASURE_DATA.U_X[E_PHS_B] >= V_HighVoltagelimit) ||
+            (THREE_PHASE_MEASURE_DATA.U_X[E_PHS_C] >= V_HighVoltagelimit))
+    {
+        // ÀÛ¼ÆÅĞ¶Ï ´óÓÚµÈÓÚ3´ÎÔòÅĞ¶ÏÎª¸ßµçÑ¹
+        VoltHighCnt ++;
+
+        if (VoltHighCnt >= 3)
+        {
+            VoltHighCnt = 0;
+            VoltHighFlag = 1;
+            Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.High_V, THREE_PHASE_ALARM_READ_FLAG.High_V);
+        }
+        else
+        {
+            // ²»·ûºÏÌõ¼ş¾ÍÖØÖÃ¼ÆÊıÆ÷
+            VoltHighCnt = 0;
+
+            // ¸ßµçÑ¹³ÉÁ¢¹ı,²¢ÇÒÏÖÔÚ²»·ûºÏÌõ¼ş´ú±í½áÊø
+            if (VoltHighFlag == 1)
+            {
+                VoltHighFlag = 0;
+                // Çå³ı±êÖ¾Î» ²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+                Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.High_V, THREE_PHASE_ALARM_READ_FLAG.High_V);
+            }
+        }
+    }
+
+    // µÍµçÑ¹¼ì²â
+    if ((THREE_PHASE_MEASURE_DATA.U_X[E_PHS_A] <= V_LowVoltagelimit) ||
+            (THREE_PHASE_MEASURE_DATA.U_X[E_PHS_B] <= V_LowVoltagelimit) ||
+            (THREE_PHASE_MEASURE_DATA.U_X[E_PHS_C] <= V_LowVoltagelimit))
+    {
+        // ÀÛ¼ÆÅĞ¶Ï ´óÓÚµÈÓÚ3´ÎÔòÅĞ¶ÏÎªµÍµçÑ¹
+        VoltLowCnt ++;
+
+        if (VoltLowCnt >= 3)
+        {
+            VoltLowCnt = 0;
+            VoltLowFlag = 1;
+            Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.High_V, THREE_PHASE_ALARM_READ_FLAG.High_V);
+        }
+        else
+        {
+            // ²»·ûºÏÌõ¼ş¾ÍÖØÖÃ¼ÆÊıÆ÷
+            VoltLowCnt = 0;
+
+            // µÍµçÑ¹³ÉÁ¢¹ı,²¢ÇÒÏÖÔÚ²»·ûºÏÌõ¼ş´ú±í½áÊø
+            if (VoltLowFlag == 1)
+            {
+                VoltLowFlag = 0;
+                // Çå³ı±êÖ¾Î» ²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+                Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.Low_V, THREE_PHASE_ALARM_READ_FLAG.Low_V);
+            }
+        }
+    }
+}
+
+//
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	uint32_t UnbalanceCalculate(uint8_t type)
+**º¯Êı×÷ÓÃ:	²»Æ½ºâ¼ÆËã¼«²îÖµ
+**Èë¿Ú²ÎÊı:	type:¼ì²â¼ÆËãµÄÀàĞÍ	0:µçÁ÷		1:µçÑ¹
+**³ö¿Ú²ÎÊı:	²»Æ½ºâ¼«²îÖµ
+**±¸    ×¢:
+************************************************************************/
+uint32_t UnbalanceCalculate(uint8_t type)
+{
+    int32_t V_ucData[3], V_ucBuffer[3], V_Rate = 1;
+    uint8_t i, j;
+
+    // µçÑ¹
+    if (type == 1)
+    {
+        V_ucData[0] = THREE_PHASE_MEASURE_DATA.U_X[E_PHS_A];
+        V_ucData[1] = THREE_PHASE_MEASURE_DATA.U_X[E_PHS_B];
+        V_ucData[2] = THREE_PHASE_MEASURE_DATA.U_X[E_PHS_C];
+
+    }
+    // µçÁ÷
+    else if (type == 0)
+    {
+        V_ucData[0] = THREE_PHASE_MEASURE_DATA.I_X[E_PHS_A];
+        V_ucData[1] = THREE_PHASE_MEASURE_DATA.I_X[E_PHS_B];
+        V_ucData[2] = THREE_PHASE_MEASURE_DATA.I_X[E_PHS_C];
+    }
+    else
+    {
+        return 0;
+    }
+
+    // ÅÅĞò ´ÓĞ¡µ½´óÅÅĞò
+    for(i = 0; i < 2; i ++)
+    {
+        for(j = i; j < 2; j ++)
+        {
+            if(V_ucData[1 + j] < V_ucData[i])
+            {
+                V_ucBuffer[0] = V_ucData[i];
+                V_ucData[i] = V_ucData[1 + j];
+                V_ucData[1 + j] = V_ucBuffer[0];
+            }
+        }
+    }
+
+    // V_ucData[0]ÊÇ×îĞ¡Öµ£¬V_ucData[2]ÊÇ×î´óÖµ
+    V_Rate = (V_ucData[2] - V_ucData[0]) * 10000 / V_ucData[2];
+
+    return V_Rate;
+}
+
+uint8_t Voltunbalancecnt = 0;
+uint8_t VoltunbalanceFlag = 0;
+uint8_t Currentunbalancecnt = 0;
+uint8_t CurrentunbalanceFlag = 0;
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_phase_unbalance_Check(void)
+**º¯Êı×÷ÓÃ:	²»Æ½ºâ¼ì²â
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
+************************************************************************/
+void Three_phase_unbalance_Check(void)
+{
+    uint32_t Voltlimit = 3000;
+    uint32_t Currentlimit = 9000;
+
+    // µçÑ¹²»Æ½ºâ¼ì²â
+    if (UnbalanceCalculate(1) > Voltlimit)
+    {
+        // ÀÛ¼ÆÅĞ¶Ï ´óÓÚµÈÓÚ3´ÎÔòÅĞ¶ÏÎªµçÑ¹²»Æ½ºâ
+        Voltunbalancecnt ++;
+
+        if (Voltunbalancecnt >= 3)
+        {
+            Voltunbalancecnt = 0;
+            VoltunbalanceFlag = 1;
+            Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.VoltunBalance, THREE_PHASE_ALARM_READ_FLAG.VoltunBalance);
+        }
+    }
+    else
+    {
+        Voltunbalancecnt = 0;
+
+        if (VoltunbalanceFlag == 1)
+        {
+            VoltunbalanceFlag = 0;
+            Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.VoltunBalance, THREE_PHASE_ALARM_READ_FLAG.VoltunBalance);
+        }
+    }
+
+    // µçÁ÷²»Æ½ºâ¼ì²â
+    if (UnbalanceCalculate(0) > Currentlimit)
+    {
+        // ÀÛ¼ÆÅĞ¶Ï ´óÓÚµÈÓÚ3´ÎÔòÅĞ¶ÏÎªµçÁ÷²»Æ½ºâ
+        Currentunbalancecnt ++;
+
+        if (Currentunbalancecnt >= 3)
+        {
+            Currentunbalancecnt = 0;
+            CurrentunbalanceFlag = 1;
+            Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.CurrentunBalance, THREE_PHASE_ALARM_READ_FLAG.CurrentunBalance);
+        }
+    }
+    else
+    {
+        Currentunbalancecnt = 0;
+
+        if (CurrentunbalanceFlag == 1)
+        {
+            CurrentunbalanceFlag = 0;
+            Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.CurrentunBalance, THREE_PHASE_ALARM_READ_FLAG.CurrentunBalance);
+        }
+    }
+}
+
+
+uint8_t ReveCnt[3] = {0, 0, 0};		// µçÂ··´Ïò¼ÆÊı
+uint8_t ReveFlag[3] = {0, 0, 0};	// µçÂ··´Ïò±êÖ¾
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_phase_Reverse_Check(void)
+**º¯Êı×÷ÓÃ:	·´ÏòµçÁ÷¼ì²â
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
+************************************************************************/
+void Three_phase_Reverse_Check(void)
+{
+    uint32_t Currentlimit = C_Current * 5 / 1000;	// ÅĞ¶ÏãĞÖµ
+    uint32_t ulCurrent[3] = {0, 0, 0};	// ÈıÏàµçÁ÷Öµ
+
+    // Ñ­»·±éÀúÃ¿Ò»Ïà
+    for (uint8_t phsX = E_PHS_A; phsX < E_PHS_N; phsX ++)
+    {
+        // ÅĞ¶Ï¹¦ÂÊÊÇ·ñÎª¸º,µçÁ÷ÊÇ·ñ³¬¹ıãĞÖµ
+        ulCurrent[phsX] = THREE_PHASE_MEASURE_DATA.I_X[phsX];
+
+        if ((THREE_PHASE_MEASURE_DATA.P_X[phsX] < 0) &&
+                (ulCurrent[phsX] > Currentlimit))
+        {
+            // ÀÛ¼ÆÅĞ¶Ï ´óÓÚµÈÓÚ3´ÎÔòÅĞ¶ÏÎªµçÁ÷·´Ïò
+            ReveCnt[phsX] ++;
+
+            if (ReveCnt[phsX] >= 3)
+            {
+                switch (phsX)
+                {
+                    case E_PHS_A:
+                    {
+                        ReveFlag[E_PHS_A] = 1;
+                        Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.Reverse_I_A, THREE_PHASE_ALARM_READ_FLAG.Reverse_I_A);
+                    }
+                    break;
+
+                    case E_PHS_B:
+                    {
+                        ReveFlag[E_PHS_B] = 1;
+                        Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.Reverse_I_B, THREE_PHASE_ALARM_READ_FLAG.Reverse_I_B);
+                    }
+                    break;
+
+                    case E_PHS_C:
+                    {
+                        ReveFlag[E_PHS_C] = 1;
+                        Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.Reverse_I_C, THREE_PHASE_ALARM_READ_FLAG.Reverse_I_C);
+                    }
+                    break;
+
+                }
+            }
+        }
+        else
+        {
+            // ²»·ûºÏÌõ¼ş¾ÍÖØÖÃ¼ÆÊıÆ÷
+            ReveCnt[phsX] = 0;
+
+            switch (phsX)
+            {
+                case E_PHS_A:
+                {
+                    if (ReveFlag[E_PHS_A] == 1)
+                    {
+                        ReveFlag[E_PHS_A] = 0;
+                        Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.Reverse_I_A, THREE_PHASE_ALARM_READ_FLAG.Reverse_I_A);
+                    }
+                }
+                break;
+
+                case E_PHS_B:
+                {
+                    if (ReveFlag[E_PHS_B] == 1)
+                    {
+                        ReveFlag[E_PHS_B] = 0;
+                        Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.Reverse_I_B, THREE_PHASE_ALARM_READ_FLAG.Reverse_I_B);
+                    }
+                }
+                break;
+
+                case E_PHS_C:
+                {
+                    if (ReveFlag[E_PHS_C] == 1)
+                    {
+                        ReveFlag[E_PHS_C] = 0;
+                        Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.Reverse_I_C, THREE_PHASE_ALARM_READ_FLAG.Reverse_I_C);
+                    }
+                }
+                break;
+            }
+        }
+    }
+}
+
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_phase_bypass_detection(void)
+**º¯Êı×÷ÓÃ:	ÅÔÂ·¼ì²â
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
+************************************************************************/
+uint8_t bypassA_cnt = 0;
+uint8_t bypassB_cnt = 0;
+uint8_t bypassC_cnt = 0;
+uint8_t bypass_Cnt = 0;
+uint8_t bypass_Flag = 0;
+void Three_phase_bypass_detection(void)
+{
+    // ¶î¶¨µçÑ¹µÄ5%
+    uint32_t Voltagelimit = C_Voltage * 5 / 100;
+    // ¶î¶¨µçÁ÷µÄ0.4%
+    uint32_t Currentlimit = C_Current * 4 / 1000;
+
+    float Inlimit = (float)THREE_PHASE_MEASURE_DATA.I_X[E_PHS_N] / 1000;
+
+    // È±ÏàÓÖÈ±µçÁ÷²¢ÇÒÁãÏßµçÁ÷´óÓÚ1A¾ÍÅĞ¶ÏÎªÅÔÂ·
+    if (THREE_PHASE_MEASURE_DATA.U_X[E_PHS_A] < Voltagelimit &&
+            THREE_PHASE_MEASURE_DATA.I_X[E_PHS_A] < Currentlimit &&
+            Inlimit >= 1.0)
+    {
+        bypassA_cnt ++;
+    }
+    else if (THREE_PHASE_MEASURE_DATA.U_X[E_PHS_B] < Voltagelimit &&
+             THREE_PHASE_MEASURE_DATA.I_X[E_PHS_B] < Currentlimit &&
+             Inlimit >= 1.0)
+    {
+        bypassB_cnt ++;
+    }
+    else if (THREE_PHASE_MEASURE_DATA.U_X[E_PHS_C] < Voltagelimit &&
+             THREE_PHASE_MEASURE_DATA.I_X[E_PHS_C] < Currentlimit &&
+             Inlimit >= 1.0)
+    {
+        bypassC_cnt ++;
+    }
+    else
+    {
+        bypassA_cnt = 0;
+        bypassB_cnt = 0;
+        bypassC_cnt = 0;
+
+        // ´ú±íÅÔÂ·½áÊø
+        if (bypass_Flag == 1)
+        {
+            bypass_Flag = 0;
+            Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.Currentbypass, THREE_PHASE_ALARM_READ_FLAG.Currentbypass);
+        }
+    }
+
+
+    // ÀÛ¼ÆÅĞ¶Ï ´óÓÚµÈÓÚ3´ÎÔòÅĞ¶ÏÎªÅÔÂ·
+    if ((bypassA_cnt >= 3) ||
+            (bypassB_cnt >= 3) ||
+            (bypassC_cnt >= 3))
+    {
+        bypass_Flag = 1;
+        Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.Currentbypass, THREE_PHASE_ALARM_READ_FLAG.Currentbypass);
+    }
+}
+
+
+uint8_t outage_Cnt = 0;
+uint8_t outage_Flag = 0;
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_phase_outage_Check(void)
+**º¯Êı×÷ÓÃ:	¶Ïµç¼ì²â
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
+************************************************************************/
+void Three_phase_outage_Check(void)
+{
+    uint32_t Voltlimit, Currentlimit;
+    Voltlimit = C_Voltage * 60 / 100;
+    Currentlimit = C_Current * 5 / 1000;
+
+    if ((THREE_PHASE_MEASURE_DATA.U_X[E_PHS_A] < Voltlimit) &&
+            (THREE_PHASE_MEASURE_DATA.U_X[E_PHS_B] < Voltlimit) &&
+            (THREE_PHASE_MEASURE_DATA.U_X[E_PHS_C] < Voltlimit) &&
+            (THREE_PHASE_MEASURE_DATA.I_X[E_PHS_A] < Currentlimit))
+    {
+        outage_Cnt ++;
+
+        if (outage_Cnt >= 3)
+        {
+            outage_Cnt = 0;
+            outage_Flag = 1;
+            Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.Outage, THREE_PHASE_ALARM_READ_FLAG.Outage);
+        }
+    }
+    else
+    {
+        outage_Cnt = 0;
+
+        if (outage_Flag == 1)
+        {
+            outage_Flag = 0;
+            Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.Outage, THREE_PHASE_ALARM_READ_FLAG.Outage);
+        }
+    }
+}
+
+uint8_t LowPF_Cnt = 0;
+uint8_t LowPF_Flag = 0;
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_phase_LowPF_Check(void)
+**º¯Êı×÷ÓÃ:	µÍ¹¦ÂÊÒòÊı¼ì²â
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
+************************************************************************/
+void Three_phase_LowPF_Check(void)
+{
+    uint32_t PFlimit;
+    PFlimit = 300;
+
+    if (THREE_PHASE_MEASURE_DATA.PF_X[E_PHS_ALL] < PFlimit)
+    {
+        LowPF_Cnt ++;
+
+        if (LowPF_Cnt >= 3)
+        {
+            LowPF_Flag = 1;
+            Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.LowPF, THREE_PHASE_ALARM_READ_FLAG.LowPF);
+        }
+    }
+    else
+    {
+        LowPF_Cnt = 0;
+
+        if (LowPF_Flag == 1)
+        {
+            LowPF_Flag = 0;
+            Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.LowPF, THREE_PHASE_ALARM_READ_FLAG.LowPF);
+        }
+    }
+}
+
+uint8_t Overload_Cnt = 0;
+uint8_t Overload_Flag = 0;
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_phase_Overload_Check(void)
+**º¯Êı×÷ÓÃ: ¹ıÔØ¼ì²â
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
+************************************************************************/
+void Three_phase_Overload_Check(void)
+{
+    // 220v 60a
+//	uint32_t Overloadlimit = (220 * 60 * 100);
+
+    uint32_t Overloadlimit = Meter_STS_Info.Tamper_Config.Tamper_Config_OverPower * 100;
+
+    if ((THREE_PHASE_MEASURE_DATA.P_X[E_PHS_A] > Overloadlimit) ||
+            (THREE_PHASE_MEASURE_DATA.P_X[E_PHS_B] > Overloadlimit) ||
+            (THREE_PHASE_MEASURE_DATA.P_X[E_PHS_C] > Overloadlimit))
+    {
+        Overload_Cnt ++;
+
+        if (Overload_Cnt >= 3)
+        {
+            Overload_Cnt = 0;
+            Overload_Flag = 1;
+            Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.Overload, THREE_PHASE_ALARM_READ_FLAG.Overload);
+        }
+    }
+    else
+    {
+        Overload_Cnt = 0;
+
+        if (Overload_Flag == 1)
+        {
+            Overload_Flag = 0;
+            Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.Overload, THREE_PHASE_ALARM_READ_FLAG.Overload);
+        }
+    }
+}
+
+
+uint8_t Neutral_Cnt = 0;
+uint8_t Neutral_Flag = 0;
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_phase_Neutral_Check(void)
+**º¯Êı×÷ÓÃ:	µôÁãÏß¼ì²â
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
+************************************************************************/
+void Three_phase_Neutral_Check(void)
+{
+    uint32_t Voltlimit = 300 * 100;
+
+    if ((THREE_PHASE_MEASURE_DATA.U_X[E_PHS_A] > Voltlimit) &&
+            (THREE_PHASE_MEASURE_DATA.U_X[E_PHS_B] > Voltlimit) &&
+            (THREE_PHASE_MEASURE_DATA.U_X[E_PHS_C] > Voltlimit))
+    {
+        Neutral_Cnt ++;
+
+        if (Neutral_Cnt >= 3)
+        {
+            Neutral_Cnt = 0;
+            Neutral_Flag = 1;
+            Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.NeutralErr, THREE_PHASE_ALARM_READ_FLAG.NeutralErr);
+        }
+    }
+    else
+    {
+        Neutral_Cnt = 0;
+
+        if (Neutral_Flag == 1)
+        {
+            Neutral_Flag = 0;
+            Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.NeutralErr, THREE_PHASE_ALARM_READ_FLAG.NeutralErr);
+        }
+    }
+}
+
+uint8_t miss_current_a_flag = 0;
+uint8_t miss_current_a_cnt = 0;
+
+uint8_t miss_current_b_flag = 0;
+uint8_t miss_current_b_cnt = 0;
+
+uint8_t miss_current_c_flag = 0;
+uint8_t miss_current_c_cnt = 0;
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_phase_current_check(void)
+**º¯Êı×÷ÓÃ:	È±µçÁ÷¼ì²â
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
+************************************************************************/
+void Three_phase_current_check(void)
+{
+    // µÍÓÚ¶î¶¨µçÁ÷µÄ0.4%
+    uint32_t Currentlimit = C_Current * 4 / 1000;
+
+    // ÅĞ¶ÏÃ¿Ò»ÏàÊÇ·ñÈ±Ïà
+    // AÏà  ·ûºÏÈ±È±µçÁ÷Ìõ¼ş
+    if (THREE_PHASE_MEASURE_DATA.I_X[E_PHS_A] < Currentlimit)
+    {
+        // ÀÛ¼ÆÅĞ¶Ï ´óÓÚµÈÓÚ3´ÎÔòÅĞ¶ÏÎªÈ±µçÁ÷
+        miss_current_a_cnt ++;
+
+        if (miss_current_a_cnt >= 3)
+        {
+            // ÖØÖÃÀÛ¼Æ´ÎÊı
+            miss_current_a_cnt = 0;
+            // È±Ïà³ÉÁ¢±êÖ¾Î»
+            miss_current_a_flag = 1;
+            // ÖÃ±êÖ¾Î»,²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+            Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.Miss_I_A, THREE_PHASE_ALARM_READ_FLAG.Miss_I_A);
+        }
+    }
+    else
+    {
+        // ²»·ûºÏÌõ¼ş¾ÍÖØÖÃ¼ÆÊıÆ÷
+        miss_current_a_cnt = 0;
+
+        // È±Ïà³ÉÁ¢¹ı,²¢ÇÒÏÖÔÚ²»·ûºÏÈ±ÏàÌõ¼ş´ú±íÈ±µçÁ÷½áÊø
+        if (miss_current_a_flag == 1)
+        {
+            miss_current_a_flag = 0;
+            // Çå³ı±êÖ¾Î» ²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+            Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.Miss_I_A, THREE_PHASE_ALARM_READ_FLAG.Miss_I_A);
+        }
+    }
+
+    // BÏà  ·ûºÏÈ±È±µçÁ÷Ìõ¼ş
+    if (THREE_PHASE_MEASURE_DATA.I_X[E_PHS_B] < Currentlimit)
+    {
+        // ÀÛ¼ÆÅĞ¶Ï ´óÓÚµÈÓÚ3´ÎÔòÅĞ¶ÏÎªÈ±µçÁ÷
+        miss_current_b_cnt ++;
+
+        if (miss_current_b_cnt >= 3)
+        {
+            // ÖØÖÃÀÛ¼Æ´ÎÊı
+            miss_current_b_cnt = 0;
+            // È±Ïà³ÉÁ¢±êÖ¾Î»
+            miss_current_b_flag = 1;
+            // ÖÃ±êÖ¾Î»,²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+            Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.Miss_I_B, THREE_PHASE_ALARM_READ_FLAG.Miss_I_B);
+        }
+    }
+    else
+    {
+        // ²»·ûºÏÌõ¼ş¾ÍÖØÖÃ¼ÆÊıÆ÷
+        miss_current_b_cnt = 0;
+
+        // È±Ïà³ÉÁ¢¹ı,²¢ÇÒÏÖÔÚ²»·ûºÏÈ±ÏàÌõ¼ş´ú±íÈ±µçÁ÷½áÊø
+        if (miss_current_b_flag == 1)
+        {
+            miss_current_b_flag = 0;
+            // Çå³ı±êÖ¾Î» ²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+            Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.Miss_I_B, THREE_PHASE_ALARM_READ_FLAG.Miss_I_B);
+        }
+    }
+
+    // CÏà  ·ûºÏÈ±È±µçÁ÷Ìõ¼ş
+    if (THREE_PHASE_MEASURE_DATA.I_X[E_PHS_C] < Currentlimit)
+    {
+        // ÀÛ¼ÆÅĞ¶Ï ´óÓÚµÈÓÚ3´ÎÔòÅĞ¶ÏÎªÈ±µçÁ÷
+        miss_current_c_cnt ++;
+
+        if (miss_current_c_cnt >= 3)
+        {
+            // ÖØÖÃÀÛ¼Æ´ÎÊı
+            miss_current_c_cnt = 0;
+            // È±Ïà³ÉÁ¢±êÖ¾Î»
+            miss_current_c_flag = 1;
+            // ÖÃ±êÖ¾Î»,²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+            Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.Miss_I_C, THREE_PHASE_ALARM_READ_FLAG.Miss_I_C);
+        }
+    }
+    else
+    {
+        // ²»·ûºÏÌõ¼ş¾ÍÖØÖÃ¼ÆÊıÆ÷
+        miss_current_c_cnt = 0;
+
+        // È±Ïà³ÉÁ¢¹ı,²¢ÇÒÏÖÔÚ²»·ûºÏÈ±ÏàÌõ¼ş´ú±íÈ±µçÁ÷½áÊø
+        if (miss_current_c_flag == 1)
+        {
+            miss_current_c_flag = 0;
+            // Çå³ı±êÖ¾Î» ²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+            Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.Miss_I_C, THREE_PHASE_ALARM_READ_FLAG.Miss_I_C);
+        }
+    }
+}
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	void Three_phase_overcurrent_check(void)
+**º¯Êı×÷ÓÃ:	¹ıµçÁ÷¼ì²â
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢:
+************************************************************************/
+uint8_t overcurrent_cnt = 0;
+uint8_t overcurrent_flag = 0;
+void Three_phase_overcurrent_check(void)
+{
+	// ¹ıÁ÷ãĞÖµ
+	uint32_t currentlimit = Meter_STS_Info.Tamper_Config.Tamper_Config_OverCurrent * 1000;
+	// ÈıÏàµÄµçÁ÷ÊÇ·ñÓĞ¹ıÁ÷
+	if ((THREE_PHASE_MEASURE_DATA.I_X[E_PHS_A] >= currentlimit) ||
+		(THREE_PHASE_MEASURE_DATA.I_X[E_PHS_B] >= currentlimit) ||
+		(THREE_PHASE_MEASURE_DATA.I_X[E_PHS_C] >= currentlimit))
+	{
+		// ÀÛ¼ÆÅĞ¶Ï ´óÓÚµÈÓÚ3´ÎÔòÅĞ¶ÏÎª¹ıÁ÷
+		overcurrent_cnt ++;
+		
+		if (overcurrent_cnt >= 3)
+		{
+			// ÖØÖÃÀÛ¼Æ´ÎÊı
+			overcurrent_cnt = 0;
+			// ¹ıÁ÷³ÉÁ¢±êÖ¾Î»
+			overcurrent_flag = 1;
+			// ÖÃ±êÖ¾Î»,²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+			Alarm_Start(THREE_PHASE_ALARM_WRITE_FLAG.Overcurrent, THREE_PHASE_ALARM_READ_FLAG.Overcurrent)
+		}
+	}
+	else
+	{
+        // ²»·ûºÏÌõ¼ş¾ÍÖØÖÃ¼ÆÊıÆ÷
+        overcurrent_cnt = 0;
+
+        // ¹ıÁ÷³ÉÁ¢¹ı,²¢ÇÒÏÖÔÚ²»·ûºÏ¹ıÁ÷Ìõ¼ş´ú±í¹ıÁ÷½áÊø
+        if (overcurrent_flag == 1)
+        {
+            miss_current_a_flag = 0;
+            // Çå³ı±êÖ¾Î» ²¢¸æËßÆäËûÄ£¿é×´Ì¬ÓĞ±ä»¯
+            Alarm_End(THREE_PHASE_ALARM_WRITE_FLAG.Overcurrent, THREE_PHASE_ALARM_READ_FLAG.Overcurrent);
+        }		
+	}
+}
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	
+**º¯Êı×÷ÓÃ:	¼ì²â¶ÔÓ¦µÄ±¨¾¯Î»ÊÇ·ñÓĞ²úÉú»òÕß½áÊø
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢: 
+************************************************************************/
+Three_phase_alarm_status_T Three_phase_check_alarm(Three_phase_alarm_T* alarm, Three_phase_alarm_type_T type)
+{	
+	// ÊäÈëºÏ·¨ĞÔ
+	if (alarm == NULL || type >= ALARM_MAX_COUNT)
+	{
+		return ALARM_STATUS_ERR;
+	}
 	
-    measure_para_Updata();
-
+	// »ñÈ¡¶ÔÓ¦µÄ±¨¾¯Î»bit
+	const uint32_t alarmMask = ALARM_MASK(type);
+	
+	// ¶ÔÓ¦µÄ±¨¾¯ÊÇ·ñÓĞ±ä»¯
+	if (alarm->alarm_write.WriteRegister_T.Writealarm & alarmMask)
+	{
+		alarm->alarm_write.WriteRegister_T.Writealarm &= ~alarmMask;
+		Common_EM_Write(em_flag_data);
+		// ¶ÔÓ¦µÄ±¨¾¯ÊÇ²úÉú»¹ÊÇ½áÊø
+		if (alarm->alarm_read.ReadRegister_T.Readalarm & alarmMask)
+			return ALARM_STATUS_START;
+		else 
+			return ALARM_STATUS_END;
+	}
 }
-
 /**********************************************************************
-**å‡½æ•°åŸå‹:	void em_init(void)
-**å‡½æ•°ä½œç”¨:	ç”µèƒ½æ¨¡å—åˆå§‹åŒ–
-**å…¥å£å‚æ•°:	æ— 
-**å‡ºå£å‚æ•°:	æ— 
-**å¤‡    æ³¨:
+**º¯ÊıÔ­ĞÍ:	
+**º¯Êı×÷ÓÃ:	¼ÆÁ¿µçÂ·¼ì²âºó¶Ô¶ÔÓ¦ÊÂ¼şÅĞ¶ÏÊÇ·ñÖÃÎ»
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢: Ö÷ÒªÊÇDlms loadprofileµÄÈÕÖ¾´æ´¢
 ************************************************************************/
-uint8_t i, j, tmp;
-void three_pha_em_init(void)
+void Three_phase_alarm_set_flag(void)
 {
-    Init_Uart5(3);    //ä¸²å£5åˆå§‹åŒ–
-    RxReset_V9240();  //å¤ä½
-    em_ctrl_set();   //è®¡é‡åŸºç¡€å‚æ•°è®¾ç½®
-
-    measure_para_init();
-
-    //CheckRegSum();//æ ¡éªŒå’Œ
-
-}
-
-//è·å–ç»å¯¹å€¼
-//float get_abs(float x) {
-//    if (x < 0) {
-//        return -x;
-//    } else {
-//        return x;
-//    }
-//}
-
-//æµé‡ç‚¹åŒ¹é… //ä»¥1100Wå¯¹åº”çš„1872357ä¸ºåŸºå‡†   1872357 *ï¼ˆç°æœ‰åŠŸç‡/1100)
-PowerData dataList[] =
-{
-    {154, 5, 770, 1310650},//154V   5A   770W
-    {220, 5, 1100, 1872357},//220V  5A    1100W
-    {220, 5, 550, 936178},// 220V    5A     550W
-    {220, 60, 13200, 22468280},//220V 60A   13200W
-    {220, 60, 6600, 11234140},//220V   60A  6600W
-    {220, 0.25, 55, 93618},   //220V   0.25A  55W
-    {220, 0.25, 27.5, 46809}, //220V   0.25A  27.5W
-    {220, 0.5, 110, 187236},  //220V   0.5Aã€€110W
-    {253, 5, 1265, 2153210}   //220V   5A    1265W
-};
-
-/**********************************************************************
-**å‡½æ•°åŸå‹:	findClosestData(PowerData dataList[], int size, float inputVoltage, float inputCurrent, float inputPower)
-**å‡½æ•°ä½œç”¨:	æŸ¥æ‰¾åŒ¹é…-æ‰é›¶çº¿å¤„ç†
-**ä½œ    è€…: ç‹æ°(Jay)
-************************************************************************/
-int findClosestData(PowerData dataList[], int size, float inputVoltage, float inputCurrent, float inputPower)
-{
-    int closestIndex = -1;
-    double minDistance = INFINITY;
-
-    for (int i = 0; i < size; i++)
-    {
-        double voltageDiff = fabs(dataList[i].voltage - inputVoltage);
-        double currentDiff = fabs(dataList[i].current - inputCurrent);
-        double powerDiff = fabs(dataList[i].power - inputPower);
-        double combinedDiff = voltageDiff + currentDiff + powerDiff;
-
-        if (combinedDiff < minDistance)
-        {
-            minDistance = combinedDiff;
-            closestIndex = i;
-        }
-    }
-
-    return closestIndex;
-}
-
-/**********************************************************************
-**å‡½æ•°åŸå‹:	PowerData calculateZeroAdjustment(float inputVoltage, float inputCurrent, float inputPower)
-**å‡½æ•°ä½œç”¨:	æ‰é›¶çº¿å¤„ç†
-**ä½œ    è€…: ç‹æ°(Jay)
-************************************************************************/
-PowerData calculateZeroAdjustment(float_t inputVoltage, float_t inputCurrent, float_t inputPower, uint8_t phase)
-{
-    PowerData nullData = {0.0, 0.0, 0.0, 0.0};
-
-    if(EM_VALUE.A_Phase_parameter.Va > 0 && EM_VALUE.B_Phase_parameter.Vb > 0 && EM_VALUE.C_Phase_parameter.Vc > 0) //ä¸‰ç›¸å‡æœ‰ç”µå‹
-    {
-        //åˆ¤æ–­é›¶çº¿æ˜¯å¦è¿˜åœ¨ï¼Œæ ¹æ®Aï¼ŒBï¼ŒCä¸‰ç›¸ç”µå‹ç›¸ä½å·®åˆ¤æ–­>=3Vè®¤ä¸ºæ‰é›¶çº¿
-        if(abs((int32_t)EM_VALUE.A_Phase_parameter.Va - (int32_t)EM_VALUE.B_Phase_parameter.Vb) >= 3)
-        {
-            only_DPhy_flag = 0;
-        }
-        else if(abs((int32_t)EM_VALUE.A_Phase_parameter.Va - (int32_t)EM_VALUE.C_Phase_parameter.Vc) >= 3)
-        {
-            only_DPhy_flag = 0;
-        }
-        else if(abs((int32_t)EM_VALUE.B_Phase_parameter.Vb - (int32_t)EM_VALUE.C_Phase_parameter.Vc) >= 3)
-        {
-            only_DPhy_flag = 0;
-        }
-        else
-        {
-            only_DPhy_flag = 1;
-        }
-    }
-    else   //ä¸ç¬¦åˆæ¡ä»¶ä¸å¤„ç†
-    {
-        return nullData;
-    }
-
-
-
-    if((int32_t)(inputCurrent * 1000) < 200) //ç”µæµä½äº0.200Aä¸åšåŒ¹é…
-    {
-        //log_print2(0X05,"%d: low_curr\r\n",phase);
-        return nullData;
-    }
-
-    //log_print2(0X05,"phaseA:%d, phaseB:%d,phaseC:%d,phaseD:%d",EM_VALUE.A_Phase_parameter.phaseA,EM_VALUE.B_Phase_parameter.phaseB,EM_VALUE.C_Phase_parameter.phaseC,EM_VALUE.D_Phase_parameter.phaseD,phase);
-    if (only_DPhy_flag == 0)    // æ‰é›¶çº¿ï¼Œåˆ¤æ–­ç›¸æ˜¯å¦æœ‰ç”µï¼Œæˆ–åˆ¤æ–­ç›¸ç”µæµæ˜¯å¦å¤§äº0
-    {
-        if ((phase == 0 && only_APhy_flag == 1 &&  only_BPhy_flag == 0 &&  only_CPhy_flag == 0) ||
-                (phase == 1 && only_APhy_flag == 0 &&  only_BPhy_flag == 1 &&  only_CPhy_flag == 0) ||
-                (phase == 2 && only_APhy_flag == 0 &&  only_BPhy_flag == 0 &&  only_CPhy_flag == 1) ||
-                (phase == 0 && EM_VALUE.A_Phase_parameter.Ia > 0 &&  EM_VALUE.B_Phase_parameter.Ib == 0 &&  EM_VALUE.C_Phase_parameter.Ic == 0) ||
-                (phase == 1 && EM_VALUE.A_Phase_parameter.Ia == 0 &&  EM_VALUE.B_Phase_parameter.Ib > 0 &&  EM_VALUE.C_Phase_parameter.Ic == 0) ||
-                (phase == 2 && EM_VALUE.A_Phase_parameter.Ia == 0 &&  EM_VALUE.B_Phase_parameter.Ib == 0 &&  EM_VALUE.C_Phase_parameter.Ic > 0))  // åªæœ‰ä¸€ç›¸
-        {
-            int dataSize = sizeof(dataList) / sizeof(dataList[0]);
-
-            float_t power_true = 0;
-
-            if(phase == 0)
-            {
-                power_true = inputVoltage * inputCurrent * EM_VALUE.A_Phase_parameter.a_active_powerfactor;
-            }
-            else if(phase == 1)
-            {
-                power_true = inputVoltage * inputCurrent * EM_VALUE.B_Phase_parameter.b_active_powerfactor;
-            }
-            else if(phase == 2)
-            {
-                power_true = inputVoltage * inputCurrent * EM_VALUE.C_Phase_parameter.c_active_powerfactor;
-            }
-
-            int closestIndex = findClosestData(dataList, dataSize, inputVoltage, inputCurrent, inputPower);
-
-            //log_print2(0X05,"P:%d,%.2f,%.2f,%.2f,%.2f",closestIndex,inputVoltage, inputCurrent, inputPower,power_true);
-
-            if (closestIndex != -1)
-            {
-                float err_V = (inputVoltage - dataList[closestIndex].voltage) / dataList[closestIndex].voltage * 100;
-                float err_I = (inputCurrent - dataList[closestIndex].current) / dataList[closestIndex].current * 100;
-                float err_P = (inputPower - dataList[closestIndex].power) / dataList[closestIndex].power * 100;
-
-                if(fabs(err_V) < 1) //æ­£è´Ÿ1çš„è¯¯å·®
-                {
-                    dataList[closestIndex].voltage = inputVoltage;
-                }
-
-                if(fabs(err_I) < 1) //æ­£è´Ÿ1çš„è¯¯å·®
-                {
-                    dataList[closestIndex].current = inputCurrent;
-                }
-
-                if(fabs(err_P) < 1) //æ­£è´Ÿ1çš„è¯¯å·®
-                {
-                    dataList[closestIndex].power = inputPower;
-                }
-
-                //log_print2(0X05,"P: %.3f,I: %.3f, V: %.3f,In:%d,%d\r\n",dataList[closestIndex].power,dataList[closestIndex].current,inputVoltage,closestIndex,phase);
-                return dataList[closestIndex];
-            }
-            else
-            {
-                return nullData;
-            }
-
-        }
-
-    }
-
-    return nullData;
-}
-
-/**********************************************************************
-**å‡½æ•°åŸå‹:	calculatePhaseAngle(float_t apparentPower, float_t powerFactor)
-**å‡½æ•°ä½œç”¨:	è®¡ç®—ä¸‰ç›¸ç”µè¡¨ç”µæµä¸ç”µå‹
-**å…¥å£å‚æ•°:	apparentPowerï¼šè§†åœ¨åŠŸç‡   powerFactorï¼šåŠŸç‡å› ç´    reactivePowerFactory: æ— åŠŸåŠŸç‡å› ç´ 
-**å‡ºå£å‚æ•°:	è§’åº¦
-**ä½œ    è€…: ç‹æ°(Jay)
-************************************************************************/
-float_t calculatePhaseAngle(uint8_t Phyadd, float_t apparentPower, float_t powerFactor, float_t reactivePowerFactory)
-{
-
-    // è®¡ç®—å¤¹è§’ï¼ˆå¼§åº¦åˆ¶ï¼‰
-    float_t phaseAngleRad = acos(powerFactor);
-
-    if(only_DPhy_flag == 0) //é›¶çº¿æ‰è½ï¼Œå¤„ç†æ­£è´Ÿ
-    {
-        int32_t factor_int = (int32_t)(powerFactor * 100);
-
-        if(factor_int >= 96 && factor_int <= 102)	 //å¤„ç†1.00çš„æ—¶å€™æ³¢åŠ¨
-        {
-            phaseAngleRad = phaseAngleRad;
-        }
-        else if(factor_int >= -102 && factor_int <= -96)  //å¤„ç†1.00åœ¨åå‘æ—¶å€™çš„æ³¢åŠ¨
-        {
-            phaseAngleRad = -phaseAngleRad;
-        }
-        else
-        {
-            // æ ¹æ®æ— åŠŸåŠŸç‡çš„æ­£è´Ÿåˆ¤æ–­è§’åº¦çš„æ­£è´Ÿ
-            if (reactivePowerFactory >= 0)
-            {
-                // æ— åŠŸåŠŸç‡éè´Ÿï¼Œè§’åº¦ä¸ºæ­£ï¼ˆç”µæµæ»åç”µå‹ï¼‰
-                phaseAngleRad = phaseAngleRad;
-            }
-            else
-            {
-                // æ— åŠŸåŠŸç‡ä¸ºè´Ÿï¼Œè§’åº¦ä¸ºè´Ÿï¼ˆç”µæµè¶…å‰ç”µå‹ï¼‰
-                phaseAngleRad = -phaseAngleRad;
-            }
-
-        }
-
-    }
-    else
-    {
-        // æ ¹æ®æ— åŠŸåŠŸç‡çš„æ­£è´Ÿåˆ¤æ–­è§’åº¦çš„æ­£è´Ÿ
-        if (reactivePowerFactory >= 0)
-        {
-            // æ— åŠŸåŠŸç‡éè´Ÿï¼Œè§’åº¦ä¸ºæ­£ï¼ˆç”µæµæ»åç”µå‹ï¼‰
-            phaseAngleRad = phaseAngleRad;
-        }
-        else
-        {
-            // æ— åŠŸåŠŸç‡ä¸ºè´Ÿï¼Œè§’åº¦ä¸ºè´Ÿï¼ˆç”µæµè¶…å‰ç”µå‹ï¼‰
-            phaseAngleRad = -phaseAngleRad;
-        }
-
-    }
-
-    // å°†å¤¹è§’ä»å¼§åº¦åˆ¶è½¬æ¢ä¸ºè§’åº¦åˆ¶
-    float_t phaseAngleDegree = phaseAngleRad * (180 / PI);
-
-    //log_print2(0X05,"U-I-C: %d, %.2f, %.2f, %.2f\r\n",Phyadd,powerFactor,reactivePowerFactory,phaseAngleDegree);
-
-    return round(phaseAngleDegree);
+	// ÊÇ·ñÓĞ±¨¾¯Î»±ä»¯
+	if (EM_Write_Module.WriteAlarm.WriteRegister_T.Writealarm != 0)
+	{
+		// ¹ıÔØ
+		if (Three_phase_check_alarm(&Three_phase_data.Alarm, ALARM_OVERLOAD) == ALARM_STATUS_START)
+		{
+			gui_write_ee_flash_Event |= FLAG_WRITE_EE_OVERPOWER_EVENT;
+		}
+		// ¹ıÁ÷
+		if (Three_phase_check_alarm(&Three_phase_data.Alarm, ALARM_OVERCURRENT) == ALARM_STATUS_START)
+		{
+			gui_write_ee_flash_Event |= FLAG_WRITE_EE_OVERCURRENT_EVENT;
+		}
+		// ¹ıÑ¹
+		if (Three_phase_check_alarm(&Three_phase_data.Alarm, ALARM_HIGH_V) == ALARM_STATUS_START)
+		{
+			gui_write_ee_flash_Event |= FLAG_WRITE_EE_OVERVOLT_EVENT;
+		}
+		// Ç·Ñ¹
+		if (Three_phase_check_alarm(&Three_phase_data.Alarm, ALARM_LOW_V) == ALARM_STATUS_START)
+		{
+			gui_write_ee_flash_Event |= FLAG_WRITE_EE_LOWVOLT_EVENT;
+		}
+		// ·´ÏòµçÁ÷
+		if ((Three_phase_check_alarm(&Three_phase_data.Alarm, ALARM_REVERSE_I_A) == ALARM_STATUS_START) ||
+			(Three_phase_check_alarm(&Three_phase_data.Alarm, ALARM_REVERSE_I_B) == ALARM_STATUS_START)  ||
+			(Three_phase_check_alarm(&Three_phase_data.Alarm, ALARM_REVERSE_I_C) == ALARM_STATUS_START))
+		{
+			gui_write_ee_flash_Event |= FLAG_WRITE_EE_REVERSE_EVENT;
+		}
+		// È±Ïà
+		if ((Three_phase_check_alarm(&Three_phase_data.Alarm, ALARM_MISS_U_A) == ALARM_STATUS_START) ||
+			(Three_phase_check_alarm(&Three_phase_data.Alarm, ALARM_MISS_U_B) == ALARM_STATUS_START) ||
+			(Three_phase_check_alarm(&Three_phase_data.Alarm, ALARM_MISS_U_C) == ALARM_STATUS_START))
+		{
+			gui_write_ee_flash_Event |= FLAG_WRITE_EE_MISSPHASE_EVENT;
+		}
+		// ´íÎóÏàÎ»Á¬½Ó
+		if (Three_phase_check_alarm(&Three_phase_data.Alarm, ALARM_ERRPHASE) == ALARM_STATUS_START)
+		{
+			gui_write_ee_flash_Event |= FLAG_WRITE_EE_ERRPHASE_EVENT;
+		}
+		// ¸ßÎÂ
+		if (Three_phase_check_alarm(&Three_phase_data.Alarm, ALARM_HIGHTEMP) == ALARM_STATUS_START)
+		{
+			gui_write_ee_flash_Event |= FLAG_WRITE_EE_HIGHTEMP_EVENT;
+		}
+		// µÍÎÂ
+		if (Three_phase_check_alarm(&Three_phase_data.Alarm, ALARM_LOWTEMP) == ALARM_STATUS_START)
+		{
+			gui_write_ee_flash_Event |= FLAG_WRITE_EE_LOWTEMP_EVENT;
+		}
+		// µôÁãÏß
+		if (Three_phase_check_alarm(&Three_phase_data.Alarm, ALARM_NEUTRAL_ERR) == ALARM_STATUS_START)
+		{
+			gui_write_ee_flash_Event |= FLAG_WRITE_EE_NEUTRALERR_EVENT;
+		}
+		// ÅÔÂ·
+		if (Three_phase_check_alarm(&Three_phase_data.Alarm, ALARM_CURRENT_BYPASS) == ALARM_STATUS_START)
+		{
+			gui_write_ee_flash_Event |= FLAG_WRITE_EE_BYPASS_EVENT;
+		}
+	}
 }
 
 
 /**********************************************************************
-**å‡½æ•°åŸå‹:	int determineRangeValue(int angle)
-**å‡½æ•°ä½œç”¨:	æ ¹æ®U-Iè§’åº¦è·å–å¯¹åº”çš„åæ ‡èŒƒå›´ï¼Œ0~90  90~180  -90 ~ 0 -180 ~-90
-**å…¥å£å‚æ•°:	angle U-Iè§’åº¦
-**å‡ºå£å‚æ•°:	1:(0~90)  2:(90~ 180)  3:(-90 ~ 0)  4:(-180 ~-90)  0:(éæ³•è§’åº¦)
-**ä½œ    è€…: ç‹æ°(Jay)
+**º¯ÊıÔ­ĞÍ:	void Three_phase_abnormal_check(void)
+**º¯Êı×÷ÓÃ:	¼ÆÁ¿µçÂ·¼ì²â
+**Èë¿Ú²ÎÊı:	ÎŞ
+**³ö¿Ú²ÎÊı:	ÎŞ
+**±¸    ×¢: ·ÅÔÚÖ÷º¯ÊıÖĞÑ­»·
 ************************************************************************/
-void determineRangeValue(float_t angle)
+void Three_phase_abnormal_check(void)
 {
+    if ((THREE_PHASE_MEASURE_PROCESS == measure_completed) ||
+            (THREE_PHASE_MEASURE_PROCESS == measure_reading))
+    {
+        Three_phase_miss_volt();        // È±Ïà
+        Three_phase_current_check();	// È±µçÁ÷
+        Three_phase_volt_Check();       // ¸ßµÍÑ¹¼ì²â
+        Three_phase_unbalance_Check();  // ²»Æ½ºâ¼ì²â
+        Three_phase_Reverse_Check();    // ·´Ïò¼ì²â
+        Three_phase_bypass_detection(); // ÅÔÂ·¼ì²â
+        Three_phase_outage_Check();     // ¶Ïµç¼ì²â
+        Three_phase_LowPF_Check();      // µÍ¹¦ÂÊÒòÊı¼ì²â
+        Three_phase_Overload_Check();   // ¹ıÔØ¼ì²â
+        Three_phase_Neutral_Check();    // ÁãÏß¼ì²â
+		Three_phase_overcurrent_check();// ¹ıÁ÷¼ì²â
+		Three_phase_alarm_set_flag();	// µçÂ·¸æ¾¯¼ì²âÈÕÖ¾±êÖ¾ÖÃÎ»
+    }
+}
 
-    int32_t angle_t = angle * 100;
 
-    if (angle_t >= 0 && angle_t < 9000)  								//ç¬¬ä¸€è±¡é™  >=0 & <90
+
+
+/**********Ä£¿éÊı¾İ½»»¥Ïà¹Øº¯Êı************/
+/**********************************************************************
+**º¯ÊıÔ­ĞÍ:	uint8_t em_read_data(Em_data_process_result_T* data_result)
+**º¯Êı×÷ÓÃ:	ÆäËûÄ£¿é»ñÈ¡Êı¾İµÄAPI
+**Èë¿Ú²ÎÊı:	Em_data_process_result_T* data_result:»ñÈ¡Êı¾İ´æ·ÅµÄÖ¸Õë
+**³ö¿Ú²ÎÊı:	true:³É¹¦		false:Ê§°Ü
+**±¸    ×¢:
+************************************************************************/
+uint8_t em_read_data(Em_data_process_result_T* data_result)
+{
+    // ³õÊ¼»¯Êı¾İ
+    memset(data_result, 0x00, sizeof(API_Read_Process_T));
+
+    // ¼ÆÁ¿´¦ÓÚÔËĞĞ´íÎó»ò³õÊ¼»¯ÖĞ
+    // ´«²ÎµØÖ·²»´æÔÚ
+    // ·µ»Ø´íÎó
+    if (THREE_PHASE_MEASURE_PROCESS == measure_err ||
+            THREE_PHASE_MEASURE_PROCESS == measure_init ||
+            data_result == NULL)
     {
-        three_phase_angle_flag = 1;
-    }
-    else if (angle_t >= 9000 && angle_t <= 18000)  		//ç¬¬äºŒè±¡é™  >=90 & < 180
-    {
-        three_phase_angle_flag = 2;
-    }
-    else if (angle_t >= -9000 && angle_t < 0)  			//ç¬¬å››è±¡é™  >=0 & <90
-    {
-        three_phase_angle_flag = 4;
-    }
-    else if (angle_t >= -18000 && angle_t < -9000)     //ç¬¬ä¸‰è±¡é™  >=-180 && <-90
-    {
-        three_phase_angle_flag = 3;
-    }
-    else
-    {
-        three_phase_angle_flag = 0;
+        return (false);
     }
 
-    //log_print2(0X05,"U-I: %.2f, %.2f, %d\r\n",EM_VALUE.A_Phase_parameter.a_frequency,angle,three_phase_angle_flag);
+    // °ÑÊı¾İ¸´ÖÆµ½»º´æÖĞ
+    memcpy(data_result->Read.Volt, &THREE_PHASE_MEASURE_DATA.U_X, sizeof(THREE_PHASE_MEASURE_DATA.U_X));												// µçÑ¹
+    memcpy(data_result->Read.Current, &THREE_PHASE_MEASURE_DATA.I_X, sizeof(THREE_PHASE_MEASURE_DATA.I_X));												// µçÁ÷
+    memcpy(data_result->Read.EnergyP, &THREE_PHASE_MEASURE_DATA.P_X, sizeof(THREE_PHASE_MEASURE_DATA.P_X));												// ÓĞ¹¦
+    memcpy(data_result->Read.EnergyQ, &THREE_PHASE_MEASURE_DATA.Q_X, sizeof(THREE_PHASE_MEASURE_DATA.Q_X));												// ÎŞ¹¦
+    memcpy(data_result->Read.EnergyS, &THREE_PHASE_MEASURE_DATA.S_X, sizeof(THREE_PHASE_MEASURE_DATA.S_X));												// ÊÓÔÚ
+    memcpy(&data_result->Read.PF, &THREE_PHASE_MEASURE_DATA.PF_X, sizeof(THREE_PHASE_MEASURE_DATA.PF_X));												// ÓĞ¹¦¹¦ÂÊÒòÊı
+    memcpy(&data_result->Read.PF_REACTIVE, &THREE_PHASE_MEASURE_DATA.PF_REACT_X, sizeof(THREE_PHASE_MEASURE_DATA.PF_REACT_X));							// ÎŞ¹¦¹¦ÂÊÒòÊı
+    memcpy(&data_result->Read.quadrant, &THREE_PHASE_MEASURE_DATA.Quadrant, sizeof(THREE_PHASE_MEASURE_DATA.Quadrant));									// ÎŞ¹¦ÏóÏŞ
+    memcpy(&data_result->Read.Freq, &THREE_PHASE_MEASURE_DATA.freq, sizeof(THREE_PHASE_MEASURE_DATA.freq));												// ÆµÂÊ
+    memcpy(&data_result->Read.Energy_Active, &THREE_PHASE_ACCUMULATE_ENERGY.Energy_Active, sizeof(THREE_PHASE_ACCUMULATE_ENERGY.Energy_Active));		// ÓĞ¹¦µçÄÜ
+    memcpy(&data_result->Read.Energy_Reactive, &THREE_PHASE_ACCUMULATE_ENERGY.Energy_Reactive, sizeof(THREE_PHASE_ACCUMULATE_ENERGY.Energy_Reactive));	// ÎŞ¹¦µçÄÜ
+    memcpy(&data_result->Read.Energy_Apparent, &THREE_PHASE_ACCUMULATE_ENERGY.Energy_Apparent, sizeof(THREE_PHASE_ACCUMULATE_ENERGY.Energy_Apparent));	// ÊÓÔÚµçÄÜ
+    memcpy(&data_result->Read.ReadAlarm, &Three_phase_data.Alarm.alarm_read, sizeof(Three_phase_data.Alarm.alarm_read));								// ¼ÆÁ¿±¨¾¯²úÉú×´Ì¬Î»
+    return (true);
 }
 
 /**********************************************************************
-**å‡½æ•°åŸå‹:	void currentDirection(int32_t active_power,int32_t reactive_power)
-**å‡½æ•°ä½œç”¨:	æ ¹æ®æµ‹è¯•ç»“æœï¼Œæ ¹æ®æœ‰åŠŸï¼Œæ— åŠŸåŠŸç‡åˆ¤æ–­æ­£åå‘ï¼Œ1ã€‚å…ˆå–ç»å¯¹å€¼ åˆ¤æ–­ å¤§å°ï¼Œå†æŠ¥å¤§çš„å€¼åˆ¤æ–­ç¬¦å·ä½
-**å…¥å£å‚æ•°:	æœ‰åŠŸåŠŸç‡ï¼Œæ— åŠŸåŠŸç‡å€¼
-**ä½œ    è€…: ç‹æ°(Jay)
+**º¯ÊıÔ­ĞÍ:	uint8_t em_write_data(em_write_data_type_T TYPE, Em_data_process_result_T* data_result)
+**º¯Êı×÷ÓÃ:	ÆäËûÄ£¿éĞ´Êı¾İµÄAPI
+**Èë¿Ú²ÎÊı:	em_write_data_type_T TYPE:ÒªĞ´ÈëµÄ²Ù×÷
+			Em_data_process_result_T* data_result:Ğ´ÈëÊı¾İµÄÖ¸Õë
+**³ö¿Ú²ÎÊı:	true:³É¹¦		false:Ê§°Ü
+**±¸    ×¢:
 ************************************************************************/
-void currentDirection(float am_average, float active_factor, float reactive_factor, uint8_t Phyadd)
+uint8_t em_write_data(em_write_data_type_T TYPE, Em_data_process_result_T* data_result)
 {
-    //log_print2(0X05,"Dir_old: %.2f,%.2f,%.2f,%d\r\n",am_average,active_factor,reactive_factor,Phyadd);
-    int32_t am_current = (int32_t)(am_average * 1000);//å–æ•´ï¼Œæœ€å°20MA
-    int32_t factor = (int32_t)(active_factor * 100);//å–æ•´ï¼Œæœ€å°0.00,æœ€å¤§1.00
-    int32_t refactor = (int32_t)(reactive_factor * 100);//å–æ•´ï¼Œæœ€å°0.00,æœ€å¤§1.00
-
-//	if(abs(factor) < abs(refactor)){
-//		factor = refactor;
-//	}
-    //log_print2(0X05,"Dir: %d,%d,%d,%d\r\n",am_current,factor,refactor,Phyadd);
-
-    if(Phyadd == APhy)
+    // ´«²ÎµØÖ·²»´æÔÚ
+    // ·µ»Ø´íÎó
+    if (data_result == NULL)
     {
-        if(factor > 0 && am_current >= 20) //æœ‰åŠŸç‡å› ç´ ï¼Œæœ‰ç”µæµ
-        {
-            em_register.A_phase_power.am_diretct = 1;
-
-        }
-        else if(factor < 0 && am_current >= 20)  //åå‘ï¼Œæœ‰ç”µæµ
-        {
-            em_register.A_phase_power.am_diretct = 0;
-
-        }
-        else if(am_current >= 20 && factor == 0 && abs(refactor) > 0)  //æ— åŠŸ1.0çŠ¶æ€
-        {
-            if(refactor > 0)
-            {
-                em_register.A_phase_power.am_diretct = 1;
-            }
-            else if(refactor < 0)
-            {
-                em_register.A_phase_power.am_diretct = 0;
-            }
-        }
-        else if(am_current < 20 || factor == 0) //ä¸å¹³è¡¡çŠ¶æ€
-        {
-            em_register.A_phase_power.am_diretct = 2;//ä¸å¹³è¡¡çŠ¶æ€
-        }
-
-    }
-    else if(Phyadd == BPhy)
-    {
-        if(factor > 0 && am_current >= 20)
-        {
-            em_register.B_phase_power.am_diretct = 1;
-
-        }
-        else if(factor < 0 && am_current >= 20)  //åå‘ï¼Œæœ‰ç”µæµ{
-        {
-            em_register.B_phase_power.am_diretct = 0;
-
-        }
-        else if(am_current >= 20 && factor == 0 && abs(refactor) > 0)  //æ— åŠŸ1.0çŠ¶æ€
-        {
-            if(refactor > 0)
-            {
-                em_register.B_phase_power.am_diretct = 1;
-            }
-            else if(refactor < 0)
-            {
-                em_register.B_phase_power.am_diretct = 0;
-            }
-        }
-        else if(am_current < 20 || factor == 0)  //ä¸å¹³è¡¡çŠ¶æ€
-        {
-            em_register.B_phase_power.am_diretct = 2;//ä¸å¹³è¡¡çŠ¶æ€
-        }
-    }
-    else if(Phyadd == CPhy)
-    {
-        if(factor > 0 && am_current >= 20)
-        {
-            em_register.C_phase_power.am_diretct = 1;
-
-        }
-        else if(factor < 0 && am_current >= 20)  //åå‘ï¼Œæœ‰ç”µæµ{
-        {
-            em_register.C_phase_power.am_diretct = 0;
-
-        }
-        else if(am_current >= 20 && factor == 0 && abs(refactor) > 0)  //æ— åŠŸ1.0çŠ¶æ€
-        {
-            if(refactor > 0)
-            {
-                em_register.C_phase_power.am_diretct = 1;
-            }
-            else if(refactor < 0)
-            {
-                em_register.C_phase_power.am_diretct = 0;
-            }
-        }
-        else if(am_current < 20 || factor == 0)  //ä¸å¹³è¡¡çŠ¶æ€
-        {
-            em_register.C_phase_power.am_diretct = 2;//ä¸å¹³è¡¡çŠ¶æ€
-        }
+        return (false);
     }
 
-    //log_print2(0X05,"Dir: %.2f,%.2f,%d,%d,%d,%d\r\n",am_average,em_register.A_phase_power.am_diretct,em_register.B_phase_power.am_diretct,em_register.C_phase_power.am_diretct,Phyadd);
-}
-
-/**********************************************************************
-**å‡½æ•°åŸå‹:	void em_process(void)
-**å‡½æ•°ä½œç”¨:	ç”µèƒ½æ¨¡å—é‡‡é›†å‡½æ•°
-**å…¥å£å‚æ•°:	æ— 
-**å‡ºå£å‚æ•°:	æ— 
-**ä½œ    è€…: ç‹æ°(Jay)
-************************************************************************/
-em_register_t em_register = {0};
-void ABCPhase_power_acqure(uint8_t Phyadd)
-{
-    switch(Phyadd)
+    // ÅĞ¶ÏÊÇ·ñÖ§³ÖĞŞ¸Ä
+    switch (TYPE)
     {
-
-        case APhy:
-        {
-            /*******************************å±•ç¤ºæ•°å€¼è®¡ç®—ï¼ˆAç›¸æœ‰åŠŸã€æ— åŠŸã€é¢‘ç‡ã€ç”µæµã€ç”µå‹å¯¹åº”çš„hexï¼‰******************************************/
-            uint8_t active_power[4] = {gs_RacCtrl.rev_Buf[6], gs_RacCtrl.rev_Buf[5], gs_RacCtrl.rev_Buf[4], gs_RacCtrl.rev_Buf[3]}; //æœ‰åŠŸ
-            uint8_t reactive_power[4] = {gs_RacCtrl.rev_Buf[10], gs_RacCtrl.rev_Buf[9], gs_RacCtrl.rev_Buf[8], gs_RacCtrl.rev_Buf[7]}; //æ— åŠŸ
-            uint8_t frequency[4] = {gs_RacCtrl.rev_Buf[14], gs_RacCtrl.rev_Buf[13], gs_RacCtrl.rev_Buf[12], gs_RacCtrl.rev_Buf[11]}; //é¢‘ç‡
-            uint8_t current[4] = {gs_RacCtrl.rev_Buf[18], gs_RacCtrl.rev_Buf[17], gs_RacCtrl.rev_Buf[16], gs_RacCtrl.rev_Buf[15]}; //ç”µæµ
-            uint8_t volage[4] = {gs_RacCtrl.rev_Buf[22], gs_RacCtrl.rev_Buf[21], gs_RacCtrl.rev_Buf[20], gs_RacCtrl.rev_Buf[19]}; //ç”µå‹
-            uint8_t zxdatreg[4] = {gs_RacCtrl.rev_Buf[54], gs_RacCtrl.rev_Buf[53], gs_RacCtrl.rev_Buf[52], gs_RacCtrl.rev_Buf[51]}; //
-            uint8_t zxdat[4] = {gs_RacCtrl.rev_Buf[58], gs_RacCtrl.rev_Buf[57], gs_RacCtrl.rev_Buf[56], gs_RacCtrl.rev_Buf[55]}; //
-            uint8_t phdat[4] = {gs_RacCtrl.rev_Buf[62], gs_RacCtrl.rev_Buf[61], gs_RacCtrl.rev_Buf[60], gs_RacCtrl.rev_Buf[59]};
-            uint8_t t8baud[4] = {gs_RacCtrl.rev_Buf[70], gs_RacCtrl.rev_Buf[69], gs_RacCtrl.rev_Buf[68], gs_RacCtrl.rev_Buf[67]};
-
-
-            em_register.A_phase_power.real_active_power_A = (active_power[0] << 24) | (active_power[1] << 16) | (active_power[2] << 8) | active_power[3];
-            em_register.A_phase_power.real_reactive_power_A = (reactive_power[0] << 24) | (reactive_power[1] << 16) | (reactive_power[2] << 8) | reactive_power[3];
-
-            int32_t frequency_A = (frequency[0] << 24) | (frequency[1] << 16) | (frequency[2] << 8) | frequency[3];
-            int32_t am_average_A = (current[0] << 24) | (current[1] << 16) | (current[2] << 8) | current[3];
-            int32_t volt_average_A = (volage[0] << 24) | (volage[1] << 16) | (volage[2] << 8) | volage[3];
-            int32_t zxdatreg_A = (zxdatreg[0] << 24) | (zxdatreg[1] << 16) | (zxdatreg[2] << 8) | zxdatreg[3];
-            int32_t zxdat_A = (zxdat[0] << 24) | (zxdat[1] << 16) | (zxdat[2] << 8) | zxdat[3];
-            int32_t phdat_A = (phdat[0] << 24) | (phdat[1] << 16) | (phdat[2] << 8) | phdat[3];
-            int32_t t8baud_A = (t8baud[0] << 24) | (t8baud[1] << 16) | (t8baud[2] << 8) | t8baud[3];
-
-            //log_print2(0X05,"power_A:%d,%d\r\n",em_register.A_phase_power.real_active_power_A,em_register.A_phase_power.real_reactive_power_A);
-            //å¤„ç†æ•°æ®è·³å˜æƒ…å†µï¼Œæ ¹æ®æœ€å°ç”µæµ20MAå¯åŠ¨ä¸º4200,è¿™é‡Œå–å€¼3000ï¼Œç¡®ä¿æ•°æ®ç¨³å®š
-//													if(abs(em_register.A_phase_power.real_active_power_A) < active_power_constant)
-//													{
-//														 em_register.A_phase_power.real_active_power_A=0;
-//													}
-//													if(abs(em_register.A_phase_power.real_reactive_power_A) < active_power_constant)
-//													{
-//														 em_register.A_phase_power.real_reactive_power_A=0;
-//													}
-
-            /*******************************è¡¥ç è½¬æºç **************************************************/
-            int32_t active_power_A = bm_to_ym(em_register.A_phase_power.real_active_power_A);
-            em_register.A_phase_power.reactive_power_A = bm_to_ym(em_register.A_phase_power.real_reactive_power_A);
-            em_register.A_phase_power.frequency_A = bm_to_ym(frequency_A);
-            am_average_A = bm_to_ym(am_average_A);
-            volt_average_A = bm_to_ym(volt_average_A);
-            em_register.A_phase_power.zxdatreg_A = bm_to_ym(zxdatreg_A);
-            em_register.A_phase_power.zxdat_A = bm_to_ym(zxdat_A);
-            em_register.A_phase_power.phdat_A = bm_to_ym(phdat_A);
-            em_register.A_phase_power.t8baud_A = bm_to_ym(t8baud_A) * 2;
-
-
-            float_t zero_Pa = (float_t)active_power_A / (float_t)em_config.ratio_PA;  //Aç›¸åŠŸç‡
-//			log_print2(LL_ALL, "pa=%.2f",zero_Pa);
-            float_t zero_Ia = (float_t)am_average_A / (float_t)em_config.ratio_IA; //Aç›¸ç”µæµ
-            float_t zero_Va = (float_t)volt_average_A / (float_t)em_config.ratio_volt; //Aç›¸ç”µå‹
-
-            //log_print2(0X05,"power_A:%.2f,%.2f\r\n",zero_Ia,zero_Pa);
-
-            //æ½œåŠ¨å¤„ç†
-            if(fabs(zero_Pa) <= 0.10) //åŠŸç‡åœ¨æ­£è´Ÿ1Wå†…ï¼Œåˆ™ä¸åšåŠŸ
-            {
-                //zero_Ia = 0;//ç”µæµå½’0
-                zero_Pa = 0;//åŠŸç‡å½’0
-            }
-
-            if(fabs(zero_Ia) <= 0.017) //å°äº15MAåˆ™æ¸…0ä¸è®¡
-            {
-                zero_Ia = 0;
-                zero_Pa = 0;
-            }
-
-            PowerData zero_data = calculateZeroAdjustment(zero_Va, zero_Ia, zero_Pa, 0); //æ‰é›¶çº¿æ£€æµ‹
-
-            if(zero_data.current != 0 && zero_data.power != 0 && zero_data.voltage != 0) //æ‰é›¶çº¿ä¸å¹³è¡¡çŠ¶æ€
-            {
-                EM_VALUE.A_Phase_parameter.Pa = (float_t)zero_data.power;  //Aç›¸åŠŸç‡
-                EM_VALUE.A_Phase_parameter.Ia = (float_t)zero_data.current; //Aç›¸ç”µæµ
-                EM_VALUE.A_Phase_parameter.Va = (float_t)zero_data.voltage; //Aç›¸ç”µå‹
-                em_register.A_phase_power.active_power_A = zero_data.active_power;
-                em_register.A_phase_power.am_average_A = zero_data.current;
-                em_register.A_phase_power.volt_average_A = zero_data.voltage;
-            }
-            else
-            {
-                EM_VALUE.A_Phase_parameter.Pa = zero_Pa;  //Aç›¸ç”µå‹
-                EM_VALUE.A_Phase_parameter.Ia = zero_Ia; //Aç›¸ç”µæµ
-                EM_VALUE.A_Phase_parameter.Va = zero_Va; //Aç›¸åŠŸç‡
-                em_register.A_phase_power.active_power_A = active_power_A;
-                em_register.A_phase_power.am_average_A = am_average_A;
-                em_register.A_phase_power.volt_average_A = volt_average_A;
-            }
-
-
-            EM_VALUE.A_Phase_parameter.real_Pa = (float_t)em_register.A_phase_power.real_active_power_A / (float_t)em_config.ratio_PA; //å®é™…Aç›¸åŠŸç‡ //Aç›¸ç”µå‹
-            EM_VALUE.A_Phase_parameter.Qa = (float_t)em_register.A_phase_power.reactive_power_A / (float_t)em_config.ratio_PA;  //æ— åŠŸåŠŸç‡
-            EM_VALUE.A_Phase_parameter.real_Qa = (float_t)em_register.A_phase_power.real_reactive_power_A / (float_t)em_config.ratio_PA;  //Aç›¸åŠŸç‡
-
-            float frequency_curr = 0.00390625 * 4800 * ((float_t)em_register.A_phase_power.t8baud_A / (float_t)em_register.A_phase_power.frequency_A); //Aç›¸é¢‘ç‡
-
-            if(frequency_curr != 0)
-            {
-                EM_VALUE.A_Phase_parameter.a_frequency = (float)round(frequency_curr);
-            }
-
-            //log_print2(0X05,"frequencyA:%.2f,%.2f,%.2f\r\n",EM_VALUE.A_Phase_parameter.a_frequency,EM_VALUE.A_Phase_parameter.real_Pa,EM_VALUE.A_Phase_parameter.real_Qa);
-            EM_VALUE.A_Phase_parameter.Pa_apparent = (float_t)sqrt(EM_VALUE.A_Phase_parameter.Pa * EM_VALUE.A_Phase_parameter.Pa + EM_VALUE.A_Phase_parameter.Qa * EM_VALUE.A_Phase_parameter.Qa);//è§†åœ¨åŠŸç‡
-
-            if(EM_VALUE.A_Phase_parameter.Pa_apparent == 0) //é¿å…è¾“å‡ºNAN
-            {
-                EM_VALUE.A_Phase_parameter.a_active_powerfactor = 0; //åŠŸç‡å› ç´ 
-                EM_VALUE.A_Phase_parameter.a_reactive_powerfactor = 0; //åŠŸç‡å› ç´ 
-            }
-            else
-            {
-
-                float a_active_powerfactor = (EM_VALUE.A_Phase_parameter.real_Pa) / (EM_VALUE.A_Phase_parameter.Pa_apparent); //Aè·¯åŠŸç‡å› æ•°
-                float a_reactive_powerfactor = (EM_VALUE.A_Phase_parameter.real_Qa) / (EM_VALUE.A_Phase_parameter.Pa_apparent);//Aè·¯åŠŸç‡å› æ•°
-
-                //log_print2(0X05,"OFactorA:%.2f,%.2f\r\n",a_active_powerfactor,a_reactive_powerfactor);
-                //å¤„ç†åŠŸç‡å› ç´ 
-                if(EM_VALUE.A_Phase_parameter.Ia == 0) //ç½®0
-                {
-                    EM_VALUE.A_Phase_parameter.a_active_powerfactor  = 0;
-                    EM_VALUE.A_Phase_parameter.a_reactive_powerfactor  = 0;
-                }
-                else
-                {
-                    if(fabs(a_active_powerfactor) < 0.05) //åœ¨æ­£è´Ÿ0.05å†…è§†ä¸º0
-                    {
-                        EM_VALUE.A_Phase_parameter.a_active_powerfactor = 0;
-                    }
-                    else
-                    {
-                        if(a_active_powerfactor > 1.10) //è¶…é™å¼‚å¸¸å½’0
-                        {
-                            EM_VALUE.A_Phase_parameter.a_active_powerfactor  = 0;
-                        }
-                        else if(a_active_powerfactor > 1.00)
-                        {
-                            EM_VALUE.A_Phase_parameter.a_active_powerfactor = a_active_powerfactor > 0 ? 1.00 : -1.00; //æ³¢ç†æ³¢åŠ¨é—®é¢˜
-                        }
-                        else
-                        {
-                            EM_VALUE.A_Phase_parameter.a_active_powerfactor = a_active_powerfactor;
-                        }
-
-                    }
-
-                    if(fabs(a_reactive_powerfactor) < 0.05) //åœ¨æ­£è´Ÿ0.1å†…è§†ä¸º0
-                    {
-                        EM_VALUE.A_Phase_parameter.a_reactive_powerfactor  = 0;
-                    }
-                    else
-                    {
-                        if(a_reactive_powerfactor > 1.10) //è¶…é™å¼‚å¸¸å½’0
-                        {
-                            EM_VALUE.A_Phase_parameter.a_reactive_powerfactor  = 0;
-                        }
-                        else if(a_reactive_powerfactor > 1.00)
-                        {
-                            a_reactive_powerfactor = a_reactive_powerfactor > 0 ? 1.00 : -1.00; //å¤„ç†æ³¢åŠ¨é—®é¢˜
-                        }
-                        else
-                        {
-                            EM_VALUE.A_Phase_parameter.a_reactive_powerfactor  = a_reactive_powerfactor;
-                        }
-                    }
-                }
-
-            }
-
-
-            //åˆ¤æ–­ç”µæµæ–¹å‘
-            currentDirection(EM_VALUE.A_Phase_parameter.Ia, EM_VALUE.A_Phase_parameter.a_active_powerfactor, EM_VALUE.A_Phase_parameter.a_reactive_powerfactor, APhy);
-
-            //log_print2(0X05,"factorA:%0.2f,%0.2f\r\n",EM_VALUE.A_Phase_parameter.a_active_powerfactor,EM_VALUE.A_Phase_parameter.a_reactive_powerfactor);
-            if(only_APhy_flag == 1 || ABCPhy_flag == 1) //åˆ·æ–°UIè§’æ ‡å¿—
-            {
-                if((int32_t)(EM_VALUE.A_Phase_parameter.Ia * 100)  >= 20 )
-                {
-                    //è®¡ç®—U-Içš„å¤¹è§’
-                    EM_VALUE.A_Phase_parameter.a_angle = calculatePhaseAngle(Phyadd, EM_VALUE.A_Phase_parameter.Pa_apparent, EM_VALUE.A_Phase_parameter.a_active_powerfactor, EM_VALUE.A_Phase_parameter.a_reactive_powerfactor);
-                    determineRangeValue(EM_VALUE.A_Phase_parameter.a_angle);//åˆ·æ–°UIè§’
-                }
-
-            }
-
-            memset(gs_RacCtrl.rev_Buf, 0, sizeof(gs_RacCtrl.rev_Buf));
-        }
-        break;
-
-        case BPhy:
-        {
-            /*******************************å±•ç¤ºæ•°å€¼è®¡ç®—ï¼ˆBç›¸æœ‰åŠŸã€æ— åŠŸã€é¢‘ç‡ã€ç”µæµã€ç”µå‹å¯¹åº”çš„hexï¼‰******************************************/
-            uint8_t active_power[4] = {gs_RacCtrl.rev_Buf[6], gs_RacCtrl.rev_Buf[5], gs_RacCtrl.rev_Buf[4], gs_RacCtrl.rev_Buf[3]}; //æœ‰åŠŸ
-            uint8_t reactive_power[4] = {gs_RacCtrl.rev_Buf[10], gs_RacCtrl.rev_Buf[9], gs_RacCtrl.rev_Buf[8], gs_RacCtrl.rev_Buf[7]}; //æ— åŠŸ
-            uint8_t frequency[4] = {gs_RacCtrl.rev_Buf[14], gs_RacCtrl.rev_Buf[13], gs_RacCtrl.rev_Buf[12], gs_RacCtrl.rev_Buf[11]}; //é¢‘ç‡
-            uint8_t current[4] = {gs_RacCtrl.rev_Buf[18], gs_RacCtrl.rev_Buf[17], gs_RacCtrl.rev_Buf[16], gs_RacCtrl.rev_Buf[15]}; //ç”µæµ
-            uint8_t volage[4] = {gs_RacCtrl.rev_Buf[22], gs_RacCtrl.rev_Buf[21], gs_RacCtrl.rev_Buf[20], gs_RacCtrl.rev_Buf[19]}; //ç”µå‹
-            uint8_t zxdatreg[4] = {gs_RacCtrl.rev_Buf[54], gs_RacCtrl.rev_Buf[53], gs_RacCtrl.rev_Buf[52], gs_RacCtrl.rev_Buf[51]}; //
-            uint8_t zxdat[4] = {gs_RacCtrl.rev_Buf[58], gs_RacCtrl.rev_Buf[57], gs_RacCtrl.rev_Buf[56], gs_RacCtrl.rev_Buf[55]}; //
-            uint8_t phdat[4] = {gs_RacCtrl.rev_Buf[62], gs_RacCtrl.rev_Buf[61], gs_RacCtrl.rev_Buf[60], gs_RacCtrl.rev_Buf[59]};
-            uint8_t t8baud[4] = {gs_RacCtrl.rev_Buf[70], gs_RacCtrl.rev_Buf[69], gs_RacCtrl.rev_Buf[68], gs_RacCtrl.rev_Buf[67]};
-
-
-            em_register.B_phase_power.real_active_power_B = (active_power[0] << 24) | (active_power[1] << 16) | (active_power[2] << 8) | active_power[3];
-            em_register.B_phase_power.real_reactive_power_B = (reactive_power[0] << 24) | (reactive_power[1] << 16) | (reactive_power[2] << 8) | reactive_power[3];
-            int32_t frequency_B = (frequency[0] << 24) | (frequency[1] << 16) | (frequency[2] << 8) | frequency[3];
-            int32_t am_average_B = (current[0] << 24) | (current[1] << 16) | (current[2] << 8) | current[3];
-            int32_t volt_average_B = (volage[0] << 24) | (volage[1] << 16) | (volage[2] << 8) | volage[3];
-            int32_t zxdatreg_B = (zxdatreg[0] << 24) | (zxdatreg[1] << 16) | (zxdatreg[2] << 8) | zxdatreg[3];
-            int32_t zxdat_B = (zxdat[0] << 24) | (zxdat[1] << 16) | (zxdat[2] << 8) | zxdat[3];
-            int32_t phdat_B = (phdat[0] << 24) | (phdat[1] << 16) | (phdat[2] << 8) | phdat[3];
-            int32_t t8baud_B = (t8baud[0] << 24) | (t8baud[1] << 16) | (t8baud[2] << 8) | t8baud[3];
-
-
-            //log_print2(0X05,"power_B:%d,%d\r\n",em_register.B_phase_power.real_active_power_B,em_register.B_phase_power.real_reactive_power_B);
-            //å¤„ç†æ•°æ®è·³å˜æƒ…å†µï¼Œæ ¹æ®æœ€å°ç”µæµ20MAå¯åŠ¨ä¸º4200,è¿™é‡Œå–å€¼3000ï¼Œç¡®ä¿æ•°æ®ç¨³å®š
-//													if(abs(em_register.B_phase_power.real_active_power_B) < active_power_constant)
-//													{
-//														 em_register.B_phase_power.real_active_power_B=0;
-//													}
-//													if(abs(em_register.B_phase_power.real_reactive_power_B) < active_power_constant)
-//													{
-//														 em_register.B_phase_power.real_reactive_power_B=0;
-//													}
-
-            /*******************************è¡¥ç è½¬æºç **************************************************/
-            int32_t active_power_B = bm_to_ym(em_register.B_phase_power.real_active_power_B);
-            em_register.B_phase_power.reactive_power_B = bm_to_ym(em_register.B_phase_power.real_reactive_power_B);
-            em_register.B_phase_power.frequency_B = bm_to_ym(frequency_B);
-            am_average_B = bm_to_ym(am_average_B);
-            volt_average_B = bm_to_ym(volt_average_B);
-            em_register.B_phase_power.zxdatreg_B = bm_to_ym(zxdatreg_B);
-            em_register.B_phase_power.zxdat_B = bm_to_ym(zxdat_B);
-            em_register.B_phase_power.phdat_B = bm_to_ym(phdat_B);
-            em_register.B_phase_power.t8baud_B = bm_to_ym(t8baud_B) * 2;
-
-
-            float_t zero_Pb = (float_t)active_power_B / (float_t)em_config.ratio_PA;  //Bç›¸åŠŸç‡
-            float_t zero_Ib = (float_t)am_average_B / (float_t)em_config.ratio_IA; //Bç›¸ç”µæµ
-            float_t zero_Vb = (float_t)volt_average_B / (float_t)em_config.ratio_volt; //Bç›¸ç”µå‹
-
-            //log_print2(0X05,"power_B:%.2f,%.2f\r\n",zero_Ib,zero_Pb);
-
-            //æ½œåŠ¨å¤„ç†
-
-            if(fabs(zero_Pb) <= 0.10) //åŠŸç‡åœ¨æ­£è´Ÿ1Wå†…ï¼Œåˆ™ä¸åšåŠŸ
-            {
-                //zero_Ib = 0;//ç”µæµå½’0
-                zero_Pb = 0;//åŠŸç‡å½’0
-            }
-
-            if(fabs(zero_Ib) <= 0.017) //å°äº10MAåˆ™æ¸…0ä¸è®¡
-            {
-                zero_Ib = 0;
-                zero_Pb = 0;
-            }
-
-            PowerData zero_data = calculateZeroAdjustment(zero_Vb, zero_Ib, zero_Pb, 1); //æ‰é›¶çº¿æ£€æµ‹
-
-            if(zero_data.current != 0 && zero_data.power != 0 && zero_data.voltage != 0)
-            {
-                EM_VALUE.B_Phase_parameter.Pb = (float_t)zero_data.power;  //Bç›¸åŠŸç‡
-                EM_VALUE.B_Phase_parameter.Ib = (float_t)zero_data.current; //Bç›¸ç”µæµ
-                EM_VALUE.B_Phase_parameter.Vb = (float_t)zero_data.voltage; //Bç›¸ç”µå‹
-                em_register.B_phase_power.active_power_B = zero_data.active_power;
-                em_register.B_phase_power.am_average_B = zero_data.current;
-                em_register.B_phase_power.volt_average_B = zero_data.voltage;
-            }
-            else
-            {
-                EM_VALUE.B_Phase_parameter.Pb = zero_Pb;  //Bç›¸ç”µå‹
-                EM_VALUE.B_Phase_parameter.Ib = zero_Ib; //Bç›¸ç”µæµ
-                EM_VALUE.B_Phase_parameter.Vb = zero_Vb; //Bç›¸åŠŸç‡
-                em_register.B_phase_power.active_power_B = active_power_B;
-                em_register.B_phase_power.am_average_B = am_average_B;
-                em_register.B_phase_power.volt_average_B = volt_average_B;
-            }
-
-
-            EM_VALUE.B_Phase_parameter.real_Pb = (float_t)em_register.B_phase_power.real_active_power_B / (float_t)em_config.ratio_PA; //å®é™…Bç›¸åŠŸç‡ //Bç›¸ç”µå‹
-            EM_VALUE.B_Phase_parameter.Qb = (float_t)em_register.B_phase_power.reactive_power_B / (float_t)em_config.ratio_PA;  //Bç›¸ç”µå‹
-            EM_VALUE.B_Phase_parameter.real_Qb = (float_t)em_register.B_phase_power.real_reactive_power_B / (float_t)em_config.ratio_PA;  //Bç›¸åŠŸç‡
-
-            float frequency_curr = 0.00390625 * 4800 * ((float_t)em_register.B_phase_power.t8baud_B / (float_t)em_register.B_phase_power.frequency_B); //Bç›¸é¢‘ç‡
-
-            if(frequency_curr != 0)
-            {
-                EM_VALUE.B_Phase_parameter.b_frequency = (float)round(frequency_curr);
-            }
-
-            //log_print2(0X05,"frequencyB:%.2f,%.2f,%.2f\r\n",EM_VALUE.B_Phase_parameter.b_frequency,EM_VALUE.B_Phase_parameter.real_Pb,EM_VALUE.B_Phase_parameter.real_Qb);
-            EM_VALUE.B_Phase_parameter.Pb_apparent = (float_t)sqrt(EM_VALUE.B_Phase_parameter.Pb * EM_VALUE.B_Phase_parameter.Pb + EM_VALUE.B_Phase_parameter.Qb * EM_VALUE.B_Phase_parameter.Qb);
-
-            if(EM_VALUE.B_Phase_parameter.Pb_apparent == 0) //é¿å…è¾“å‡ºNAN
-            {
-                EM_VALUE.B_Phase_parameter.b_active_powerfactor = 0;
-                EM_VALUE.B_Phase_parameter.b_reactive_powerfactor = 0;
-            }
-            else
-            {
-                float b_active_powerfactor = (EM_VALUE.B_Phase_parameter.real_Pb) / (EM_VALUE.B_Phase_parameter.Pb_apparent); //Bè·¯åŠŸç‡å› æ•°
-                float b_reactive_powerfactor = (EM_VALUE.B_Phase_parameter.real_Qb) / (EM_VALUE.B_Phase_parameter.Pb_apparent);//Bè·¯åŠŸç‡å› æ•°
-
-                //log_print2(0X05,"FactorB:%.2f,%.2f\r\n",b_active_powerfactor,b_reactive_powerfactor);
-                if(EM_VALUE.B_Phase_parameter.Ib == 0) //ç½®0
-                {
-                    EM_VALUE.B_Phase_parameter.b_active_powerfactor  = 0;
-                    EM_VALUE.B_Phase_parameter.b_reactive_powerfactor  = 0;
-                }
-                else
-                {
-                    if(fabs(b_active_powerfactor) < 0.05) //åœ¨æ­£è´Ÿ0.1å†…è§†ä¸º0
-                    {
-                        EM_VALUE.B_Phase_parameter.b_active_powerfactor = 0;
-                    }
-                    else
-                    {
-                        if(b_active_powerfactor > 1.10) //è¶…é™å¼‚å¸¸å½’0
-                        {
-                            EM_VALUE.B_Phase_parameter.b_active_powerfactor  = 0;
-                        }
-                        else if(b_active_powerfactor > 1.00)
-                        {
-                            EM_VALUE.B_Phase_parameter.b_active_powerfactor = b_active_powerfactor > 0 ? 1.00 : -1.00; //æ³¢ç†æ³¢åŠ¨é—®é¢˜
-                        }
-                        else
-                        {
-                            EM_VALUE.B_Phase_parameter.b_active_powerfactor = b_active_powerfactor;
-                        }
-
-                    }
-
-                    if(fabs(b_reactive_powerfactor) < 0.05) //åœ¨æ­£è´Ÿ0.1å†…è§†ä¸º0
-                    {
-                        EM_VALUE.B_Phase_parameter.b_reactive_powerfactor  = 0;
-                    }
-                    else
-                    {
-                        if(b_reactive_powerfactor > 1.10) //è¶…é™å¼‚å¸¸å½’0
-                        {
-                            EM_VALUE.B_Phase_parameter.b_reactive_powerfactor  = 0;
-                        }
-                        else if(b_reactive_powerfactor > 1.00)
-                        {
-                            b_reactive_powerfactor = b_reactive_powerfactor > 0 ? 1.00 : -1.00; //å¤„ç†æ³¢åŠ¨é—®é¢˜
-                        }
-                        else
-                        {
-                            EM_VALUE.B_Phase_parameter.b_reactive_powerfactor  = b_reactive_powerfactor;
-                        }
-                    }
-                }
-
-            }
-
-            //åˆ¤æ–­ç”µæµæ–¹å‘
-            currentDirection(EM_VALUE.B_Phase_parameter.Ib, EM_VALUE.B_Phase_parameter.b_active_powerfactor, EM_VALUE.B_Phase_parameter.b_reactive_powerfactor, BPhy);
-
-            //log_print2(0X05,"factorB:%0.2f,%0.2f\r\n",EM_VALUE.B_Phase_parameter.b_active_powerfactor,EM_VALUE.B_Phase_parameter.b_reactive_powerfactor);
-            //è®¡ç®—U-Içš„å¤¹è§’
-            if(only_BPhy_flag == 1 || ABCPhy_flag == 1) //åˆ·æ–°UIè§’æ ‡å¿—
-            {
-                if((int32_t)(EM_VALUE.B_Phase_parameter.Ib * 100)  >= 20)
-                {
-                    EM_VALUE.B_Phase_parameter.b_angle = calculatePhaseAngle(Phyadd, EM_VALUE.B_Phase_parameter.Pb_apparent, EM_VALUE.B_Phase_parameter.b_active_powerfactor, EM_VALUE.B_Phase_parameter.b_reactive_powerfactor);
-                    determineRangeValue(EM_VALUE.B_Phase_parameter.b_angle);//åˆ·æ–°UIè§’
-                }
-            }
-
-            memset(gs_RacCtrl.rev_Buf, 0, sizeof(gs_RacCtrl.rev_Buf));
-        }
-        break;
-
-        case CPhy:
-        {
-            /*******************************å±•ç¤ºæ•°å€¼è®¡ç®—ï¼ˆCç›¸æœ‰åŠŸã€æ— åŠŸã€é¢‘ç‡ã€ç”µæµã€ç”µå‹å¯¹åº”çš„hexï¼‰******************************************/
-            uint8_t active_power[4] = {gs_RacCtrl.rev_Buf[6], gs_RacCtrl.rev_Buf[5], gs_RacCtrl.rev_Buf[4], gs_RacCtrl.rev_Buf[3]}; //æœ‰åŠŸ
-            uint8_t reactive_power[4] = {gs_RacCtrl.rev_Buf[10], gs_RacCtrl.rev_Buf[9], gs_RacCtrl.rev_Buf[8], gs_RacCtrl.rev_Buf[7]}; //æ— åŠŸ
-            uint8_t frequency[4] = {gs_RacCtrl.rev_Buf[14], gs_RacCtrl.rev_Buf[13], gs_RacCtrl.rev_Buf[12], gs_RacCtrl.rev_Buf[11]}; //é¢‘ç‡
-            uint8_t current[4] = {gs_RacCtrl.rev_Buf[18], gs_RacCtrl.rev_Buf[17], gs_RacCtrl.rev_Buf[16], gs_RacCtrl.rev_Buf[15]}; //ç”µæµ
-            uint8_t volage[4] = {gs_RacCtrl.rev_Buf[22], gs_RacCtrl.rev_Buf[21], gs_RacCtrl.rev_Buf[20], gs_RacCtrl.rev_Buf[19]}; //ç”µå‹
-            uint8_t zxdatreg[4] = {gs_RacCtrl.rev_Buf[54], gs_RacCtrl.rev_Buf[53], gs_RacCtrl.rev_Buf[52], gs_RacCtrl.rev_Buf[51]}; //
-            uint8_t zxdat[4] = {gs_RacCtrl.rev_Buf[58], gs_RacCtrl.rev_Buf[57], gs_RacCtrl.rev_Buf[56], gs_RacCtrl.rev_Buf[55]}; //
-            uint8_t phdat[4] = {gs_RacCtrl.rev_Buf[62], gs_RacCtrl.rev_Buf[61], gs_RacCtrl.rev_Buf[60], gs_RacCtrl.rev_Buf[59]};
-            uint8_t t8baud[4] = {gs_RacCtrl.rev_Buf[70], gs_RacCtrl.rev_Buf[69], gs_RacCtrl.rev_Buf[68], gs_RacCtrl.rev_Buf[67]};
-
-            em_register.C_phase_power.real_active_power_C = (active_power[0] << 24) | (active_power[1] << 16) | (active_power[2] << 8) | active_power[3];
-            em_register.C_phase_power.real_reactive_power_C = (reactive_power[0] << 24) | (reactive_power[1] << 16) | (reactive_power[2] << 8) | reactive_power[3];
-            int32_t frequency_C = (frequency[0] << 24) | (frequency[1] << 16) | (frequency[2] << 8) | frequency[3];
-            int32_t am_average_C = (current[0] << 24) | (current[1] << 16) | (current[2] << 8) | current[3];
-            int32_t volt_average_C = (volage[0] << 24) | (volage[1] << 16) | (volage[2] << 8) | volage[3];
-            int32_t zxdatreg_C = (zxdatreg[0] << 24) | (zxdatreg[1] << 16) | (zxdatreg[2] << 8) | zxdatreg[3];
-            int32_t zxdat_C = (zxdat[0] << 24) | (zxdat[1] << 16) | (zxdat[2] << 8) | zxdat[3];
-            int32_t phdat_C = (phdat[0] << 24) | (phdat[1] << 16) | (phdat[2] << 8) | phdat[3];
-            int32_t t8baud_C = (t8baud[0] << 24) | (t8baud[1] << 16) | (t8baud[2] << 8) | t8baud[3];
-
-
-            //å¤„ç†æ•°æ®è·³å˜æƒ…å†µï¼Œæ ¹æ®æœ€å°ç”µæµ20MAå¯åŠ¨ä¸º4200,è¿™é‡Œå–å€¼3000ï¼Œç¡®ä¿æ•°æ®ç¨³å®š
-            //log_print2(0X05,"power_C:%d,%d\r\n",em_register.C_phase_power.real_active_power_C,em_register.C_phase_power.real_reactive_power_C);
-//													if(abs(em_register.C_phase_power.real_active_power_C) < active_power_constant)
-//													{
-//														 em_register.C_phase_power.real_active_power_C=0;
-//													}
-//													if(abs(em_register.C_phase_power.real_reactive_power_C) < active_power_constant)
-//													{
-//														 em_register.C_phase_power.real_reactive_power_C=0;
-//													}
-
-            //log_print2(0X05,"power_C_after:%d,%d\r\n",em_register.C_phase_power.real_active_power_C,em_register.C_phase_power.real_reactive_power_C);
-            /*******************************è¡¥ç è½¬æºç **************************************************/
-            int32_t active_power_C = bm_to_ym(em_register.C_phase_power.real_active_power_C);
-            em_register.C_phase_power.reactive_power_C = bm_to_ym(em_register.C_phase_power.real_reactive_power_C);
-            em_register.C_phase_power.frequency_C = bm_to_ym(frequency_C);
-            am_average_C = bm_to_ym(am_average_C);
-            volt_average_C = bm_to_ym(volt_average_C);
-            em_register.C_phase_power.zxdatreg_C = bm_to_ym(zxdatreg_C);
-            em_register.C_phase_power.zxdat_C = bm_to_ym(zxdat_C);
-            em_register.C_phase_power.phdat_C = bm_to_ym(phdat_C);
-            em_register.C_phase_power.t8baud_C = bm_to_ym(t8baud_C) * 2;
-
-
-            float_t zero_Pc = (float_t)active_power_C / (float_t)em_config.ratio_PA;  //Cç›¸åŠŸç‡
-            float_t zero_Ic = (float_t)am_average_C / (float_t)em_config.ratio_IA; //Cç›¸ç”µæµ
-            float_t zero_Vc = (float_t)volt_average_C / (float_t)em_config.ratio_volt; //Cç›¸ç”µå‹
-
-            //log_print2(0X05,"power_C:%.2f,%.2f\r\n",zero_Ic,zero_Pc);
-
-            //æ½œåŠ¨å¤„ç†
-            if(fabs(zero_Pc) < 0.10) //åŠŸç‡åœ¨æ­£è´Ÿ1Wå†…ï¼Œåˆ™ä¸åšåŠŸ
-            {
-                //zero_Ic = 0;//ç”µæµå½’0
-                zero_Pc = 0;//åŠŸç‡å½’0
-            }
-
-            if(fabs(zero_Ic) <= 0.017) //å°äº10MAåˆ™æ¸…0ä¸è®¡
-            {
-                zero_Ic = 0;
-                zero_Pc = 0;
-            }
-
-
-            PowerData zero_data = calculateZeroAdjustment(zero_Vc, zero_Ic, zero_Pc, 2); //æ‰é›¶çº¿æ£€æµ‹
-
-            if(zero_data.current != 0 && zero_data.power != 0 && zero_data.voltage != 0)
-            {
-                EM_VALUE.C_Phase_parameter.Pc = (float_t)zero_data.power;  //Cç›¸åŠŸç‡
-                EM_VALUE.C_Phase_parameter.Ic = (float_t)zero_data.current; //Cç›¸ç”µæµ
-                EM_VALUE.C_Phase_parameter.Vc = (float_t)zero_data.voltage; //Cç›¸ç”µå‹
-                em_register.C_phase_power.active_power_C = zero_data.active_power;
-                em_register.C_phase_power.am_average_C = zero_data.current;
-                em_register.C_phase_power.volt_average_C = zero_data.voltage;
-            }
-            else
-            {
-                EM_VALUE.C_Phase_parameter.Pc = zero_Pc;  //Cç›¸ç”µå‹
-                EM_VALUE.C_Phase_parameter.Ic = zero_Ic; //Cç›¸ç”µæµ
-                EM_VALUE.C_Phase_parameter.Vc = zero_Vc; //Cç›¸åŠŸç‡
-                em_register.C_phase_power.active_power_C = active_power_C;
-                em_register.C_phase_power.am_average_C = am_average_C;
-                em_register.C_phase_power.volt_average_C = volt_average_C;
-            }
-
-
-            EM_VALUE.C_Phase_parameter.real_Pc = (float_t)em_register.C_phase_power.real_active_power_C / (float_t)em_config.ratio_PA; //å®é™…Cç›¸åŠŸç‡ //Bç›¸ç”µå‹
-            EM_VALUE.C_Phase_parameter.Qc = (float_t)em_register.C_phase_power.reactive_power_C / (float_t)em_config.ratio_PA;  //Cç›¸ç”µå‹
-            EM_VALUE.C_Phase_parameter.real_Qc = (float_t)em_register.C_phase_power.real_reactive_power_C / (float_t)em_config.ratio_PA;  //Cç›¸åŠŸç‡
-            //EM_VALUE.A_Phase_parameter.a_frequency = 0.00390625*4800*((float_t)em_register.C_phase_power.t8baud_C / (float_t)em_register.C_phase_power.frequency_C); //Cç›¸é¢‘ç‡
-            float frequency_curr = 0.00390625 * 4800 * ((float_t)em_register.C_phase_power.t8baud_C / (float_t)em_register.C_phase_power.frequency_C); //Cç›¸é¢‘ç‡
-
-            if(frequency_curr != 0)
-            {
-                EM_VALUE.C_Phase_parameter.c_frequency = (float)round(frequency_curr);
-            }
-
-
-            //log_print2(0X05,"frequencyC:%.2f,%.2f,%.2f\r\n",EM_VALUE.C_Phase_parameter.c_frequency,EM_VALUE.C_Phase_parameter.real_Pc,EM_VALUE.C_Phase_parameter.real_Qc);
-            EM_VALUE.C_Phase_parameter.Pc_apparent = (float_t)sqrt(EM_VALUE.C_Phase_parameter.Pc * EM_VALUE.C_Phase_parameter.Pc + EM_VALUE.C_Phase_parameter.Qc * EM_VALUE.C_Phase_parameter.Qc);
-
-            //log_print2(0X05,"EM_VALUE_C:%f, %f, %f, %f\r\n",(float_t)em_config.ratio_PA, EM_VALUE.C_Phase_parameter.real_Pc,EM_VALUE.C_Phase_parameter.Qc,EM_VALUE.C_Phase_parameter.Pc_apparent);
-
-            if(EM_VALUE.C_Phase_parameter.Pc_apparent == 0) //é¿å…è¾“å‡ºNAN
-            {
-                EM_VALUE.C_Phase_parameter.c_active_powerfactor = 0;
-                EM_VALUE.C_Phase_parameter.c_reactive_powerfactor = 0;
-            }
-            else
-            {
-                float c_active_powerfactor = (EM_VALUE.C_Phase_parameter.real_Pc) / (EM_VALUE.C_Phase_parameter.Pc_apparent); //Aè·¯åŠŸç‡å› æ•°
-                float c_reactive_powerfactor = (EM_VALUE.C_Phase_parameter.real_Qc) / (EM_VALUE.C_Phase_parameter.Pc_apparent);//Aè·¯åŠŸç‡å› æ•°
-
-                //log_print2(0X05,"FactorC:%.2f,%.2f\r\n",c_active_powerfactor,c_reactive_powerfactor);
-                if(EM_VALUE.C_Phase_parameter.Ic == 0) //ç½®0
-                {
-                    EM_VALUE.C_Phase_parameter.c_active_powerfactor  = 0;
-                    EM_VALUE.C_Phase_parameter.c_reactive_powerfactor  = 0;
-                }
-                else
-                {
-                    //å¤„ç†åŠŸç‡å› ç´ 
-                    if(fabs(c_active_powerfactor) < 0.05) //åœ¨æ­£è´Ÿ0.1å†…è§†ä¸º0
-                    {
-                        EM_VALUE.C_Phase_parameter.c_active_powerfactor = 0;
-                    }
-                    else
-                    {
-                        if(c_active_powerfactor > 1.10) //è¶…é™å¼‚å¸¸å½’0
-                        {
-                            EM_VALUE.C_Phase_parameter.c_active_powerfactor  = 0;
-                        }
-                        else if(c_active_powerfactor > 1.00)
-                        {
-                            EM_VALUE.C_Phase_parameter.c_active_powerfactor = c_active_powerfactor > 0 ? 1.00 : -1.00; //æ³¢ç†æ³¢åŠ¨é—®é¢˜
-                        }
-                        else
-                        {
-                            EM_VALUE.C_Phase_parameter.c_active_powerfactor = c_active_powerfactor;
-                        }
-
-                    }
-
-                    if(fabs(c_reactive_powerfactor) < 0.05) //åœ¨æ­£è´Ÿ0.1å†…è§†ä¸º0
-                    {
-                        EM_VALUE.C_Phase_parameter.c_reactive_powerfactor  = 0;
-                    }
-                    else
-                    {
-                        if(c_reactive_powerfactor > 1.10) //è¶…é™å¼‚å¸¸å½’0
-                        {
-                            EM_VALUE.C_Phase_parameter.c_reactive_powerfactor  = 0;
-                        }
-                        else if(c_reactive_powerfactor > 1.00)
-                        {
-                            c_reactive_powerfactor = c_reactive_powerfactor > 0 ? 1.00 : -1.00; //å¤„ç†æ³¢åŠ¨é—®é¢˜
-                        }
-                        else
-                        {
-                            EM_VALUE.C_Phase_parameter.c_reactive_powerfactor  = c_reactive_powerfactor;
-                        }
-                    }
-                }
-
-            }
-
-            //åˆ¤æ–­ç”µæµæ–¹å‘
-            currentDirection(EM_VALUE.C_Phase_parameter.Ic, EM_VALUE.C_Phase_parameter.c_active_powerfactor, EM_VALUE.C_Phase_parameter.c_reactive_powerfactor, CPhy);
-
-            //log_print2(0X05,"factorC:%0.2f,%0.2f\r\n",EM_VALUE.C_Phase_parameter.c_active_powerfactor,EM_VALUE.C_Phase_parameter.c_reactive_powerfactor);
-
-            //è®¡ç®—U-Içš„å¤¹è§’
-            if(only_CPhy_flag == 1 || ABCPhy_flag == 1) //åˆ·æ–°UIè§’æ ‡å¿—
-            {
-                if((int32_t)(EM_VALUE.C_Phase_parameter.Ic * 100)  >= 20)
-                {
-                    EM_VALUE.C_Phase_parameter.c_angle = calculatePhaseAngle(Phyadd, EM_VALUE.C_Phase_parameter.Pc_apparent, EM_VALUE.C_Phase_parameter.c_active_powerfactor, EM_VALUE.C_Phase_parameter.c_reactive_powerfactor);
-                    determineRangeValue(EM_VALUE.C_Phase_parameter.c_angle);//åˆ·æ–°UIè§’
-                }
-            }
-
-            memset(gs_RacCtrl.rev_Buf, 0, sizeof(gs_RacCtrl.rev_Buf));
-            //log_print2(0X05,"EM_VALUE.C_Phase_parameter.c_angle: %.2f,\r\n",EM_VALUE.C_Phase_parameter.c_angle);
-        }
-        break;
-
-        case DPhy:
-        {
-            /*******************************å±•ç¤ºæ•°å€¼è®¡ç®—ï¼ˆDç›¸æœ‰åŠŸã€æ— åŠŸã€é¢‘ç‡ã€ç”µæµã€ç”µå‹å¯¹åº”çš„hexï¼‰******************************************/
-            uint8_t frequency[4] = {gs_RacCtrl.rev_Buf[14], gs_RacCtrl.rev_Buf[13], gs_RacCtrl.rev_Buf[12], gs_RacCtrl.rev_Buf[11]}; //é¢‘ç‡
-            uint8_t current[4] = {gs_RacCtrl.rev_Buf[18], gs_RacCtrl.rev_Buf[17], gs_RacCtrl.rev_Buf[16], gs_RacCtrl.rev_Buf[15]}; //ç”µæµ
-            uint8_t volage[4] = {gs_RacCtrl.rev_Buf[22], gs_RacCtrl.rev_Buf[21], gs_RacCtrl.rev_Buf[20], gs_RacCtrl.rev_Buf[19]}; //ç”µå‹
-            uint8_t t8baud[4] = {gs_RacCtrl.rev_Buf[70], gs_RacCtrl.rev_Buf[69], gs_RacCtrl.rev_Buf[68], gs_RacCtrl.rev_Buf[67]};
-
-            int32_t frequency_D = (frequency[0] << 24) | (frequency[1] << 16) | (frequency[2] << 8) | frequency[3];
-            int32_t am_average_D = (current[0] << 24) | (current[1] << 16) | (current[2] << 8) | current[3];
-            int32_t volt_average_D = (volage[0] << 24) | (volage[1] << 16) | (volage[2] << 8) | volage[3];
-            int32_t t8baud_D = (t8baud[0] << 24) | (t8baud[1] << 16) | (t8baud[2] << 8) | t8baud[3];
-
-
-            //log_print2(0X05,"power_D:%d,%d\r\n",em_register.D_phase_power.real_active_power_D,em_register.D_phase_power.real_reactive_power_D);
-
-            /*******************************è¡¥ç è½¬æºç **************************************************/
-            em_register.D_phase_power.frequency_D = bm_to_ym(frequency_D);
-            am_average_D = bm_to_ym(am_average_D);
-            volt_average_D = bm_to_ym(volt_average_D);
-            em_register.D_phase_power.t8baud_D = bm_to_ym(t8baud_D) * 2;
-
-
-            float_t zero_Id = (float_t)am_average_D / (float_t)em_config.ratio_IA; //Dç›¸ç”µæµ
-            float_t zero_Vd = (float_t)volt_average_D / (float_t)em_config.ratio_volt; //Dç›¸ç”µå‹
-
-            EM_VALUE.D_Phase_parameter.Id = zero_Id; //Dç›¸ç”µæµ
-            EM_VALUE.D_Phase_parameter.Vd = zero_Vd; //Dç›¸ç”µå‹
-            em_register.D_phase_power.am_average_D = am_average_D;
-            em_register.D_phase_power.volt_average_D = volt_average_D;
-
-            //log_print2(0X05,"phase_D:%.2f,%.2f\r\n",zero_Id,zero_Vd);
-            memset(gs_RacCtrl.rev_Buf, 0, sizeof(gs_RacCtrl.rev_Buf));
-
-            //log_print2(0X05,"Factor: %.2f, %.2f, %.2f, %.2f\r\n",EM_VALUE.A_Phase_parameter.a_active_powerfactor,EM_VALUE.B_Phase_parameter.b_active_powerfactor,EM_VALUE.C_Phase_parameter.c_active_powerfactor,EM_VALUE.D_Phase_parameter.d_active_powerfactor);
-            //log_print2(0X05,"Re-Factor: %.2f, %.2f, %.2f, %.2f\r\n",EM_VALUE.A_Phase_parameter.a_reactive_powerfactor,EM_VALUE.B_Phase_parameter.b_reactive_powerfactor,EM_VALUE.C_Phase_parameter.c_reactive_powerfactor,EM_VALUE.D_Phase_parameter.d_reactive_powerfactor);
-
-            //log_print2(0X05,"FREQ: %.2f, %.2f, %.2f",EM_VALUE.A_Phase_parameter.a_frequency,EM_VALUE.B_Phase_parameter.b_frequency,EM_VALUE.C_Phase_parameter.c_frequency);
-            //log_print2(0X05,"U-I: %.2f, %.2f, %.2f, %.2f\r\n",EM_VALUE.A_Phase_parameter.a_frequency,EM_VALUE.A_Phase_parameter.a_angle,EM_VALUE.B_Phase_parameter.b_angle,EM_VALUE.C_Phase_parameter.c_angle);
-        }
-        break;
-    }
-
-    memset(gs_RacCtrl.rev_Buf, 0, sizeof(gs_RacCtrl.rev_Buf));//æ¸…ç©ºé‡‡é›†æ•°æ®
-}
-
-//è¿›å…¥ä½åŠŸè€—ï¼Œæ¸…é™¤è®¡é‡ä¸´æ—¶æ•°æ®
-void clear_measurement_data(void)
-{
-    memset(&em_register.A_phase_power, 0, sizeof(A_phase_power_t));
-    memset(&em_register.B_phase_power, 0, sizeof(B_phase_power_t));
-    memset(&em_register.C_phase_power, 0, sizeof(C_phase_power_t));
-    memset(&em_register.D_phase_power, 0, sizeof(D_phase_power_t));
-
-    //æ¸…é™¤Aï¼ŒBï¼ŒCä¸‰ç›¸æ•°æ® ï¼ŒDé›¶çº¿æ•°æ®
-    memset(&EM_VALUE.A_Phase_parameter, 0, sizeof(A_Phase_parameter_t));
-    memset(&EM_VALUE.B_Phase_parameter, 0, sizeof(B_Phase_parameter_t));
-    memset(&EM_VALUE.C_Phase_parameter, 0, sizeof(C_Phase_parameter_t));
-    memset(&EM_VALUE.D_Phase_parameter, 0, sizeof(D_Phase_parameter_t));
-
-    three_phase_angle_flag = 0;
-    only_APhy_flag = 0;
-    only_BPhy_flag = 0;
-    only_CPhy_flag = 0;
-    em_register.A_phase_power.am_diretct = 2;
-    em_register.B_phase_power.am_diretct = 2;
-    em_register.C_phase_power.am_diretct = 2;
-}
-
-uint8_t Balance_Date_flag = 0;
-
-//void BroadcastWriteRaccoon(uint32_t Data,uint16_t Addr)
-//{
-//    uint8_t i;
-//    volatile uint8_t ucSum;
-//
-//    gs_RacCtrl.sen_Buf[0] = 0x7d;
-//    gs_RacCtrl.sen_Buf[1] = (uint8_t)((Addr&0x0f00)>>4)+RacBroadcast;
-//    gs_RacCtrl.sen_Buf[2] = (uint8_t)(Addr&0x00ff);
-//
-//    gs_RacCtrl.sen_Buf[3] = (uint8_t)(Data&0x000000ff);
-//    gs_RacCtrl.sen_Buf[4] = (uint8_t)((Data&0x0000ff00)>>8);
-//    gs_RacCtrl.sen_Buf[5] = (uint8_t)((Data&0x00ff0000)>>16);
-//    gs_RacCtrl.sen_Buf[6] = (uint8_t)((Data&0xff000000)>>24);
-//    //è®¡ç®—æ ¡éªŒå’Œ
-//    gs_RacCtrl.sen_Buf[7] =  gs_RacCtrl.sen_Buf[0];
-//    for(i=1;i<7;i++)
-//    {
-//        gs_RacCtrl.sen_Buf[7] += gs_RacCtrl.sen_Buf[i];
-//    }
-//
-//    gs_RacCtrl.sen_Buf[7]  = ~gs_RacCtrl.sen_Buf[7];
-//    gs_RacCtrl.sen_Buf[7]  = gs_RacCtrl.sen_Buf[7]+0x33;
-
-//    PHACtrlEnable();                //3è·¯å‘é€å‡å¼€å¯ zyj 11.4
-//    PHBCtrlEnable();
-//    PHCCtrlEnable();
-
-//    gs_RacCtrl.ucStatus=Rac_Send;       //è¿›å…¥å‘é€çŠ¶æ€
-//    gs_RacCtrl.ucSendLen=8;
-//    gs_RacCtrl.ucSendPoint=0;
-//    gs_RacCtrl.ucRevLen=0;
-//    gs_RacCtrl.ucRevPoint=0;
-//    gs_RacPhy.uc_Uartstat |= flgEtBwrite;
-//    //V9260Start_Send();                  //å¼€å¯å‘é€
-//    Uart5_Transmit();   //å°†ç»„çš„åŒ…é€šè¿‡ä¸²å£5å‘é€æ•°æ®
-//
-//		WDT_Clear();
-//    Delay_ms(30);
-//
-//    gs_RacPhy.uc_Uartstat &= ~flgEtBwrite;
-//    //Clashout();
-//
-//    PHACtrlDisable();
-//    PHBCtrlDisable();
-//    PHCCtrlDisable();
-//}
-
-
-
-
-//float Cal_RealPHDat(uint32_t ul_ZXDatReg, uint32_t ul_ZXDat, uint32_t ul_PHDat, uint32_t T8Baud)
-//{
-//  static float tmp;
-//
-//  tmp = (float)ul_PHDat - ((float)ul_ZXDat*512 / (float)((int32_t)ul_ZXDat - (int32_t)ul_ZXDatReg));
-//
-////  tmp = tmp * 20 / ((float)T8Baud / 5376 * 128);
-//  tmp = tmp / ((float)T8Baud * Actual_BAUDRate/ 26214400);
-//
-//  return tmp;
-//}
-
-//float Cal_RealSample(uint32_t ul_hz)
-//{
-//  float tmp;
-//
-//  tmp = 327680000 / (float)ul_hz;
-//
-//  return tmp;
-//}
-
-
-
-uint8_t ReadRaccoon(uint16_t Addr, uint8_t num, uint8_t Phyadd)
-{
-    uint8_t i;
-    volatile uint8_t ucSum;
-
-    gs_RacCtrl.sen_Buf[0] = 0x7d;
-
-    gs_RacCtrl.sen_Buf[1] = (uint8_t)((Addr & 0x0f00) >> 4) + RacRead; //V9240æ²¡æœ‰ç‰‡é€‰åœ°å€ï¼Œé»˜è®¤0ï¼›zyj 11.4
-    gs_RacCtrl.sen_Buf[2] = (uint8_t)(Addr & 0x00ff);
-
-    gs_RacCtrl.sen_Buf[3] = num;                   //numï¼šéœ€è¦è¯»å–å¤šå°‘å­—çš„å†…å®¹
-    gs_RacCtrl.sen_Buf[4] = 0;
-    gs_RacCtrl.sen_Buf[5] = 0;
-    gs_RacCtrl.sen_Buf[6] = 0;
-    gs_RacCtrl.sen_Buf[7] = 0;                    //sum æ¸…é›¶
-
-    for(i = 0; i < 7; i++)
-    {
-        gs_RacCtrl.sen_Buf[7] += gs_RacCtrl.sen_Buf[i];
-    }
-
-    gs_RacCtrl.sen_Buf[7]  = ~gs_RacCtrl.sen_Buf[7];
-    gs_RacCtrl.sen_Buf[7]  = gs_RacCtrl.sen_Buf[7] + 0x33;
-
-    switch(Phyadd)          //GPIOæ§åˆ¶V9240é€šä¿¡ å¼€å¯ zyj 11.4
-    {
-        case APhy:
-            PHACtrlEnable();
-            break;
-
-        case BPhy:
-            PHBCtrlEnable();
-            break;
-
-        case CPhy:
-            PHCCtrlEnable();
-            break;
-
-        case DPhy:
-            PHDCtrlEnable();
-            break;
-    }
-
-    gs_RacCtrl.ucStatus = Rac_Send;     //è¿›å…¥å‘é€çŠ¶æ€
-
-    gs_RacCtrl.ucSendLen = 8;
-    gs_RacCtrl.ucSendPoint = 0;
-    gs_RacCtrl.ucRevLen = (num * 4) +4;
-    gs_RacCtrl.ucRevPoint = 0;
-    gs_RacPhy.uc_Uartstat |= flgEtread;
-    gs_RacPhy.uc_Phystat = Phyadd;//å˜æ›´çŠ¶æ€
-
-    Uart5_Transmit();
-
-    WDT_Clear();
-    Delay_ms(30);//å»¶æ—¶30MS
-
-    ucSum = 0;
-
-    for(i = 0; i < (num * 4) +3; i++)      //è¯»å–ä¸è¶…è¿‡255ä¸ªå­—èŠ‚
-    {
-        ucSum += gs_RacCtrl.rev_Buf[i];
-    }
-
-    ucSum = ~ucSum;
-    ucSum += 0x33;
-    //Clashout();
-
-    switch(Phyadd)          //GPIOæ§åˆ¶V9240é€šä¿¡ å…³é—­ zyj 11.4
-    {
-        case APhy:
-            PHACtrlDisable();
-            break;
-
-        case BPhy:
-            PHBCtrlDisable();
-            break;
-
-        case CPhy:
-            PHCCtrlDisable();
-            break;
-
-        case DPhy:
-            PHDCtrlDisable();
-            break;
-    }
-
-    if(gs_RacCtrl.rev_Buf[num * 4 + 3] == ucSum)
-    {
-        return true;
-    }
-    else
-    {
-        return false;
-    }
-}
-
-
-
-
-/**********************************************************************
-**å‡½æ•°åŸå‹:	void ABCPhase_status_reset(void)
-**å‡½æ•°ä½œç”¨:	å„ç›¸æ£€æµ‹æ­£å¸¸æ—¶é‡ç½®çŠ¶æ€
-**å…¥å£å‚æ•°:	æ— 
-**å‡ºå£å‚æ•°:	æ— 
-************************************************************************/
-void ABCPhase_status_reset(void)
-{
-    if(gs_RacPhy.uc_Phystat == APhy) //Aç›¸
-    {
-        gs_RacCtrl.a_rev_wait = 0;
-        APhy_power_flag = 1;//Aç›¸ä¸Šç”µ
-        only_APhy_flag = 1;
-        product_process(2, 10060, 1); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºæˆåŠŸ
-    }
-    else if(gs_RacPhy.uc_Phystat == BPhy)  //Bç›¸
-    {
-        gs_RacCtrl.b_rev_wait = 0;
-        BPhy_power_flag = 1;//Bç›¸ä¸Šç”µ
-        only_BPhy_flag = 1;
-        product_process(2, 10061, 1); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºæˆåŠŸ
-    }
-    else if(gs_RacPhy.uc_Phystat == CPhy)  //Cç›¸
-    {
-        gs_RacCtrl.c_rev_wait = 0;
-        CPhy_power_flag = 1;//Cç›¸ä¸Šç”µ
-        only_CPhy_flag = 1;
-        product_process(2, 10062, 1); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºæˆåŠŸ
-    }
-    else if(gs_RacPhy.uc_Phystat == DPhy)  //é›¶çº¿
-    {
-        gs_RacCtrl.d_rev_wait = 0;
-//		DPhy_power_flag = 1;//Dç›¸ä¸Šç”µ
-//		if(EM_VALUE.D_Phase_parameter.Id > 0.028){
-//			only_DPhy_flag = 1;
-//		}else{
-//			only_DPhy_flag = 0;
+//		case em_jb_data:
+//		{
+////			memcpy(&JB_REG_PARAM_DATA, &data_result->JB_Param_Data, sizeof(JB_REG_PARAM_DATA));
 //		}
-        product_process(2, 10063, 1); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºæˆåŠŸ
+//		return (true);
+//
+        case em_flag_data:
+        {
+            memcpy(&Three_phase_data.Alarm.alarm_write, &data_result->Write.WriteAlarm, sizeof(Three_phase_data.Alarm.alarm_write));
+        }
+
+        return (true);
+
+        default:
+            break;
     }
 
-    if(only_APhy_flag == 1 && only_BPhy_flag == 1 && only_CPhy_flag == 1)
-    {
-        ABCPhy_flag = 1;
-    }
-    else
-    {
-        ABCPhy_flag = 0;
-    }
+    return (false);
 }
 
-/**********************************************************************
-**å‡½æ•°åŸå‹:	void ABCPhase_status_check(void)
-**å‡½æ•°ä½œç”¨:	å½“æŸä¸€ç›¸é‡‡æ ·è¶…æ—¶ï¼Œåˆ™å˜æ›´çŠ¶æ€ï¼ŒåŒæ—¶åšç›¸å…³å¤„ç†ï¼Œç¡®ä¿å…¶ä»–ç›¸ä½æ­£å¸¸å·¥ä½œ
-**å…¥å£å‚æ•°:	æ— 
-**å‡ºå£å‚æ•°:	æ— 
-************************************************************************/
-void ABCPhase_status_check(void)
+
+
+/******************************************* ·ÑÂÊ¸üĞÂ´¦Àí *********************************************/
+// ÒÀ¾İdlms ·ÑÂÊÊ±¼ä¶ÎµÄÊ±¼ä½øĞĞ·ÑÂÊÇĞ»»
+uint8_t current_rate;	// µ±Ç°·ÑÂÊ
+void dlms_rate_str_change(void)
 {
-    if(gs_RacPhy.uc_Phystat == APhy) //Aç›¸
+	// ÅĞ¶Ï rateÖĞµÄÊ±¼ä¶Î, ÅĞ¶ÏÊÇ·ñÒªÇĞ»»·ÑÂÊ
+    struct tm * tmp_time;
+    struct tm * tmp_next_time;
+    int traffic_index;
+
+	// ·ÑÂÊÊ±¼ä¶ÎÅÅĞò
+    int arrLen = sizeof(ACTIVE_DAY_PROFILE_ACTIONS1) / sizeof(ACTIVE_DAY_PROFILE_ACTIONS1[0]);
+	// ÓĞĞ§µÄ·ÑÂÊÊıÁ¿
+    uint8_t traffic_num = MainData.tariff_info.traffic_nums; 
+	// µ±Ç°µÄÊµÊ±Ê±¼ä¶Î
+    uint8_t current_hour = clock1.time.value.tm_hour; 
+
+    for( traffic_index = 0 ; traffic_index < traffic_num; traffic_index++)
     {
-        gs_RacCtrl.a_rev_wait++;
+		// »ñÈ¡µ±Ç°±éÀúµÄ±È½ÏÊ±¼ä¶Î
+        tmp_time = &ACTIVE_DAY_PROFILE_ACTIONS1[traffic_index].startTime.value; // ±éÀúÊ±¼ä·ÑÂÊ¶Î
 
-        if(gs_RacCtrl.a_rev_wait >= 3) //Aç›¸é‡‡æ ·è¶…æ—¶ï¼Œæ‰ç”µ
+		// »ñÈ¡ÏÂÒ»¸ö±È½ÏÊ±¼ä¶Î
+        if(traffic_index + 1 == traffic_num )
         {
-            only_APhy_flag = 0;//å˜æ›´ç›¸ä½çŠ¶æ€
-            APhy_power_flag = 0;//Aç›¸ä½æ–­ç”µ
-
-            product_process(2, 10060, 0); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºå¤±è´¥
-            memset(&em_register.A_phase_power, 0, sizeof(A_phase_power_t));//å˜æ›´é‡‡æ ·æ•°æ®
-            memset(&EM_VALUE.A_Phase_parameter, 0, sizeof(A_Phase_parameter_t));//å˜æ›´è®¡é‡æ•°æ®
+            tmp_next_time = &ACTIVE_DAY_PROFILE_ACTIONS1[0].startTime.value;
+        }
+        else
+        {
+            tmp_next_time = &ACTIVE_DAY_PROFILE_ACTIONS1[traffic_index + 1].startTime.value;
         }
 
-        //log_print2(0X05,"a_rev_wait:[%d]\r\n",gs_RacCtrl.a_rev_wait);
-    }
-    else if(gs_RacPhy.uc_Phystat == BPhy)  //Bç›¸
-    {
-        gs_RacCtrl.b_rev_wait++;
-
-        if(gs_RacCtrl.b_rev_wait >= 3) //Bç›¸é‡‡æ ·è¶…æ—¶ï¼Œæ‰ç”µ
+        if( traffic_index + 1 != traffic_num )
         {
-            only_BPhy_flag = 0;//å˜æ›´ç›¸ä½çŠ¶æ€
-            BPhy_power_flag = 0;//Bç›¸ä½æ–­ç”µ
-
-            product_process(2, 10061, 0); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºå¤±è´¥
-            memset(&em_register.B_phase_power, 0, sizeof(B_phase_power_t));//å˜æ›´é‡‡æ ·æ•°æ®
-            memset(&EM_VALUE.B_Phase_parameter, 0, sizeof(B_Phase_parameter_t));//å˜æ›´è®¡é‡æ•°æ®
+            // Õı³£¼ä¸ôÊ±¼ä¶Î±È½Ï
+            if( current_hour >= tmp_time->tm_hour &&  current_hour < tmp_next_time->tm_hour )
+            {
+                //  µ±Ç°Ê±¼ä´¦ÓÚÁ½¸ö±È½ÏÊ±¼ä¶ÎÖĞ¼ä
+                current_rate = traffic_index + 1;
+                break;        // ÕÒµ½¶ÔÓ¦·ÑÂÊ, Ö±½ÓÍË³öÑ­»·
+            }
+            else
+            {
+                // µ±Ç°Ê±¼ä²»ÔÚ±È½ÏÊ±¼ä¶ÎÖĞ¼ä
+                continue; // ½øĞĞÏÂÒ»´Î±È½Ï
+            }
         }
-
-        //log_print2(0X05,"b_rev_wait:[%d]\r\n",gs_RacCtrl.b_rev_wait);
-    }
-    else if(gs_RacPhy.uc_Phystat == CPhy)  //Cç›¸
-    {
-        gs_RacCtrl.c_rev_wait++;
-
-        if(gs_RacCtrl.c_rev_wait >= 3) //Cç›¸é‡‡æ ·è¶…æ—¶ï¼Œæ‰ç”µ
+        else
         {
-            only_CPhy_flag = 0;//å˜æ›´ç›¸ä½çŠ¶æ€
-            CPhy_power_flag = 0;//Cç›¸ä½æ–­ç”µ
-
-            product_process(2, 10062, 0); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºå¤±è´¥
-            memset(&em_register.C_phase_power, 0, sizeof(C_phase_power_t));//å˜æ›´é‡‡æ ·æ•°æ®
-            memset(&EM_VALUE.C_Phase_parameter, 0, sizeof(C_Phase_parameter_t));//å˜æ›´è®¡é‡æ•°æ®
+            // ´¦ÓÚ×îºóÒ»¸öÊ±¼ä¶Î±È½Ï, ²»ÓÃ±È½ÏÖ±½Ó¾ÍÊÇËû
+            current_rate = traffic_index + 1;
         }
-
-        //log_print2(0X05,"c_rev_wait:[%d]\r\n",gs_RacCtrl.c_rev_wait);
     }
-    else if(gs_RacPhy.uc_Phystat == DPhy)  //é›¶çº¿
-    {
-        gs_RacCtrl.d_rev_wait++;
-
-        if(gs_RacCtrl.d_rev_wait >= 3) //é›¶çº¿é‡‡æ ·è¶…æ—¶ï¼Œæ‰ç”µ
-        {
-            //only_DPhy_flag = 0;//å˜æ›´ç›¸ä½çŠ¶æ€
-            DPhy_power_flag = 0;//é›¶çº¿æ–­ç”µ
-
-            product_process(2, 10063, 0); //å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºå¤±è´¥
-            memset(&em_register.D_phase_power, 0, sizeof(D_phase_power_t));//å˜æ›´é‡‡æ ·æ•°æ®
-            memset(&EM_VALUE.D_Phase_parameter, 0, sizeof(D_Phase_parameter_t));//å˜æ›´è®¡é‡æ•°æ®
-        }
-
-        //log_print2(0X05,"d_rev_wait:[%d]\r\n",gs_RacCtrl.d_rev_wait);
-    }
-
-    if(only_APhy_flag == 1 && only_BPhy_flag == 1 && only_CPhy_flag == 1)
-    {
-        ABCPhy_flag = 1;
-    }
-    else
-    {
-        ABCPhy_flag = 0;
-    }
-
-//		//å½“ä¸‰ç›¸å‡ä¸æ­£å¸¸æ—¶ï¼Œåˆ¤æ–­ä¸ºå¯åŠ¨åˆå§‹åŒ–å¼‚å¸¸ï¼Œè®¡é‡é‡æ–°init
-    if(APhy_power_flag == 0 && BPhy_power_flag == 0 && CPhy_power_flag == 0)
-    {
-        three_pha_em_init();  //è®¡é‡åˆå§‹åŒ–
-        //log_print2(0X05,"ABC-offline,reset\r\n");
-    }
+	sprintf((char*)&dlms_data_data.current_rate[0], "RATE%d", current_rate);
 }
 
-/**********************************************************************
-**å‡½æ•°åŸå‹:	void ABCPhase_T8BAUD_read(void)
-**å‡½æ•°ä½œç”¨:	T8å¯„å­˜å™¨é‡‡æ ·
-**å…¥å£å‚æ•°:	æ— 
-**å‡ºå£å‚æ•°:	æ— 
-************************************************************************/
-//bool ABCPhase_T8BAUD_read(void) {
-//	 PHACtrlDisable();
-//   PHBCtrlDisable();
-//   PHCCtrlDisable();
-//	 PHDCtrlDisable();
-//
-//  if(ReadRaccoon(T8BAUD, 5, APhy))
-//	{
-//		ABCPhase_status_reset();
-//	}else{
-//		ABCPhase_status_check();
-//		//log_print2(0X05,"a-timout\r\n");
-//	}
-//
-//	if(ReadRaccoon(T8BAUD, 5, BPhy))
-//	{
-//		ABCPhase_status_reset();
-//	}else{
-//		ABCPhase_status_check();
-//		//log_print2(0X05,"b-timout\r\n");
-//	}
-//
-//	if(ReadRaccoon(T8BAUD, 5, CPhy))
-//	{
-//		ABCPhase_status_reset();
-//	}else{
-//		ABCPhase_status_check();
-//		//log_print2(0X05,"c-timout\r\n");
-//	}
-//
-//	if(ReadRaccoon(T8BAUD, 5, DPhy))
-//	{
-//		ABCPhase_status_reset();
-//	}else{
-//		ABCPhase_status_check();
-//		//log_print2(0X05,"d-timout\r\n");
-//	}
-//
-//	return true;
-//}
-
-
-
-Read_ABC_Phase_t Read_ABC_Phase = A;
-/**********************************************************************
-**å‡½æ•°åŸå‹:	void ABCPhase_data_read(void)
-**å‡½æ•°ä½œç”¨:	ç”µèƒ½é‡‡é›†
-**å…¥å£å‚æ•°:	æ— 
-**å‡ºå£å‚æ•°:	æ— 
-************************************************************************/
-bool ABCPhase_data_read(void)
-{
-    bool flag = false;
-    Word32 TempValue;
-    PHACtrlDisable();//å…³é—­Aç›¸é€šé“
-    PHBCtrlDisable();//å…³é—­Bç›¸é€šé“
-    PHCCtrlDisable();//å…³é—­Cç›¸é€šé“
-    PHDCtrlDisable();//å…³é—­Dç›¸é€šé“
-
-    switch (Read_ABC_Phase)
-    {
-        case A:
-            if(ReadRaccoon(SysSts, 1, APhy))
-            {
-                memcpy((uint8_t*)TempValue.byte, gs_RacCtrl.rev_Buf + 3, 4);
-
-                if( TempValue.lword & EBIT2)  //CHKERRä½
-                {
-                    //log_print2(0X05,"a-poweron\r\n");
-                    UpdateRaccoonParaABC(APhy);
-                }
-
-                ABCPhase_status_reset();
-                ReadRaccoonInt(PAAVG, 17, APhy); // è¯»å–ç”µé‡
-                flag = true;
-            }
-            else
-            {
-                flag = false;
-                ABCPhase_status_check();//çŠ¶æ€æ£€æŸ¥å˜æ›´
-                //log_print2(0X05,"a-poweroff\r\n");
-            }
-
-            Read_ABC_Phase = B; // è½¬æ¢åˆ°Bç›¸
-            break;
-
-        case B:
-            if(ReadRaccoon(SysSts, 1, BPhy))
-            {
-                memcpy((uint8_t*)TempValue.byte, gs_RacCtrl.rev_Buf + 3, 4);
-
-                if( TempValue.lword & EBIT2)  //CHKERRä½
-                {
-                    //log_print2(0X05,"b-poweron\r\n");
-                    UpdateRaccoonParaABC(BPhy);
-                }
-
-                ABCPhase_status_reset();
-                ReadRaccoonInt(PAAVG, 17, BPhy);
-                flag = true;
-            }
-            else
-            {
-                flag = false;
-                ABCPhase_status_check();
-                //log_print2(0X05,"b-poweroff\r\n");
-            }
-
-            Read_ABC_Phase = C; // è½¬æ¢åˆ°Cç›¸
-            break;
-
-        case C:
-            if(ReadRaccoon(SysSts, 1, CPhy))
-            {
-                memcpy((uint8_t*)TempValue.byte, gs_RacCtrl.rev_Buf + 3, 4);
-
-                if( TempValue.lword & EBIT2)  //CHKERRä½
-                {
-                    //log_print2(0X05,"c-poweron\r\n");
-                    UpdateRaccoonParaABC(CPhy);
-                }
-
-                ABCPhase_status_reset();
-                ReadRaccoonInt(PAAVG, 17, CPhy);
-                flag = true;
-            }
-            else
-            {
-                flag = false;
-                ABCPhase_status_check();
-                //log_print2(0X05,"c-poweroff\r\n");
-            }
-
-            Read_ABC_Phase = D; // è½¬æ¢åˆ°Dç›¸
-            break;
-
-        case D:
-            if(ReadRaccoon(SysSts, 1, DPhy))
-            {
-                memcpy((uint8_t*)TempValue.byte, gs_RacCtrl.rev_Buf + 3, 4);
-
-                if( TempValue.lword & EBIT2)  //CHKERRä½
-                {
-                    //log_print2(0X05,"d-poweron\r\n");
-                    UpdateRaccoonParaABC(DPhy);
-                }
-
-                ABCPhase_status_reset();
-                ReadRaccoonInt(PAAVG, 17, DPhy);
-                flag = true;
-            }
-            else
-            {
-                flag = false;
-                ABCPhase_status_check();
-                //log_print2(0X05,"d-poweroff\r\n");
-            }
-
-            Read_ABC_Phase = A; // è½¬æ¢åˆ°Aç›¸
-            break;
-
-
-    }
-
-    return flag;
-}
-extern void three_pha_puse_process(void);
-uint8_t reinit_sum;
-
-/**********************************************************************
-**å‡½æ•°åŸå‹:	void three_pha_check(void)
-**å‡½æ•°ä½œç”¨:	ç”µèƒ½é‡‡é›†æµç¨‹
-**å…¥å£å‚æ•°:	æ— 
-**å‡ºå£å‚æ•°:	æ— 
-************************************************************************/
-void three_pha_check()
-{
-    switch (three_phase_process)
-    {
-//						case three_phase_power_t8buad:
-//						{
-//							ABCPhase_T8BAUD_read();
-//							three_phase_process = three_phase_data_read;
-//						}
-//						break;
-
-        case three_phase_data_read:
-        {
-            // æ•°æ®è·å–
-            if(ABCPhase_data_read()) //ä¸‰ç›¸ç”µå‹ç”µæµåŠŸç‡å¯„å­˜å™¨æ•°æ®è¯»å–
-            {
-                three_phase_process = three_phase_data_recv;
-            }
-
-        }
-        break;
-
-        case three_phase_data_recv:
-        {
-            // æ•°æ®æ ¡éªŒ
-            if(gs_RacCtrl.ucStatus != Rac_WaitPro &&  uw_Delay_Pha_1ms > 0) //æ¥æ”¶æœªå®Œæˆ,ç­‰å¾…
-            {
-                break;
-            }
-
-            uint8_t ucSum = 0;
-
-            for(i = 0; i < (17 * 4) +3; i++)      //è¯»å–ä¸è¶…è¿‡255ä¸ªå­—èŠ‚
-            {
-                ucSum += gs_RacCtrl.rev_Buf[i];
-            }
-
-            ucSum = ~ucSum;
-            ucSum += 0x33;
-
-            if(gs_RacCtrl.rev_Buf[17 * 4 + 3] == ucSum)
-            {
-                three_phase_process = three_phase_power_acqure;//è§£ææ•°æ®
-                //ABCPhase_status_reset();//é‡ç½®è®¡æ•°çŠ¶æ€
-                product_process(2, 1006, 1);															//å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºæˆåŠŸ
-            }
-            else
-            {
-                //ABCPhase_status_check();//è¶…æ—¶å¤„ç†
-                three_phase_process = three_phase_data_read;//ç»§ç»­è¯»ä¸‹ä¸€ç›¸
-                product_process(2, 1006, 0);															//å˜æ›´æ£€æµ‹çŠ¶æ€ä¸ºå¤±è´¥
-            }
-        }
-        break;
-
-        case three_phase_power_acqure:
-        {
-            // å¾—åˆ°å®é™…æ•°æ®
-
-            ABCPhase_power_acqure(gs_RacPhy.uc_Phystat);            //ä¸‰ç›¸ç”µå‹ç”µæµè¯»å–
-
-            if(gs_RacPhy.uc_Phystat == DPhy) //Dç›¸æ£€æµ‹
-            {
-                three_phase_process = three_phase_Phase_detect;
-            }
-            else
-            {
-                three_phase_process = three_phase_data_read;
-            }
-        }
-        break;
-
-        case three_phase_Phase_detect:
-        {
-            LCD_special();//UIè§’åº¦åˆ·æ–°
-            screen_display_icon();//å±å¹•å›¾æ ‡åˆ·æ–°
-
-
-            three_pha_energy(0);  //ç”¨ç”µé‡
-
-            three_phase_process = three_phase_rate_set;
-        }
-        break;
-
-        case three_phase_rate_set:
-        {
-            three_pha_rate_set();  //è´¹ç‡è®¾ç½®
-            three_phase_process = three_phase_maxdemand;
-        }
-        break;
-
-        case three_phase_maxdemand:
-        {
-            three_pha_max_demad();  //æœ€å¤§éœ€é‡
-            three_phase_process = three_phase_bypass;
-        }
-        break;
-
-        case three_phase_bypass:
-        {
-            bypass_detection(); //æ—è·¯æ£€æµ‹
-            three_phase_process = three_phase_reversal;
-        }
-        break;
-
-        case three_phase_reversal:
-        {
-            current_reversal_detection(); //åå‘ç”µæµæ£€æµ‹
-            three_phase_process = max_demand_screen;
-        }
-        break;
-
-        case max_demand_screen:
-        {
-            max_demand_screen_data_obtain();//æœ€å¤§éœ€é‡å±å¹•è½®æ˜¾æ•°æ®è·å–
-            three_phase_process = three_phase_data_read;
-        }
-        break;
-
-
-    }
-
-
-}

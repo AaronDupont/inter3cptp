@@ -1,9 +1,9 @@
 /*****************************************************************************************************
-****å…¬å¸åç§°ï¼šâ– æ— é”¡ä¸­ä»ªæ™ºèƒ½ç§‘æŠ€æœ‰é™å…¬å¸
-****æ–‡ä»¶åç§°ï¼šâ– maindata.h
-****æ‘˜    è¦ï¼šâ– æ‰€æœ‰å‚æ•°(å¤´æ–‡ä»¶)
-****ä½œ	  è€…ï¼šâ– å­™å£®
-****è”ç³»æ–¹å¼ï¼šâ– 182 xxxx xxxx
+****¹«Ë¾Ãû³Æ£º¡öÎÞÎýÖÐÒÇÖÇÄÜ¿Æ¼¼ÓÐÏÞ¹«Ë¾
+****ÎÄ¼þÃû³Æ£º¡ömaindata.h
+****Õª    Òª£º¡öËùÓÐ²ÎÊý(Í·ÎÄ¼þ)
+****×÷	  Õß£º¡öËï×³
+****ÁªÏµ·½Ê½£º¡ö182 xxxx xxxx
 ******************************************************************************************************/
 #ifndef __DATALAYER_H
 #define __DATALAYER_H
@@ -11,12 +11,12 @@
 #include "eeprom.h"
 
 /*****************************************************************************
-** \brief	DEBUG æ¨¡å¼
+** \brief	DEBUG Ä£Ê½
 *****************************************************************************/
 #define MAINDATA_DEBUG
 
 /*****************************************************************************
-** \brief	log æ‰“å°å‡½æ•°
+** \brief	log ´òÓ¡º¯Êý
 *****************************************************************************/
 //#ifdef MAINDATA_DEBUG
 //#define maindata_log_printf(...)  \
@@ -28,17 +28,17 @@
 //#endif
 
 /*****************************************************************************
-** \brief	å¸¸é‡å£°æ˜Ž
+** \brief	³£Á¿ÉùÃ÷
 *****************************************************************************/
 // clang-format off
-#define	EEPROM_KEYWORD				0X1F	//å¯†é’¥å…³é”®å­—
+#define	EEPROM_KEYWORD				0X1F	//ÃÜÔ¿¹Ø¼ü×Ö
 
-#define	DATALAYER_EEPROM_BYTES			255		//å•æ¡å­˜å‚¨è¯»å–æœ€å¤§å­—èŠ‚æ•°ï¼Œé’ˆå¯¹ maindata_operation å‡½æ•°
+#define	DATALAYER_EEPROM_BYTES			255		//µ¥Ìõ´æ´¢¶ÁÈ¡×î´ó×Ö½ÚÊý£¬Õë¶Ô maindata_operation º¯Êý
 
 // clang-format on
 
 /*****************************************************************************
-** \brief	æ•°æ®å­˜å‚¨è¯»å–å’Œå†™å…¥
+** \brief	Êý¾Ý´æ´¢¶ÁÈ¡ºÍÐ´Èë
 *****************************************************************************/
 // clang-format off
 #define	DataLayer_storage_init			eeprom_init			//myflash_init
@@ -47,14 +47,14 @@
 // clang-format on
 
 /*****************************************************************************
-** \brief	å…¨å±€æœ‰æ•ˆæ•°æ®
+** \brief	È«¾ÖÓÐÐ§Êý¾Ý
 *****************************************************************************/
 
 /*****************************************************************************
-** \brief	æ•°æ®é•¿åº¦å®šä¹‰
+** \brief	Êý¾Ý³¤¶È¶¨Òå
 *****************************************************************************/
 
-#define EEPROM_CHECK_LEN 1+1		//1ä½ADD8+1ä½æ ‡è¯†ç¬¦0x1F
+#define EEPROM_CHECK_LEN 1+1		//1Î»ADD8+1Î»±êÊ¶·û0x1F
 
 #define DATA_LEN_1BYTE		1+EEPROM_CHECK_LEN
 #define DATA_LEN_2BYTE		2+EEPROM_CHECK_LEN
@@ -69,10 +69,10 @@
 #define DATA_LEN_32BYTE		32+EEPROM_CHECK_LEN
 #define DATA_LEN_64BYTE		64+EEPROM_CHECK_LEN
 /*****************************************************************************
-** \brief	EEPROMå­˜å‚¨åœ°å€		configuration	sector   é…ç½®æ‰‡åŒº
-** \brief	åœ°å€ï¼š		0X0000-0X1FFF 
-** \brief æ ¡éªŒï¼š		ADD8 + å…³é”®å­—0X1F
-** \brief é•¿åº¦ï¼š		
+** \brief	EEPROM´æ´¢µØÖ·		configuration	sector   ÅäÖÃÉÈÇø
+** \brief	µØÖ·£º		0X0000-0X1FFF 
+** \brief Ð£Ñé£º		ADD8 + ¹Ø¼ü×Ö0X1F
+** \brief ³¤¶È£º		
 *****************************************************************************/    
 #define CONFIGURATION_SECTOR_ADDR	0x0008
 #define	CONFIGURATION_SECTOR_END_ADDR 0X1FFF
@@ -83,177 +83,177 @@
 #define LOGIC_NAME_ADDR				METER_NUM_ADDR+METER_NUM_LEN	//
 #define LOGIC_NAME_LEN				DATA_LEN_16BYTE								//
 
-#define MCP_ADDR				LOGIC_NAME_ADDR+LOGIC_NAME_LEN	//meter calibration parameters  æ ¡è¡¨å‚æ•°
+#define MCP_ADDR				LOGIC_NAME_ADDR+LOGIC_NAME_LEN	//meter calibration parameters  Ð£±í²ÎÊý
 #define MCP_LEN					DATA_LEN_64BYTE								//
 
-#define	CONFIGURATION_SECTOR_LAST_ADDR 			MCP_ADDR+MCP_LEN					//å°¾åœ°å€
+#define	CONFIGURATION_SECTOR_LAST_ADDR 			MCP_ADDR+MCP_LEN					//Î²µØÖ·
 
 #if CONFIGURATION_SECTOR_LAST_ADDR>=CONFIGURATION_SECTOR_END_ADDR
 	#error	configuration	sector overflow
 #endif
 
 /*****************************************************************************
-** \brief	EEPROMå­˜å‚¨åœ°å€		meter data sector   è¡¨æ•°æ®æ‰‡åŒº
-** \brief	åœ°å€ï¼š		0X2000-03FFF 
-** \brief æ ¡éªŒï¼š		ADD8 + å…³é”®å­—0X1F
-** \brief é•¿åº¦ï¼š		
+** \brief	EEPROM´æ´¢µØÖ·		meter data sector   ±íÊý¾ÝÉÈÇø
+** \brief	µØÖ·£º		0X2000-03FFF 
+** \brief Ð£Ñé£º		ADD8 + ¹Ø¼ü×Ö0X1F
+** \brief ³¤¶È£º		
 *****************************************************************************/    
 #define METER_DATA_SECTOR_ADDR	0x2000
 #define METER_DATA_SECTOR_END_ADDR	0x3FFF
 
-#define TOTAL_ENERGY_ADDR				METER_DATA_SECTOR_ADDR		//æ€»åŠŸåœ°å€
+#define TOTAL_ENERGY_ADDR				METER_DATA_SECTOR_ADDR		//×Ü¹¦µØÖ·
 #define TOTAL_ENERGY_LEN				DATA_LEN_4BYTE						//
 
-#define	TOTAL_ACTIVE_ENERGY_ADDR				TOTAL_ENERGY_ADDR+TOTAL_ENERGY_LEN	//æœ‰åŠŸèƒ½é‡
+#define	TOTAL_ACTIVE_ENERGY_ADDR				TOTAL_ENERGY_ADDR+TOTAL_ENERGY_LEN	//ÓÐ¹¦ÄÜÁ¿
 #define	TOTAL_ACTIVE_ENERGY_LEN				DATA_LEN_4BYTE
 
-#define	TOTAL_REACTIVE_ENERGY_ADDR				TOTAL_ACTIVE_ENERGY_ADDR+TOTAL_ACTIVE_ENERGY_LEN	//æ— åŠŸèƒ½é‡
+#define	TOTAL_REACTIVE_ENERGY_ADDR				TOTAL_ACTIVE_ENERGY_ADDR+TOTAL_ACTIVE_ENERGY_LEN	//ÎÞ¹¦ÄÜÁ¿
 #define	TOTAL_REACTIVE_ENERGY_LEN				DATA_LEN_4BYTE
 
-#define	TOTAL_PASITIVE_ENERGY_ADDR				TOTAL_REACTIVE_ENERGY_ADDR+TOTAL_REACTIVE_ENERGY_LEN	//æ­£å‘èƒ½é‡
+#define	TOTAL_PASITIVE_ENERGY_ADDR				TOTAL_REACTIVE_ENERGY_ADDR+TOTAL_REACTIVE_ENERGY_LEN	//ÕýÏòÄÜÁ¿
 #define	TOTAL_PASITIVE_ENERGY_LEN				DATA_LEN_4BYTE
 
-#define	TOTAL_NEGATIVE_ENERGY_ADDR				TOTAL_PASITIVE_ENERGY_ADDR+TOTAL_PASITIVE_ENERGY_LEN	//æ­£å‘èƒ½é‡
+#define	TOTAL_NEGATIVE_ENERGY_ADDR				TOTAL_PASITIVE_ENERGY_ADDR+TOTAL_PASITIVE_ENERGY_LEN	//ÕýÏòÄÜÁ¿
 #define	TOTAL_NEGATIVE_ENERGY_LEN				DATA_LEN_4BYTE
 
 
-#define	PASITIVE_T1_POWER_ADDR				TOTAL_NEGATIVE_ENERGY_ADDR+TOTAL_NEGATIVE_ENERGY_LEN	//æ­£å‘T1åŠŸçŽ‡
+#define	PASITIVE_T1_POWER_ADDR				TOTAL_NEGATIVE_ENERGY_ADDR+TOTAL_NEGATIVE_ENERGY_LEN	//ÕýÏòT1¹¦ÂÊ
 #define	PASITIVE_T1_POWER_LEN				DATA_LEN_4BYTE
 
-#define	PASITIVE_T2_POWER_ADDR				PASITIVE_T1_POWER_ADDR+PASITIVE_T1_POWER_LEN	//æ­£å‘T2åŠŸçŽ‡
+#define	PASITIVE_T2_POWER_ADDR				PASITIVE_T1_POWER_ADDR+PASITIVE_T1_POWER_LEN	//ÕýÏòT2¹¦ÂÊ
 #define	PASITIVE_T2_POWER_LEN				DATA_LEN_4BYTE
 
-#define	PASITIVE_T3_POWER_ADDR				PASITIVE_T2_POWER_ADDR + PASITIVE_T2_POWER_LEN	//æ­£å‘T3åŠŸçŽ‡
+#define	PASITIVE_T3_POWER_ADDR				PASITIVE_T2_POWER_ADDR + PASITIVE_T2_POWER_LEN	//ÕýÏòT3¹¦ÂÊ
 #define	PASITIVE_T3_POWER_LEN				DATA_LEN_4BYTE
 
-#define	PASITIVE_T4_POWER_ADDR				PASITIVE_T3_POWER_ADDR + PASITIVE_T3_POWER_LEN	//æ­£å‘T4åŠŸçŽ‡
+#define	PASITIVE_T4_POWER_ADDR				PASITIVE_T3_POWER_ADDR + PASITIVE_T3_POWER_LEN	//ÕýÏòT4¹¦ÂÊ
 #define	PASITIVE_T4_POWER_LEN				DATA_LEN_4BYTE
 
-#define	OPERATION_DATA_TIME_ADDR					PASITIVE_T4_POWER_ADDR	+ PASITIVE_T4_POWER_LEN            //æ—¥æœŸæ—¶é—´ 
+#define	OPERATION_DATA_TIME_ADDR					PASITIVE_T4_POWER_ADDR	+ PASITIVE_T4_POWER_LEN            //ÈÕÆÚÊ±¼ä 
 #define	OPERATION_DATA_LEN					DATA_LEN_32BYTE	
 
-#define	OPERATION_MD_DATA_TIME_ADDR			OPERATION_DATA_TIME_ADDR	+ OPERATION_DATA_LEN		//æœ€å¤§éœ€é‡æ—¥æœŸ
+#define	OPERATION_MD_DATA_TIME_ADDR			OPERATION_DATA_TIME_ADDR	+ OPERATION_DATA_LEN		//×î´óÐèÁ¿ÈÕÆÚ
 #define	OPERATION_MD_DATA_LEN       DATA_LEN_32BYTE
 
-#define	OPERATION_MD_ADDR						OPERATION_MD_DATA_TIME_ADDR + OPERATION_MD_DATA_LEN//æœ€å¤§éœ€é‡åŠŸçŽ‡		
+#define	OPERATION_MD_ADDR						OPERATION_MD_DATA_TIME_ADDR + OPERATION_MD_DATA_LEN//×î´óÐèÁ¿¹¦ÂÊ		
 #define	OPERATION_MD_LEN            DATA_LEN_4BYTE
 
-#define	OPERATION_B1_MD_DATA_TIME_ADDR		OPERATION_MD_ADDR + OPERATION_MD_LEN				//B1æœ€å¤§éœ€é‡æ—¥æœŸæ—¶é—´
+#define	OPERATION_B1_MD_DATA_TIME_ADDR		OPERATION_MD_ADDR + OPERATION_MD_LEN				//B1×î´óÐèÁ¿ÈÕÆÚÊ±¼ä
 #define	OPERATION_B1_MD_DATA_LEN     DATA_LEN_32BYTE
 
-#define	OPERATION_B1_MD_ADDR					OPERATION_B1_MD_DATA_TIME_ADDR + OPERATION_B1_MD_DATA_LEN	//B1æœ€å¤§éœ€é‡åŠŸçŽ‡
+#define	OPERATION_B1_MD_ADDR					OPERATION_B1_MD_DATA_TIME_ADDR + OPERATION_B1_MD_DATA_LEN	//B1×î´óÐèÁ¿¹¦ÂÊ
 #define	OPERATION_B1_MD_LEN        DATA_LEN_4BYTE
 
-#define	OPERATION_B2_MD_DATA_TIME_ADDR			OPERATION_B1_MD_ADDR + OPERATION_B1_MD_LEN			//B2æœ€å¤§éœ€é‡æ—¥æœŸæ—¶é—´
+#define	OPERATION_B2_MD_DATA_TIME_ADDR			OPERATION_B1_MD_ADDR + OPERATION_B1_MD_LEN			//B2×î´óÐèÁ¿ÈÕÆÚÊ±¼ä
 #define	OPERATION_B2_MD_DATA_LEN      DATA_LEN_32BYTE
 
 
-#define	OPERATION_B2_MD_ADDR					OPERATION_B2_MD_DATA_TIME_ADDR + OPERATION_B2_MD_DATA_LEN//B2æœ€å¤§éœ€é‡åŠŸçŽ‡
+#define	OPERATION_B2_MD_ADDR					OPERATION_B2_MD_DATA_TIME_ADDR + OPERATION_B2_MD_DATA_LEN//B2×î´óÐèÁ¿¹¦ÂÊ
 #define	OPERATION_B2_MD_LEN         DATA_LEN_4BYTE
 	
-#define	OPERATION_PASITIVE_B1_POWER_ADDR			OPERATION_B2_MD_ADDR + 	OPERATION_B2_MD_LEN	//ä¸Š2æœˆæ­£å‘åŠŸçŽ‡
+#define	OPERATION_PASITIVE_B1_POWER_ADDR			OPERATION_B2_MD_ADDR + 	OPERATION_B2_MD_LEN	//ÉÏ2ÔÂÕýÏò¹¦ÂÊ
 #define	OPERATION_PASITIVE_B1_POWER_LEN       DATA_LEN_4BYTE
 
-#define	OPERATION_PASITIVE_B2_POWER_ADDR			OPERATION_PASITIVE_B1_POWER_ADDR + OPERATION_PASITIVE_B1_POWER_LEN			//ä¸Š4æœˆæ­£å‘åŠŸçŽ‡
+#define	OPERATION_PASITIVE_B2_POWER_ADDR			OPERATION_PASITIVE_B1_POWER_ADDR + OPERATION_PASITIVE_B1_POWER_LEN			//ÉÏ4ÔÂÕýÏò¹¦ÂÊ
 #define	OPERATION_PASITIVE_B2_POWER_LEN       DATA_LEN_4BYTE
 
-#define	OPERATION_PASITIVE_B3_POWER_ADDR			OPERATION_PASITIVE_B2_POWER_ADDR + 	OPERATION_PASITIVE_B2_POWER_LEN		//ä¸Š6æœˆæ­£å‘åŠŸçŽ‡
+#define	OPERATION_PASITIVE_B3_POWER_ADDR			OPERATION_PASITIVE_B2_POWER_ADDR + 	OPERATION_PASITIVE_B2_POWER_LEN		//ÉÏ6ÔÂÕýÏò¹¦ÂÊ
 #define	OPERATION_PASITIVE_B3_POWER_LEN       DATA_LEN_4BYTE
 
-#define	OPERATION_PASITIVE_B4_POWER_ADDR			OPERATION_PASITIVE_B3_POWER_ADDR + 	OPERATION_PASITIVE_B3_POWER_LEN		//ä¸Š8æœˆæ­£å‘åŠŸçŽ‡
+#define	OPERATION_PASITIVE_B4_POWER_ADDR			OPERATION_PASITIVE_B3_POWER_ADDR + 	OPERATION_PASITIVE_B3_POWER_LEN		//ÉÏ8ÔÂÕýÏò¹¦ÂÊ
 #define	OPERATION_PASITIVE_B4_POWER_LEN       DATA_LEN_4BYTE
 
-#define	OPERATION_PASITIVE_B5_POWER_ADDR			OPERATION_PASITIVE_B4_POWER_ADDR + OPERATION_PASITIVE_B4_POWER_LEN			//ä¸Š10æœˆæ­£å‘åŠŸçŽ‡
+#define	OPERATION_PASITIVE_B5_POWER_ADDR			OPERATION_PASITIVE_B4_POWER_ADDR + OPERATION_PASITIVE_B4_POWER_LEN			//ÉÏ10ÔÂÕýÏò¹¦ÂÊ
 #define	OPERATION_PASITIVE_B5_POWER_LEN       DATA_LEN_4BYTE
 
-#define	OPERATION_PASITIVE_B6_POWER_ADDR			OPERATION_PASITIVE_B5_POWER_ADDR + 	OPERATION_PASITIVE_B5_POWER_LEN		//ä¸Š12æœˆæ­£å‘åŠŸçŽ‡
+#define	OPERATION_PASITIVE_B6_POWER_ADDR			OPERATION_PASITIVE_B5_POWER_ADDR + 	OPERATION_PASITIVE_B5_POWER_LEN		//ÉÏ12ÔÂÕýÏò¹¦ÂÊ
 #define	OPERATION_PASITIVE_B6_POWER_LEN	      DATA_LEN_4BYTE
 
 
-#define	METER_DATA_SECTOR_LAST_ADDR 		OPERATION_PASITIVE_B6_POWER_ADDR+OPERATION_PASITIVE_B6_POWER_LEN			//å°¾åœ°å€
+#define	METER_DATA_SECTOR_LAST_ADDR 		OPERATION_PASITIVE_B6_POWER_ADDR+OPERATION_PASITIVE_B6_POWER_LEN			//Î²µØÖ·
 
 #if METER_DATA_SECTOR_LAST_ADDR>=METER_DATA_SECTOR_END_ADDR
 	#error	meter data sector overflow
 #endif
 
 /*****************************************************************************
-** \brief	EEPROMå­˜å‚¨åœ°å€		event log sector   äº‹ä»¶æ—¥å¿—æ‰‡åŒº
-** \brief	åœ°å€ï¼š		0X4000-05FFF 
-** \brief æ ¡éªŒï¼š		ADD8 + å…³é”®å­—0X1F
-** \brief é•¿åº¦ï¼š		æœ€å°é•¿åº¦4byte
+** \brief	EEPROM´æ´¢µØÖ·		event log sector   ÊÂ¼þÈÕÖ¾ÉÈÇø
+** \brief	µØÖ·£º		0X4000-05FFF 
+** \brief Ð£Ñé£º		ADD8 + ¹Ø¼ü×Ö0X1F
+** \brief ³¤¶È£º		×îÐ¡³¤¶È4byte
 *****************************************************************************/    
 #define EVENT_LOG_SECTOR_ADDR	0x4000
 #define EVENT_LOG_SECTOR_END_ADDR	0x5FFF
 
-#define METER_COVER_REMOVE_ADDR				METER_DATA_SECTOR_ADDR		//æ€»åŠŸåœ°å€
+#define METER_COVER_REMOVE_ADDR				METER_DATA_SECTOR_ADDR		//×Ü¹¦µØÖ·
 #define METER_COVER_REMOVE_LEN				DATA_LEN_1BYTE	
 
-#define METER_COVER_CLOSE_ADDR				METER_COVER_REMOVE_ADDR+METER_COVER_REMOVE_LEN		//æ€»åŠŸåœ°å€
+#define METER_COVER_CLOSE_ADDR				METER_COVER_REMOVE_ADDR+METER_COVER_REMOVE_LEN		//×Ü¹¦µØÖ·
 #define METER_COVER_CLOSE_LEN					DATA_LEN_1BYTE	
 
-#define	EVENT_LOG_SECTOR_LAST_ADDR 		METER_COVER_CLOSE_ADDR+METER_COVER_CLOSE_LEN		//å°¾åœ°å€
+#define	EVENT_LOG_SECTOR_LAST_ADDR 		METER_COVER_CLOSE_ADDR+METER_COVER_CLOSE_LEN		//Î²µØÖ·
 
 #if EVENT_LOG_SECTOR_LAST_ADDR>=EVENT_LOG_SECTOR_END_ADDR
 	#error	event log sector overflow
 #endif
 						
 /*****************************************************************************
-** \brief	æŒ‡ä»¤æ‰§è¡Œæžšä¸¾
+** \brief	Ö¸ÁîÖ´ÐÐÃ¶¾Ù
 *****************************************************************************/
 typedef enum
 {
 //====================================
-//realTimeData     å®žæ—¶æ•°æ®  ä¸ä¿å­˜
+//realTimeData     ÊµÊ±Êý¾Ý  ²»±£´æ
 //====================================
-	DATALAYER_OPERATION_VOLTAGE,								//ç”µåŽ‹
-	DATALAYER_OPERATION_PHASE_CURRENT,					//æ­£å‘ç”µæµ
-	DATALAYER_OPERATION_NEUTRAL_CURRENT,				//åå‘ç”µæµ
-	DATALAYER_OPERATION_POWER_FACTOR,						//åŠŸçŽ‡å› æ•°
-	DATALAYER_OPERATION_FREQUENCY,							//é¢‘çŽ‡
-	DATALAYER_OPERATION_POWER,									//åŠŸçŽ‡
+	DATALAYER_OPERATION_VOLTAGE,								//µçÑ¹
+	DATALAYER_OPERATION_PHASE_CURRENT,					//ÕýÏòµçÁ÷
+	DATALAYER_OPERATION_NEUTRAL_CURRENT,				//·´ÏòµçÁ÷
+	DATALAYER_OPERATION_POWER_FACTOR,						//¹¦ÂÊÒòÊý
+	DATALAYER_OPERATION_FREQUENCY,							//ÆµÂÊ
+	DATALAYER_OPERATION_POWER,									//¹¦ÂÊ
 //====================================
-//configuration	sector	é…ç½®æ‰‡åŒº
+//configuration	sector	ÅäÖÃÉÈÇø
 //====================================
-	DATALAYER_OPERATION_METER_NUM,							//è¡¨å·
-	DATALAYER_OPERATION_LOGIC_NAME,							//é€»è¾‘åœ°å€
-	DATALAYER_OPERATION_MCP,										//æ ¡è¡¨å‚æ•°
+	DATALAYER_OPERATION_METER_NUM,							//±íºÅ
+	DATALAYER_OPERATION_LOGIC_NAME,							//Âß¼­µØÖ·
+	DATALAYER_OPERATION_MCP,										//Ð£±í²ÎÊý
 //====================================
-//meter data sector		è¡¨ä¿¡æ¯æ‰‡åŒº
+//meter data sector		±íÐÅÏ¢ÉÈÇø
 //====================================
-	DATALAYER_OPERATION_TOTAL_ENERGY,						//æ€»åŠŸ
-	DATALAYER_OPERATION_TOTAL_ACTIVE_ENERGY,		//æœ‰åŠŸæ€»åŠŸ
-	DATALAYER_OPERATION_TOTAL_REACTIVE_ENERGY,	//æ— åŠŸæ€»åŠŸ
-	DATALAYER_OPERATION_TOTAL_PASITIVE_ENERGY,	//æ­£å‘æ€»åŠŸ
-	DATALAYER_OPERATION_TOTAL_NEGATIVE_ENERGY,	//åå‘æ€»åŠŸ
-	DATALAYER_OPERATION_PASITIVE_T1_POWER,						//æ­£å‘T1åŠŸçŽ‡
-	DATALAYER_OPERATION_PASITIVE_T2_POWER,						//æ­£å‘T2åŠŸçŽ‡
-	DATALAYER_OPERATION_PASITIVE_T3_POWER,						//æ­£å‘T3åŠŸçŽ‡
-	DATALAYER_OPERATION_PASITIVE_T4_POWER,						//æ­£å‘T4åŠŸçŽ‡
-	DATALAYER_OPERATION_DATA_TIME,						//æ—¥æœŸæ—¶é—´
-	DATALAYER_OPERATION_MD_DATA_TIME,						//æœ€å¤§éœ€é‡æ—¥æœŸæ—¶é—´
-	DATALAYER_OPERATION_MD,											//æœ€å¤§éœ€é‡åŠŸçŽ‡									
-	DATALAYER_OPERATION_B1_MD_DATA_TIME,						//B1æœ€å¤§éœ€é‡æ—¥æœŸ
-	DATALAYER_OPERATION_B1_MD,						//B1æœ€å¤§éœ€é‡åŠŸçŽ‡
-	DATALAYER_OPERATION_B2_MD_DATA_TIME,						//B2æœ€å¤§éœ€é‡æ—¥æœŸæ—¶é—´
-	DATALAYER_OPERATION_B2_MD,						//B2æœ€å¤§éœ€é‡åŠŸçŽ‡
+	DATALAYER_OPERATION_TOTAL_ENERGY,						//×Ü¹¦
+	DATALAYER_OPERATION_TOTAL_ACTIVE_ENERGY,		//ÓÐ¹¦×Ü¹¦
+	DATALAYER_OPERATION_TOTAL_REACTIVE_ENERGY,	//ÎÞ¹¦×Ü¹¦
+	DATALAYER_OPERATION_TOTAL_PASITIVE_ENERGY,	//ÕýÏò×Ü¹¦
+	DATALAYER_OPERATION_TOTAL_NEGATIVE_ENERGY,	//·´Ïò×Ü¹¦
+	DATALAYER_OPERATION_PASITIVE_T1_POWER,						//ÕýÏòT1¹¦ÂÊ
+	DATALAYER_OPERATION_PASITIVE_T2_POWER,						//ÕýÏòT2¹¦ÂÊ
+	DATALAYER_OPERATION_PASITIVE_T3_POWER,						//ÕýÏòT3¹¦ÂÊ
+	DATALAYER_OPERATION_PASITIVE_T4_POWER,						//ÕýÏòT4¹¦ÂÊ
+	DATALAYER_OPERATION_DATA_TIME,						//ÈÕÆÚÊ±¼ä
+	DATALAYER_OPERATION_MD_DATA_TIME,						//×î´óÐèÁ¿ÈÕÆÚÊ±¼ä
+	DATALAYER_OPERATION_MD,											//×î´óÐèÁ¿¹¦ÂÊ									
+	DATALAYER_OPERATION_B1_MD_DATA_TIME,						//B1×î´óÐèÁ¿ÈÕÆÚ
+	DATALAYER_OPERATION_B1_MD,						//B1×î´óÐèÁ¿¹¦ÂÊ
+	DATALAYER_OPERATION_B2_MD_DATA_TIME,						//B2×î´óÐèÁ¿ÈÕÆÚÊ±¼ä
+	DATALAYER_OPERATION_B2_MD,						//B2×î´óÐèÁ¿¹¦ÂÊ
 	
-	DATALAYER_OPERATION_PASITIVE_B1_POWER,						//ä¸Š2æœˆæ­£å‘åŠŸçŽ‡
-	DATALAYER_OPERATION_PASITIVE_B2_POWER,						//ä¸Š4æœˆæ­£å‘åŠŸçŽ‡
-	DATALAYER_OPERATION_PASITIVE_B3_POWER,						//ä¸Š6æœˆæ­£å‘åŠŸçŽ‡
-	DATALAYER_OPERATION_PASITIVE_B4_POWER,						//ä¸Š8æœˆæ­£å‘åŠŸçŽ‡
-	DATALAYER_OPERATION_PASITIVE_B5_POWER,						//ä¸Š10æœˆæ­£å‘åŠŸçŽ‡
-	DATALAYER_OPERATION_PASITIVE_B6_POWER,						//ä¸Š12æœˆæ­£å‘åŠŸçŽ‡
+	DATALAYER_OPERATION_PASITIVE_B1_POWER,						//ÉÏ2ÔÂÕýÏò¹¦ÂÊ
+	DATALAYER_OPERATION_PASITIVE_B2_POWER,						//ÉÏ4ÔÂÕýÏò¹¦ÂÊ
+	DATALAYER_OPERATION_PASITIVE_B3_POWER,						//ÉÏ6ÔÂÕýÏò¹¦ÂÊ
+	DATALAYER_OPERATION_PASITIVE_B4_POWER,						//ÉÏ8ÔÂÕýÏò¹¦ÂÊ
+	DATALAYER_OPERATION_PASITIVE_B5_POWER,						//ÉÏ10ÔÂÕýÏò¹¦ÂÊ
+	DATALAYER_OPERATION_PASITIVE_B6_POWER,						//ÉÏ12ÔÂÕýÏò¹¦ÂÊ
  
 //====================================
-//event log sector 	æ—¥å¿—æ‰‡åŒº
+//event log sector 	ÈÕÖ¾ÉÈÇø
 //====================================
-	DATALAYER_OPERATION_METER_COVER_REMOVE,			//å¼€ç›–æ ‡å¿—
-	DATALAYER_OPERATION_METER_COVER_CLOSE,			//åˆç›–æ ‡å¿—
+	DATALAYER_OPERATION_METER_COVER_REMOVE,			//¿ª¸Ç±êÖ¾
+	DATALAYER_OPERATION_METER_COVER_CLOSE,			//ºÏ¸Ç±êÖ¾
 	
 }DataLayer_operation_t;
 
 /*****************************************************************************
-** \brief	å˜é‡å£°æ˜Ž
+** \brief	±äÁ¿ÉùÃ÷
 *****************************************************************************/
 typedef  struct
 {
@@ -281,7 +281,7 @@ typedef  struct
 extern MainData_t MainData;
 
 /*****************************************************************************
-** \brief	å‡½æ•°å£°æ˜Ž
+** \brief	º¯ÊýÉùÃ÷
 *****************************************************************************/
 uint8_t	DataLayer_top_read(DataLayer_operation_t operation,uint8_t * out_buf,uint32_t len);
 uint8_t	DataLayer_bttm_write(DataLayer_operation_t operation,uint8_t * in_buf,uint32_t len);

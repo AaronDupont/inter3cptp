@@ -33,11 +33,9 @@ typedef struct{
 
 extern log_status_t log_status;
 
+extern uint8_t test_err;
+
 void log_print(log_level_t level,const char *format, ...);
-void log_print1(log_level_t level,const char *format, ...);
-void log_print2(log_level_t level,const char  *format, ...);
-void log_print5(log_level_t level,const char  *format, ...);
-void log_printnl(log_level_t level,const char *format, ...);
-void debug_printf(const char *format, ...);
+void log_mzprint(log_level_t level, const char *format, ...);
 
 #endif

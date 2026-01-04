@@ -1,0 +1,4227 @@
+#include "main.h"
+/********************************************
+* *：变量定义
+*********************************************/
+
+uint32_t loadpf_code_op_rt; // 根据loadprofile对象判断得到的事件数据类型
+
+//TODO:
+/*Data is serialized for the memory because all the boards doesn't have
+EEPROM or Flash where data can be saved.*/
+//static unsigned char SERIALIZE_BUFFER[30000] = { 0 };
+
+
+static __IO uint8_t flash_data_write_flag = 0; // flash数据写入标记, 当为0时, 可以进行处理
+
+static gxSerializerSettings serializerSettings;
+
+//Is trace used. Trace is send for UART 1. This can be used for testing purposes.
+static GX_TRACE_LEVEL trace = GX_TRACE_LEVEL_VERBOSE;
+
+//Set master key (KEK) to 1111111111111111.
+static unsigned char KEK[16] = { 0x31, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31 };
+
+//Space for client password.
+static unsigned char PASSWORD[20];
+//Space for client challenge.
+static unsigned char C2S_CHALLENGE[64];
+//Space for server challenge.
+static unsigned char S2C_CHALLENGE[64];
+//Allocate space for read list.
+static gxValueEventArg events[10];
+
+static uint32_t executeTime = 0;
+
+uint8_t Rx_data = 0;
+static uint8_t received = 0;
+
+
+//gxLocalPortSetup g_local_port;
+dlmsServerSettings settings;
+
+static gxByteBuffer reply;
+//Buffer where received data is saved.
+static unsigned char dataBuff[64];
+gxByteBuffer data2;
+
+//Buffer where frames are saved.
+static unsigned char frameBuff[HDLC_BUFFER_SIZE + HDLC_HEADER_SIZE];
+//Buffer where PDUs are saved. Add 3 bytes for LLC bytes.
+//static unsigned char pduBuff[3 + PDU_BUFFER_SIZE];
+static unsigned char pduBuff[HDLC_HEADER_SIZE + PDU_BUFFER_SIZE];
+
+static unsigned char replyFrame[PDU_BUFFER_SIZE + HDLC_HEADER_SIZE];
+//Define server system title.
+uint8_t SERVER_SYSTEM_TITLE[17] = { 0 };
+
+
+Dlms_data_object_data_t dlms_data_data; // data object 中的数据
+
+
+/************************ 关联类型 ***************************/
+gxAssociationLogicalName association;
+
+/************************ 时钟类型 ***************************/
+gxClock clock1;
+
+/******************************  data类型数据  ********************************/
+//static gxData kek;
+gxData gx_ldn; // 设备名
+gxData gx_mfn; // 厂商名
+gxData gx_dev_type; 	// 设备类型
+gxData gx_relay_state;//继电器状态
+gxData gx_alarm; // 告警寄存器清单
+gxData gx_abuse; // 篡改寄存器清单
+gxData gx_lp_status; // loadprofile status
+gxData gx_Meter_Id;  // 表号
+
+gxData gx_Meteroff_event_num;  // 关阀事件数量
+gxData gx_Tamper_incident_event_num;  // 篡改事件数量
+gxData gx_bat; // 电池电压
+
+
+gxData eventcode;// 事件编码
+gxData currentlyActiveTariff; //费率
+
+// data类型的初始化数组
+Init_data_object_t data_object_arr[] = {
+
+    { { 0, 0, 42, 0, 0, 255 }, &gx_ldn, dlms_data_data.logic_device_name_str, 17, 17, OCTER_STRING  },       // 逻辑设备名
+
+    { { 0, 0, 96, 1, 0, 255 }, &gx_Meter_Id, MainData.meter_info.meter_num, 16, 16, OCTER_STRING  }, 	       // 表号
+    { { 0, 0, 96, 1, 1, 255 }, &gx_dev_type, dlms_data_data.device_type, 13, 13, OCTER_STRING  }, 	     // 设备类型
+    { { 0, 0, 96, 1, 2, 255 }, &gx_mfn, dlms_data_data.mfn_arr, 10, 10, OCTER_STRING  }, 	     // 设备厂商号
+
+
+
+    { {0, 0, 96, 3, 10, 255 }, &gx_relay_state, (uint8_t *) &MainData.em_special.relay_state, 0, 0, UINT8_DT, 	}, // 继电器状态
+    { {0, 0, 97, 98, 0, 255 }, &gx_alarm, alarm_status.bytes.uc,  32, 32, BIT_STRING        	},   // 告警bitstring
+    { {0, 0, 99, 98, 0, 255 }, &gx_abuse, abuse_status.bytes.uc,  32, 32,  BIT_STRING        	},   //篡改bitstring
+
+    { {0, 0, 96, 10, 1, 255 }, &gx_lp_status, (uint8_t *) &loadprofile_status,  0, 0, UINT32_DT    },    // loadprofile状态
+
+    { {0, 0, 96, 15, 0, 255 }, &gx_Meteroff_event_num, (uint8_t *) &his_event_num_data.meter_off_event_nums,  0, 0, UINT32_DT    },     // 关阀事件数量
+    { {0, 0, 96, 15, 1, 255 }, &gx_Tamper_incident_event_num, (uint8_t *) &his_event_num_data.tamper_incident_event_nums,  0, 0, UINT32_DT    },    // 篡改事件数量
+
+    { {0, 0, 96, 6, 3, 255 }, &gx_bat, (uint8_t *) &bat_volt,  0, 0, FLOAT_DT    },   // 电池电压
+
+    { {0, 0, 96, 14, 0, 255 }, &currentlyActiveTariff, dlms_data_data.current_rate,  5, 5, OCTER_STRING    },      // 表费率
+
+
+
+};
+
+
+
+/************************ register类型 ***************************/
+static gxRegister gx_for_act_energy; 		// 正向有功电能gxobj
+
+static gxRegister gx_for_act_energy_r1; 		// 正向有功电能_r1g xobj
+static gxRegister gx_for_act_energy_r2; 		// 正向有功电能_r2 gxobj
+static gxRegister gx_for_act_energy_r3; 		// 正向有功电能_r3 gxobj
+static gxRegister gx_for_act_energy_r4; 		// 正向有功电能_r4 gxobj
+static gxRegister gx_for_act_energy_r5; 		// 正向有功电能_r5 gxobj
+
+static gxRegister gx_reve_act_energy; 	// 反向有功电能gxobj
+static gxRegister gx_reve_act_energy_r1;
+static gxRegister gx_reve_act_energy_r2;
+static gxRegister gx_reve_act_energy_r3;
+static gxRegister gx_reve_act_energy_r4;
+static gxRegister gx_reve_act_energy_r5;
+
+
+
+
+
+static gxRegister gx_for_react_energy; 	// 正向无功电能gxobj
+static gxRegister gx_reve_react_energy; // 反向无功电能gxobj
+
+static gxRegister gx_for_act_power; // 正向有功功率gxobj
+static gxRegister gx_reve_act_power; // 反向有功功率gxobj
+static gxRegister gx_volt;		// 相电压
+static gxRegister gx_current; // 相电流
+static gxRegister gx_neutral_current; // 中性线电流
+static gxRegister gx_powerfactor; // 功率因数
+static gxRegister gx_frequency; // 频率
+static gxRegister gx_reve_react_comspasation;// 反向无功补偿
+
+static gxRegister gx_current_thd; // 电流THD
+static gxRegister gx_current_tdd;	// 电流TDD
+
+
+
+
+
+// register类型的初始化数组
+Init_register_object_t register_object_arr[] = {
+    { {1, 0, 1, 8, 0, 255 }, &gx_for_act_energy,	(uint8_t *) &em_data.total_energy_active_for, FLOAT_DT, DLMS_UNIT_ACTIVE_ENERGY  },   // 正向有功电能
+    { {1, 0, 1, 8, 1, 255 }, &gx_for_act_energy_r1, (uint8_t *) &em_data.total_energy_active_for_t1, FLOAT_DT, DLMS_UNIT_ACTIVE_ENERGY  }, // 正向有功电能 t1
+    { {1, 0, 1, 8, 2, 255 }, &gx_for_act_energy_r2, (uint8_t *) &em_data.total_energy_active_for_t2, FLOAT_DT, DLMS_UNIT_ACTIVE_ENERGY  }, // 正向有功电能 t2
+    { {1, 0, 1, 8, 3, 255 }, &gx_for_act_energy_r3, (uint8_t *) &em_data.total_energy_active_for_t3, FLOAT_DT, DLMS_UNIT_ACTIVE_ENERGY  }, // 正向有功电能 t3
+    { {1, 0, 1, 8, 4, 255 }, &gx_for_act_energy_r4, (uint8_t *) &em_data.total_energy_active_for_t4, FLOAT_DT, DLMS_UNIT_ACTIVE_ENERGY  }, // 正向有功电能 t4
+    { {1, 0, 1, 8, 5, 255 }, &gx_for_act_energy_r5, (uint8_t *) &em_data.total_energy_active_for_t5, FLOAT_DT, DLMS_UNIT_ACTIVE_ENERGY  }, // 正向有功电能 t5
+
+
+
+    { {1, 0, 2, 8, 0, 255 }, &gx_reve_act_energy, (uint8_t *) &em_data.total_energy_active_reve, FLOAT_DT, DLMS_UNIT_ACTIVE_ENERGY       },	// 反向有功电能
+    { {1, 0, 2, 8, 1, 255 }, &gx_reve_act_energy_r1, (uint8_t *) &em_data.total_energy_active_reve_t1, FLOAT_DT, DLMS_UNIT_ACTIVE_ENERGY       },	// 反向有功电能  t1
+    { {1, 0, 2, 8, 2, 255 }, &gx_reve_act_energy_r2, (uint8_t *) &em_data.total_energy_active_reve_t2, FLOAT_DT, DLMS_UNIT_ACTIVE_ENERGY       },	// 反向有功电能  t2
+    { {1, 0, 2, 8, 3, 255 }, &gx_reve_act_energy_r3, (uint8_t *) &em_data.total_energy_active_reve_t3, FLOAT_DT, DLMS_UNIT_ACTIVE_ENERGY       },	// 反向有功电能  t3
+    { {1, 0, 2, 8, 4, 255 }, &gx_reve_act_energy_r4, (uint8_t *) &em_data.total_energy_active_reve_t4, FLOAT_DT, DLMS_UNIT_ACTIVE_ENERGY       },	// 反向有功电能  t4
+    { {1, 0, 2, 8, 5, 255 }, &gx_reve_act_energy_r5, (uint8_t *) &em_data.total_energy_active_reve_t5, FLOAT_DT, DLMS_UNIT_ACTIVE_ENERGY       },	// 反向有功电能  t5
+
+
+    { {1, 0, 3, 8, 0, 255 }, &gx_for_react_energy, (uint8_t *) &em_data.total_energy_reactive_for, FLOAT_DT, DLMS_UNIT_REACTIVE_ENERGY       },	  // 正向无功电能
+    { {1, 0, 4, 8, 0, 255 }, &gx_reve_react_energy, (uint8_t *) &em_data.total_energy_reactive_reve, FLOAT_DT, DLMS_UNIT_REACTIVE_ENERGY       },	// 反向无功电能
+
+    { {1, 0, 131, 8, 0, 255 }, &gx_reve_react_comspasation, (uint8_t *) &em_data.total_energy_reactive_reve,   FLOAT_DT,  DLMS_UNIT_REACTIVE_ENERGY },
+
+    { {1, 0, 1, 7, 0, 255 }, &gx_for_act_power, (uint8_t *) &lcd_disp_dat.for_act_power, FLOAT_DT, DLMS_UNIT_ACTIVE_POWER       },	// 正向有功功率
+    { {1, 0, 2, 7, 0, 255 }, &gx_reve_act_power, (uint8_t *) &lcd_disp_dat.reve_act_power, FLOAT_DT, DLMS_UNIT_ACTIVE_POWER       },	// 反向有功功率
+    { {1, 0, 32, 7, 0, 255 }, &gx_volt, (uint8_t *) &EM_rms_data.volt_average, FLOAT_DT, DLMS_UNIT_VOLTAGE    							 			}, // 相电压
+    { {1, 0, 31, 7, 0, 255 }, &gx_current, (uint8_t *) &EM_rms_data.current_average_A, FLOAT_DT, DLMS_UNIT_CURRENT      					}, // 相电流
+    { {1, 0, 51, 7, 0, 255 }, &gx_neutral_current, (uint8_t *) &EM_rms_data.current_average_B, FLOAT_DT, DLMS_UNIT_CURRENT      	},  // 中性线电流
+    { {1, 0, 33, 7, 0, 255 }, &gx_powerfactor, (uint8_t *) &EM_rms_data.act_pf, FLOAT_DT, DLMS_UNIT_NONE      	},  // 功率因数
+    { {1, 0, 14, 7, 0, 255 }, &gx_frequency, (uint8_t *) &EM_rms_data.frequency, FLOAT_DT, DLMS_UNIT_FREQUENCY },  // 频率
+
+
+    { {1, 0, 2, 34, 0, 255  }, &gx_current_thd, (uint8_t *) &harmonic_ms_data.thd_i, FLOAT_DT,  DLMS_UNIT_PERCENTAGE},    //thd
+    { {1, 0, 2, 40, 0, 255  }, &gx_current_tdd, (uint8_t *) &harmonic_ms_data.tdd_i, FLOAT_DT,  DLMS_UNIT_PERCENTAGE},    //tdd
+
+
+
+
+
+};
+
+
+
+
+
+
+
+
+// loadprofile 类型 日志数据
+
+/******************************* alram 日志  ****************************************/
+gxProfileGeneric loadpf_lowbat_event; 	// 低电池事件的loadprofile
+gxProfileGeneric loadpf_flasherr_event; // flash错误事件的loadprofile
+gxProfileGeneric loadpf_ramerr_event; 	// ram err事件的loadprofile
+gxProfileGeneric loadpf_rtcloss_event; 	//  rtcloss事件的loadprofile
+gxProfileGeneric loadpf_mcuerr_event; 	// mcuerr 事件的loadprofile
+gxProfileGeneric loadpf_adcerr_event; 	// adcerr 事件的loadprofile
+gxProfileGeneric loadpf_supcaperr_event; 	// supcaperr 事件的loadprofile
+gxProfileGeneric loadpf_relayerr_event; 	// relayerr 事件的loadprofile
+
+/******************************* 事件 日志  ****************************************/
+gxProfileGeneric loadpf_powerdown_event; 	// 掉电事件的loadprofile
+gxProfileGeneric loadpf_powerup_event; 		// 上电事件的loadprofile
+gxProfileGeneric loadpf_rtctimeupdate_event; 	// rtc时间变更事件的loadprofile
+gxProfileGeneric loadpf_otherset_update_event; 	// otherset_update事件的loadprofile
+gxProfileGeneric loadpf_stopem_event; 		// stopem_event 事件的loadprofile
+gxProfileGeneric loadpf_ioupdate_event; 	// ioupdate 事件的loadprofile
+gxProfileGeneric loadpf_meter_reset_event; 	// meter_reset 事件的loadprofile
+gxProfileGeneric loadpf_holephin_event; 	// 针孔按键事件的loadprofile
+gxProfileGeneric loadpf_meter_reconn_event; 	// 电表重新远程连接loadprofile
+
+/******************************* 篡改 日志  ****************************************/
+
+gxProfileGeneric loadpf_meter_cover_open_event; 	// 上盖开盖事件的loadprofile
+gxProfileGeneric loadpf_term_cover_open_under_volt_event; 		// 带电开尾盖事件的loadprofile
+gxProfileGeneric loadpf_term_cover_open_without_volt_event; 	// 掉电开尾盖事件事件的loadprofile
+gxProfileGeneric loadpf_reverse_power_event; 	// 反向电流事件的loadprofile
+gxProfileGeneric loadpf_magnetic_event; 		// 磁检测 事件的loadprofile
+gxProfileGeneric loadpf_insccek_event; 	// insccek 事件的loadprofile
+gxProfileGeneric loadpf_gndcek_event; 	// gndcek事件的loadprofile
+gxProfileGeneric loadpf_nbtl_m6_event; 	// nbtl_m6事件的loadprofile
+
+
+
+Init_loadprofile_event_object_t lp_event_object_arr[] = {
+
+    {  {0, 0, 99, 98, 1, 255}, &loadpf_flasherr_event, 		&event_num_index.flash_err_event_num  },
+    {  {0, 0, 99, 98, 2, 255}, &loadpf_lowbat_event,   		&event_num_index.lowpower_event_num   	 },
+    {  {0, 0, 99, 98, 3, 255}, &loadpf_ramerr_event,   		&event_num_index.ram_err_event_num   	 },
+    {  {0, 0, 99, 98, 4, 255}, &loadpf_rtcloss_event,  		&event_num_index.rtc_loss_event_num    },
+    {  {0, 0, 99, 98, 5, 255}, &loadpf_mcuerr_event,   		&event_num_index.mcu_err_event_num    },
+    {  {0, 0, 99, 98, 6, 255}, &loadpf_adcerr_event,   		&event_num_index.adc_err_event_num    },
+    {  {0, 0, 99, 98, 7, 255}, &loadpf_supcaperr_event,   &event_num_index.supcap_err_event_num    },
+    {  {0, 0, 99, 98, 8, 255}, &loadpf_relayerr_event,    &event_num_index.relay_err_event_num    },
+
+    {  {0, 0, 99, 98, 9, 255},  &loadpf_powerdown_event, 		&event_num_index.power_down_event_num  },
+    {  {0, 0, 99, 98, 10, 255}, &loadpf_powerup_event,   		&event_num_index.power_up_event_num   	 },
+    {  {0, 0, 99, 98, 11, 255}, &loadpf_rtctimeupdate_event,   		&event_num_index.rtctime_update_event_num   	 },
+    {  {0, 0, 99, 98, 12, 255}, &loadpf_otherset_update_event,  		&event_num_index.otherset_update_event_num    },
+    {  {0, 0, 99, 98, 13, 255}, &loadpf_stopem_event,   			 &event_num_index.stopem_event_num    },
+    {  {0, 0, 99, 98, 14, 255}, &loadpf_ioupdate_event,   		 &event_num_index.ioupdate_event_num    },
+    {  {0, 0, 99, 98, 15, 255}, &loadpf_meter_reset_event,     &event_num_index.meter_reset_event_num    },
+    {  {0, 0, 99, 98, 16, 255}, &loadpf_holephin_event,   	   &event_num_index.holephin_event_num    },
+    {  {0, 0, 99, 98, 17, 255}, &loadpf_meter_reconn_event,    &event_num_index.meter_reconn_event_num    },
+
+    {  {0, 0, 99, 98, 18, 255}, &loadpf_meter_cover_open_event, 		&event_num_index.meter_meter_cover_open_num  },
+    {  {0, 0, 99, 98, 19, 255}, &loadpf_term_cover_open_under_volt_event,   		 &event_num_index.term_cover_open_under_volt_num   	 },
+    {  {0, 0, 99, 98, 20, 255}, &loadpf_term_cover_open_without_volt_event,   	 &event_num_index.term_cover_open_without_volt_num   	 },
+    {  {0, 0, 99, 98, 21, 255}, &loadpf_reverse_power_event,  		&event_num_index.reverse_power_num    },
+    {  {0, 0, 99, 98, 22, 255}, &loadpf_magnetic_event,   			 	&event_num_index.magnetic_num    },
+    {  {0, 0, 99, 98, 23, 255}, &loadpf_insccek_event,   		 			&event_num_index.insccek_num    },
+    {  {0, 0, 99, 98, 24, 255}, &loadpf_gndcek_event,    					&event_num_index.gndcek_num    },
+    {  {0, 0, 99, 98, 25, 255}, &loadpf_nbtl_m6_event,   	   			&event_num_index.nbtl_m6_num    },
+
+
+
+
+
+};
+
+
+// 需量
+gxDemandRegister demandRegister_apperant_all; // 本月总的视在功率需量
+gxDemandRegister demandRegister_apperant_r1; // 本月r1视在功率需量
+gxDemandRegister demandRegister_apperant_r2; // 本月r2视在功率需量
+gxDemandRegister demandRegister_apperant_r3; // 本月r3视在功率需量
+gxDemandRegister demandRegister_apperant_r4; // 本月r4视在功率需量
+gxDemandRegister demandRegister_apperant_r5; // 本月r5视在功率需量
+
+
+Demand_register_object_t demand_reg_obj[] = {
+
+    { { 1, 0, 1, 6, 0, 255  }, &demandRegister_apperant_all, &lcd_disp_dat.apparent_power,  &(apparent_power_md_data.power_data) },
+    { { 1, 0, 1, 6, 1, 255  }, &demandRegister_apperant_r1, &lcd_disp_dat.apparent_power,  &(apparent_power_md_data.power_data_r1) },
+    { { 1, 0, 1, 6, 2, 255  }, &demandRegister_apperant_r2, &lcd_disp_dat.apparent_power,  &(apparent_power_md_data.power_data_r2) },
+    { { 1, 0, 1, 6, 3, 255  }, &demandRegister_apperant_r3, &lcd_disp_dat.apparent_power,  &(apparent_power_md_data.power_data_r3) },
+    { { 1, 0, 1, 6, 4, 255  }, &demandRegister_apperant_r4, &lcd_disp_dat.apparent_power,  &(apparent_power_md_data.power_data_r4) },
+    { { 1, 0, 1, 6, 5, 255  }, &demandRegister_apperant_r5, &lcd_disp_dat.apparent_power,  &(apparent_power_md_data.power_data_r5) },
+
+};
+
+
+// loadprofile 类型 历史数据
+gxProfileGeneric loadpf_data; 	 // loadprofile 的数据
+gxProfileGeneric loadpf_hisdata; // 历史数据profile
+
+
+gxActivityCalendar activityCalendar; // 费率
+gxScriptTable tarifficationScriptTable;// 脚本
+gxRegisterActivation registerActivation;
+
+
+
+static gxIecHdlcSetup hdlc;
+//Don't use clock as a name. Some compilers are using clock as reserved word.
+
+static gxSecuritySetup securitySetupLow;
+static gxSecuritySetup securitySetupHigh;
+static gxScriptTable scriptTableDisconnectControl;
+static gxActionSchedule actionScheduleDisconnectOpen;
+static gxActionSchedule actionScheduleDisconnectClose;
+static gxDisconnectControl disconnectControl;
+
+
+gxPushSetup errRegister_pushSetup; // 错误寄存器的setup
+gxPushSetup	hisdata_pushSetup; // 历史数据的setup
+gxPushSetup	lp_pushSetup; // loadprofile数据的setup
+
+
+static gxObject *ALL_OBJECTS[] = {
+    BASE(association),
+    BASE(clock1),
+    // data object
+    BASE(gx_ldn), BASE(gx_mfn), BASE(gx_dev_type), BASE(gx_relay_state), BASE(gx_alarm), BASE(gx_abuse),
+    BASE(gx_Meter_Id),
+    BASE(eventcode), BASE(gx_lp_status), BASE(gx_bat), BASE(gx_Meteroff_event_num), BASE(gx_Tamper_incident_event_num),
+
+    // register object
+    BASE(gx_for_act_energy), BASE(gx_for_act_energy_r1), BASE(gx_for_act_energy_r2), BASE(gx_for_act_energy_r3), BASE(gx_for_act_energy_r4), BASE(gx_for_act_energy_r5),
+    BASE(gx_reve_act_energy), BASE(gx_reve_act_energy_r1), BASE(gx_reve_act_energy_r2), BASE(gx_reve_act_energy_r3), BASE(gx_reve_act_energy_r4), BASE(gx_reve_act_energy_r5),
+
+    BASE(gx_for_react_energy), BASE(gx_reve_react_energy),
+    BASE(gx_for_act_power), BASE(gx_reve_act_power), BASE(gx_volt), BASE(gx_current),
+    BASE(gx_neutral_current), BASE(gx_powerfactor), BASE(gx_frequency), BASE(gx_reve_react_comspasation),
+    BASE(gx_current_thd), BASE(gx_current_tdd),
+
+    // event loadprofile
+    BASE(loadpf_lowbat_event), BASE(loadpf_flasherr_event), BASE(loadpf_ramerr_event),
+    BASE(loadpf_rtcloss_event), BASE(loadpf_mcuerr_event), BASE(loadpf_adcerr_event),
+    BASE(loadpf_supcaperr_event), BASE(loadpf_relayerr_event), BASE(loadpf_powerdown_event),
+    BASE(loadpf_powerup_event), BASE(loadpf_rtctimeupdate_event), BASE(loadpf_otherset_update_event),
+    BASE(loadpf_stopem_event), BASE(loadpf_ioupdate_event), BASE(loadpf_meter_reset_event),
+    BASE(loadpf_holephin_event), BASE(loadpf_meter_reconn_event), BASE(loadpf_meter_cover_open_event),
+    BASE(loadpf_term_cover_open_under_volt_event), BASE(loadpf_term_cover_open_without_volt_event), BASE(loadpf_reverse_power_event),
+    BASE(loadpf_magnetic_event), BASE(loadpf_insccek_event), BASE(loadpf_gndcek_event),
+    BASE(loadpf_nbtl_m6_event),
+    // 历史数据loadprofile
+    BASE(loadpf_data),
+    BASE(loadpf_hisdata),
+
+    // 需量
+    BASE(demandRegister_apperant_all), BASE(demandRegister_apperant_r1), BASE(demandRegister_apperant_r2), BASE(demandRegister_apperant_r3),
+    BASE(demandRegister_apperant_r4), BASE(demandRegister_apperant_r5),
+
+    // 费率
+    BASE(activityCalendar), BASE(tarifficationScriptTable), BASE(registerActivation), BASE(currentlyActiveTariff),
+
+    BASE(hdlc),
+    BASE(actionScheduleDisconnectOpen), BASE(actionScheduleDisconnectClose), BASE(disconnectControl),
+
+    BASE(errRegister_pushSetup), BASE(hisdata_pushSetup), BASE(lp_pushSetup),
+};
+//time params
+static uint32_t started = 0;
+
+/* Private functions ---------------------------------------------------------*/
+
+
+/* Private functions ---------------------------------------------------------*/
+
+long time_current(void)
+{
+    uint32_t tmp = time_elapsed() - started;
+    tmp /= 1000;
+    tmp += time_toUnixTime2(&clock1.time);
+    return tmp;
+}
+
+uint32_t time_elapsed(void)
+{
+    uint32_t time;
+    time = 1;
+    return time; // test_sz   返回时间 重要！！
+}
+
+void time_now(
+    gxtime* value, unsigned char meterTime)
+{
+    uint32_t offset = time_current();
+    time_initUnix(value, offset);
+
+    // If date time is wanted in meter time, not in utc time.
+    if (meterTime) {
+        clock_utcToMeterTime(&clock1, value);
+    }
+}
+
+#include "gxget.h"
+
+// 将loadprofile 对象的ln转化成str, 并且返回对应的loadprofile 事件类型
+uint32_t getProfileGenericFileName(gxProfileGeneric* pg, char* fileName)
+{
+    uint32_t rt_event_code = 0;
+    hlp_getLogicalNameToString(pg->base.logicalName, fileName);
+
+    // 警告日志
+    if (memcmp(fileName, LOW_POWER_EVENT_LNSTR, strlen(LOW_POWER_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_LOW_BAT;
+        return rt_event_code;
+    } else if (memcmp(fileName, FLASHERR_EVENT_LNSTR, strlen(FLASHERR_EVENT_LNSTR)) == 0) { // flash err
+        rt_event_code = GURUX_EVENT_CODES_FLASH_ERR;
+        return rt_event_code;
+    } else if (memcmp(fileName, RAMERR_EVENT_LNSTR, strlen(RAMERR_EVENT_LNSTR)) == 0) { // ram err
+        rt_event_code = GURUX_EVENT_CODES_RAM_ERR;
+        return rt_event_code;
+    } else if (memcmp(fileName, RTCLOSS_EVENT_LNSTR, strlen(RTCLOSS_EVENT_LNSTR)) == 0) { // rtc loss err
+        rt_event_code = GURUX_EVENT_CODES_RTCLOSS;
+        return rt_event_code;
+    } else if (memcmp(fileName, MCUERR_EVENT_LNSTR, strlen(MCUERR_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_MCU_ERR;
+        return rt_event_code;
+    } else if (memcmp(fileName, ADCERR_EVENT_LNSTR, strlen(ADCERR_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_ADCERR;
+        return rt_event_code;
+    } else if (memcmp(fileName, SUPCAPERR_EVENT_LNSTR, strlen(SUPCAPERR_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_SUPCAPERR;
+        return rt_event_code;
+    } else if (memcmp(fileName, RELAYERR_EVENT_LNSTR, strlen(RELAYERR_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_RELAYERR;
+        return rt_event_code;
+    }
+    // 事件日志
+    else if (memcmp(fileName, POWERDOWN_EVENT_LNSTR, strlen(POWERDOWN_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_POWERDOWN;
+        return rt_event_code;
+    } else if (memcmp(fileName, POWERUP_EVENT_LNSTR, strlen(POWERUP_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_POWERUP;
+        return rt_event_code;
+    } else if (memcmp(fileName, RTCTIMEUPDATE_EVENT_LNSTR, strlen(RTCTIMEUPDATE_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_RTCTIMEUPDATE;
+        return rt_event_code;
+    } else if (memcmp(fileName, OTHERSETUPDATE_EVENT_LNSTR, strlen(OTHERSETUPDATE_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_OTHERSETUPDATE;
+        return rt_event_code;
+    } else if (memcmp(fileName, STOPEM_EVENT_LNSTR, strlen(STOPEM_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_STOPEM;
+        return rt_event_code;
+    } else if (memcmp(fileName, IOUPDATE_EVENT_LNSTR, strlen(IOUPDATE_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_IOUPDATE;
+        return rt_event_code;
+    } else if (memcmp(fileName, METERRESET_EVENT_LNSTR, strlen(METERRESET_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_METERRESET;
+        return rt_event_code;
+    } else if (memcmp(fileName, HOLEPHIN_EVENT_LNSTR, strlen(HOLEPHIN_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_HOLEPHIN;
+        return rt_event_code;
+    } else if (memcmp(fileName, METERRECONN_EVENT_LNSTR, strlen(METERRECONN_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_METERRECONN;
+        return rt_event_code;
+    }
+    // 篡改日志
+    else if (memcmp(fileName, METER_COVER_OPEN_EVENT_LNSTR, strlen(METER_COVER_OPEN_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_METER_COVER_OPEN;
+        return rt_event_code;
+    } else if (memcmp(fileName, TERM_COVER_OPEN_UNDERVOLT_EVENT_LNSTR,
+    strlen(TERM_COVER_OPEN_UNDERVOLT_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_TERM_COVER_OPEN_UNDERVOLT;
+        return rt_event_code;
+    } else if (memcmp(fileName, TERM_COVER_OPEN_WITHOUTVOLT_EVENT_LNSTR,
+    strlen(TERM_COVER_OPEN_WITHOUTVOLT_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_TERM_COVER_OPEN_WITHOUTVOLT;
+        return rt_event_code;
+    } else if (memcmp(fileName, REVERSE_POWER_EVENT_LNSTR, strlen(REVERSE_POWER_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_REVERSE_POWER;
+        return rt_event_code;
+    } else if (memcmp(fileName, MAGNETIC_EVENT_LNSTR, strlen(MAGNETIC_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_MAGNETIC;
+        return rt_event_code;
+    } else if (memcmp(fileName, INSCCEK_EVENT_LNSTR, strlen(INSCCEK_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_INSCCEK;
+        return rt_event_code;
+    } else if (memcmp(fileName, GNDCEK_EVENT_LNSTR, strlen(GNDCEK_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_GNDCEK;
+        return rt_event_code;
+    } else if (memcmp(fileName, NBTL_M6_EVENT_LNSTR, strlen(NBTL_M6_EVENT_LNSTR)) == 0) {
+        rt_event_code = GURUX_EVENT_CODES_NBTL_M6;
+        return rt_event_code;
+    }
+
+    return rt_event_code;
+}
+
+
+//Returns profile generic buffer column sizes.
+// 获取对应 loadprofile对象 的字段数据类型, 字段长度, 和单条数据长度
+int getProfileGenericBufferColumnSizes(
+    gxProfileGeneric* pg,
+    DLMS_DATA_TYPE* dataTypes,
+    uint8_t *columnSizes,
+    uint16_t *rowSize)
+{
+    int ret = 0;
+    uint8_t pos;
+    gxTarget* it;
+    unsigned char pduBuff[PDU_MAX_PROFILE_GENERIC_COLUMN_SIZE];
+    gxByteBuffer pdu;
+    bb_attach(&pdu, pduBuff, 0, sizeof(pduBuff));
+    gxValueEventArg e;
+    ve_init(&e);
+    *rowSize = 0;
+
+    //Loop capture columns and get values.
+    for (pos = 0; pos != pg->captureObjects.size; ++pos) {
+        if ((ret = arr_getByIndex(&pg->captureObjects, (uint16_t)pos, (void * *)&it, sizeof(gxTarget))) != 0) {
+            break;
+        }
+
+        bb_clear(&pdu);
+        ve_clear(&e);
+
+        //Date time is saved in EPOCH to save space.
+        if (it->target->objectType == DLMS_OBJECT_TYPE_CLOCK && it->attributeIndex == 2) {
+            e.value.ulVal = time_current(); // 当前的epoche time
+            e.value.vt = DLMS_DATA_TYPE_UINT32;
+            pdu.size = 5;
+        } else {
+            e.target = it->target;
+            e.index = it->attributeIndex;
+            e.value.byteArr = &pdu;
+            e.value.vt = DLMS_DATA_TYPE_OCTET_STRING;
+
+            if ((ret = cosem_getValue(&settings.base, &e)) != 0) {
+                break;
+            }
+
+            //Get data type.
+            e.value.vt = pdu.data[0];
+        }
+
+        if (dataTypes != NULL) {
+            dataTypes[pos] = e.value.vt;
+        }
+
+        if (columnSizes != NULL) {
+            columnSizes[pos] = (uint8_t)pdu.size - 1;
+        }
+
+        *rowSize += pdu.size - 1;
+    }
+
+    return ret;
+}
+
+
+// 捕获 event profile数据, 并写入事件数据到flash
+int captureProfileEventGeneric(gxProfileGeneric* pg)
+{
+    unsigned char pos;
+    uint8_t event_code;
+    gxTarget* it;
+    int ret = 0;
+    char fileName[30];
+    Event_data_t tmp_event_data = {0}; // 写入flash的日志数据容器
+    // 获取ln字符串, 得到返回的事件码
+    loadpf_code_op_rt  = getProfileGenericFileName(pg, fileName);
+    unsigned char pduBuff[PDU_MAX_PROFILE_GENERIC_COLUMN_SIZE];
+    gxByteBuffer pdu;
+    bb_attach(&pdu, pduBuff, 0, sizeof(pduBuff));
+    gxValueEventArg e;
+    ve_init(&e);
+    uint16_t dataSize = 0;
+    uint8_t columnSizes[10];
+    DLMS_DATA_TYPE dataTypes[10];
+
+    //Update how many entries is used until buffer is full.
+    if (pg->entriesInUse != pg->profileEntries) {
+        //Total amount of the entries.
+        ++pg->entriesInUse;
+    }
+
+    //Update values to the EEPROM.
+    getProfileGenericBufferColumnSizes(pg, dataTypes, columnSizes, &dataSize);
+
+    //Loop capture columns and get values.
+    for (pos = 0; pos != pg->captureObjects.size; ++pos) {
+        if ((ret = arr_getByIndex(&pg->captureObjects, pos, (void * *)&it, sizeof(gxTarget))) != 0) {
+            break;
+        }
+
+        bb_clear(&pdu);
+
+        //Date time is saved in EPOCH to save space. || it->target == BASE(unixTime)
+        if ((it->target->objectType == DLMS_OBJECT_TYPE_CLOCK) && it->attributeIndex == 2) {
+            gxtime tmp_gt = clock1.time;
+            time_addMinutes(&tmp_gt, clock1.timeZone);
+            e.value.ulVal = time_toUnixTime2(&tmp_gt);
+            e.value.vt = DLMS_DATA_TYPE_UINT32;
+            tmp_event_data.event_ts = e.value.ulVal;
+        } else {
+            e.target = it->target;
+            e.index = it->attributeIndex;
+            e.value.byteArr = &pdu;
+            e.value.vt = DLMS_DATA_TYPE_OCTET_STRING;
+
+            if ((ret = cosem_getValue(&settings.base, &e)) != 0) {
+                break;
+            }
+
+            //Data type is not serialized. For that reason first byte is ignored.
+            memcpy(&tmp_event_data.event_code, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+        }
+    }
+
+    switch (loadpf_code_op_rt) {
+    // 写完之后, 需要将e2中的事件的数量和位置索引更新 , 事件数据写入flash
+    case GURUX_EVENT_CODES_LOW_BAT:
+        flash_lowpower_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_FLASH_ERR:
+        e2_flash_err_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_RAM_ERR:
+        e2_ram_err_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_RTCLOSS:
+        e2_rtcloss_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_MCU_ERR:
+        e2_mcu_err_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_ADCERR:
+        e2_adc_err_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_SUPCAPERR:
+        e2_supcap_err_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_RELAYERR:
+        e2_relay_err_event_save(&tmp_event_data);
+        break;
+
+    // 上电事件存储的时候, 使用掉电当时保存的时间
+    case GURUX_EVENT_CODES_POWERDOWN:
+        tmp_event_data.event_ts = last_power_down_ts;
+        e2_power_down_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_POWERUP:
+        e2_power_up_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_RTCTIMEUPDATE:
+        e2_rtctime_update_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_OTHERSETUPDATE:
+        e2_otherset_update_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_STOPEM:
+        e2_stop_em_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_IOUPDATE:
+        e2_io_update_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_METERRESET:
+        e2_meter_reset_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_HOLEPHIN:
+        e2_holepin_down_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_METERRECONN:
+        e2_meter_reconn_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_METER_COVER_OPEN:
+        e2_meter_cover_open_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_TERM_COVER_OPEN_UNDERVOLT:
+        e2_terminal_cover_open_under_volt_event_save(&tmp_event_data);
+        break;
+
+    // 掉电开尾盖, 触发的时间为数据时间
+    case GURUX_EVENT_CODES_TERM_COVER_OPEN_WITHOUTVOLT:
+        tmp_event_data.event_ts = last_term_cover_open_withoutvolt_ts;
+        e2_terminal_cover_open_without_volt_event_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_REVERSE_POWER:
+        e2_reverse_power_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_MAGNETIC:
+        e2_magnetic_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_INSCCEK:
+        e2_insccek_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_GNDCEK:
+        e2_gndcek_save(&tmp_event_data);
+        break;
+
+    case GURUX_EVENT_CODES_NBTL_M6:
+        e2_nbtl_m6_save(&tmp_event_data);
+        break;
+
+    default:
+        break;
+    }
+
+    if (ret != 0) {
+        //Total amount of the entries.
+        --pg->entriesInUse;
+    }
+
+    Delay_ms(10);
+    flash_data_write_flag = 0;
+    return ret;
+}
+
+
+// 写入日志数据调用的函数
+void loadprofile_updateEventState(uint32_t value, gxProfileGeneric * pg)
+{
+    if (flash_data_write_flag == 0) {
+        flash_data_write_flag = 1;
+        GX_UINT32(eventcode.value) = value;
+        captureProfileEventGeneric(pg);
+    }
+}
+
+
+
+// 根据ln得到的实际事件类型, 获取flash的读取地址和数据偏移量
+void get_flash_addr_and_dataIndex(uint32_t * flash_read_addr, uint8_t * diff_event_index)
+{
+    switch (loadpf_code_op_rt) {
+    case GURUX_EVENT_CODES_LOW_BAT:
+        *flash_read_addr = FLASH_LOWPOWER_EVENT_ADDR; // 根据当前的ln获得的事件类型,得到flash日志数据地址
+        *diff_event_index = event_num_index.lowpower_event_index;
+        break;
+
+    case GURUX_EVENT_CODES_FLASH_ERR:
+        *flash_read_addr = FLASH_FLASH_ERR_EVENT_ADDR;
+        *diff_event_index = event_num_index.flash_err_event_index;
+        break;
+
+    case GURUX_EVENT_CODES_RAM_ERR:
+        *flash_read_addr = FLASH_RAM_ERR_EVENT_ADDR;
+        *diff_event_index = event_num_index.ram_err_event_index;
+        break;
+
+    case GURUX_EVENT_CODES_RTCLOSS:
+        *flash_read_addr = FLASH_RTCLOSS_ERR_EVENT_ADDR;
+        *diff_event_index = event_num_index.rtc_loss_event_index;
+        break;
+
+    case GURUX_EVENT_CODES_MCU_ERR:
+        *flash_read_addr = FLASH_MCU_ERR_EVENT_ADDR;
+        *diff_event_index = event_num_index.mcu_err_event_index;
+        break;
+
+    case GURUX_EVENT_CODES_ADCERR:
+        *flash_read_addr = FLASH_ADC_ERR_EVENT_ADDR;
+        *diff_event_index = event_num_index.adc_err_event_index;
+        break;
+
+    case GURUX_EVENT_CODES_SUPCAPERR:
+        *flash_read_addr = FLASH_SUPCAP_ERR_EVENT_ADDR;
+        *diff_event_index = event_num_index.supcap_err_event_index;
+        break;
+
+    case GURUX_EVENT_CODES_RELAYERR:
+        *flash_read_addr = FLASH_RELAY_ERR_EVENT_ADDR;
+        *diff_event_index = event_num_index.relay_err_event_index;
+        break;
+
+    // 事件日志
+
+    case GURUX_EVENT_CODES_POWERDOWN:
+        *flash_read_addr = FLASH_POWER_DOWN_EVENT_ADDR;
+        *diff_event_index = event_num_index.power_down_event_index;
+        break;
+
+    case GURUX_EVENT_CODES_POWERUP:
+        *flash_read_addr = FLASH_POWER_UP_EVENT_ADDR;
+        *diff_event_index = event_num_index.power_up_event_index;
+        break;
+
+    case GURUX_EVENT_CODES_RTCTIMEUPDATE:
+        *flash_read_addr = FLASH_RTCTIME_UPDATE_EVENT_ADDR;
+        *diff_event_index = event_num_index.rtctime_update_event_index;
+        break;
+
+    case GURUX_EVENT_CODES_OTHERSETUPDATE:
+        *flash_read_addr = FLASH_OTHERSET_UPDATE_EVENT_ADDR;
+        *diff_event_index = event_num_index.otherset_update_event_index;
+        break;
+
+    case GURUX_EVENT_CODES_STOPEM:
+        *flash_read_addr = FLASH_STOPEM_EVENT_ADDR;
+        *diff_event_index = event_num_index.stopem_event_index;
+        break;
+
+    case GURUX_EVENT_CODES_IOUPDATE:
+        *flash_read_addr = FLASH_IO_UPDATE_ADDR;
+        *diff_event_index = event_num_index.ioupdate_event_index;
+        break;
+
+    case GURUX_EVENT_CODES_METERRESET:
+        *flash_read_addr = FLASH_METER_RESET_ADDR;
+        *diff_event_index = event_num_index.meter_reset_event_index;
+        break;
+
+    case GURUX_EVENT_CODES_HOLEPHIN:
+        *flash_read_addr = FLASH_HOLEPHIN_EVENT_ADDR;
+        *diff_event_index = event_num_index.holephin_event_index;
+        break;
+
+    case GURUX_EVENT_CODES_METERRECONN:
+        *flash_read_addr = FLASH_METER_RECONN_EVENT_ADDR;
+        *diff_event_index = event_num_index.meter_reconn_event_index;
+        break;
+
+    // 篡改日志
+
+    case GURUX_EVENT_CODES_METER_COVER_OPEN:
+        *flash_read_addr = FLASH_METER_COVER_OPEN_ADDR;
+        *diff_event_index = event_num_index.meter_meter_cover_open_index;
+        break;
+
+    case GURUX_EVENT_CODES_TERM_COVER_OPEN_UNDERVOLT:
+        *flash_read_addr = FLASH_TERM_COVER_OPEN_UNDER_VOLT_ADDR;
+        *diff_event_index = event_num_index.term_cover_open_under_volt_index;
+        break;
+
+    case GURUX_EVENT_CODES_TERM_COVER_OPEN_WITHOUTVOLT:
+        *flash_read_addr = FLASH_TERM_COVER_OPEN_WITHOUT_VOLT_ADDR;
+        *diff_event_index = event_num_index.term_cover_open_without_volt_index;
+        break;
+
+    case GURUX_EVENT_CODES_REVERSE_POWER:
+        *flash_read_addr = FLASH_REVERSE_POWER_ADDR;
+        *diff_event_index = event_num_index.reverse_power_index;
+        break;
+
+    case GURUX_EVENT_CODES_MAGNETIC:
+        *flash_read_addr = FLASH_MAGNETIC_DETECTIVE_ADDR;
+        *diff_event_index = event_num_index.magnetic_index;
+        break;
+
+    case GURUX_EVENT_CODES_INSCCEK:
+        *flash_read_addr = FLASH_INSCCEK_ADDR;
+        *diff_event_index = event_num_index.insccek_index;
+        break;
+
+    case GURUX_EVENT_CODES_GNDCEK:
+        *flash_read_addr = FLASH_GNDCEK_ADDR;
+        *diff_event_index = event_num_index.gndcek_index;
+        break;
+
+    case GURUX_EVENT_CODES_NBTL_M6:
+        *flash_read_addr = FLASH_NBTL_M6_ADDR;
+        *diff_event_index = event_num_index.nbtl_m6_index;
+        break;
+
+    default:
+        break;
+    }
+}
+
+
+/**
+  Find restricting object.
+*/
+int getRestrictingObject(dlmsSettings* settings,
+                         gxValueEventArg* e,
+                         gxObject **obj,
+                         short *index)
+{
+    int ret;
+    unsigned char ln[6];
+    uint16_t ot;
+    signed char aIndex;
+    uint16_t dIndex;
+
+    if ((ret = cosem_checkStructure(e->parameters.byteArr, 4)) == 0 &&
+    (ret = cosem_checkStructure(e->parameters.byteArr, 4)) == 0 &&
+    (ret = cosem_getUInt16(e->parameters.byteArr, &ot)) == 0 &&
+    (ret = cosem_getOctetString2(e->parameters.byteArr, ln, 6, NULL)) == 0 &&
+    (ret = cosem_getInt8(e->parameters.byteArr, &aIndex)) == 0 &&
+    (ret = cosem_getUInt16(e->parameters.byteArr, &dIndex)) == 0) {
+        uint16_t pos;
+        gxTarget* it;
+
+        for (pos = 0; pos != ((gxProfileGeneric *)e->target)->captureObjects.size; ++pos) {
+            if ((ret = arr_getByIndex(&((gxProfileGeneric *)e->target)->captureObjects, pos, (void * *)&it,
+                                      sizeof(gxTarget))) != 0) {
+                break;
+            }
+
+            if (it->target->objectType == ot && memcmp(it->target->logicalName, ln, 6) == 0) {
+                *obj = it->target;
+                break;
+            }
+        }
+    }
+
+    return ret;
+}
+
+
+
+/**
+  Find start index and row count using start and end date time.
+
+  settings: DLMS settings.
+             Start time.
+  type: Profile Generic type.
+  e: Parameters
+*/
+int getProfileGenericDataByRangeFromRingBuffer_event(
+    dlmsSettings* settings,
+    const char *fileName,
+    gxValueEventArg* e)
+{
+    int ret = 0;
+    gxtime start;
+    gxtime end;
+    uint32_t pos; // flash数据起始查找地址
+    uint32_t last = 0;
+    gxObject* obj = NULL;
+    short index;
+
+    if ((ret = getRestrictingObject(settings, e, &obj, &index)) != 0) {
+        return ret;
+    }
+
+    //Get all data if there are no sort object.
+    uint32_t s = 0;
+    uint32_t l = 0xFFFFFFFF;
+
+    //Check sort object
+    if (e->parameters.byteArr->position < e->parameters.byteArr->size) {
+        if (e->parameters.byteArr->data[e->parameters.byteArr->position] == DLMS_DATA_TYPE_OCTET_STRING) {
+            if ((ret = cosem_getDateTimeFromOctetString(e->parameters.byteArr, &start)) != 0 ||
+                    (ret = cosem_getDateTimeFromOctetString(e->parameters.byteArr, &end)) != 0) {
+                return ret;
+            }
+
+            s = time_toUnixTime2(&start);
+            l = time_toUnixTime2(&end);
+        } else if (e->parameters.byteArr->data[e->parameters.byteArr->position] == DLMS_DATA_TYPE_UINT32) {
+            if ((ret = cosem_getUInt32(e->parameters.byteArr, &s)) != 0 ||
+                    (ret = cosem_getUInt32(e->parameters.byteArr, &l)) != 0) {
+                return ret;
+            }
+        }
+    }
+
+    gxProfileGeneric* pg = (gxProfileGeneric*)e->target;
+
+    if (pg->entriesInUse != 0) {
+        Event_data_t tmp_event; // 临时读取事件对象容器
+        uint32_t flash_read_addr ; //根据loadprofile类型, 动态获取flash读取地址
+        uint8_t diff_event_index; // 不同日志,不同的全局变量索引
+        uint8_t data_read_index;	// 实际读取数据的索引
+        get_flash_addr_and_dataIndex(&flash_read_addr, &diff_event_index);
+
+        for (pos = 0; pos != pg->entriesInUse; ++pos) { //从起始位置遍历到最大位置
+            if (pg->entriesInUse != 30) {// 如果没有覆盖, 从收地址开始读
+                data_read_index = pos;
+            } else { // 如果开始覆盖了, 那么从当前索引位置开始读
+                data_read_index  = (diff_event_index + pos) % 30;
+            }
+
+            //数据读取
+            flash_Read((uint8_t *)&tmp_event,  flash_read_addr + data_read_index * EVENT_DATA_SIZE,  EVENT_DATA_SIZE);
+
+            //If value is inside of start and end time. 如果数据在起始和结束时间之间
+            if (tmp_event.event_ts >= s && tmp_event.event_ts <= l) {
+                if (last == 0) {
+                    //Save end position if we have only one row.
+                    e->transactionEndIndex = e->transactionStartIndex = 1 + pos;
+                } else {
+                    e->transactionEndIndex = pos + 1;
+                }
+
+                // 更新上一条数据时间戳
+                last = tmp_event.event_ts;
+            } else { // 数据时间不在范围内
+                if (last != 0) { // 已经找到过, 可以结束遍历了
+                    break;
+                }
+            }
+        }
+    }
+
+    return ret;
+}
+
+
+
+
+
+// 通用的读取 日志 loadprofile 概要信息函数
+int readProfileGeneric_event(
+    dlmsSettings* settings,
+    gxProfileGeneric* pg,
+    gxValueEventArg* e)
+{
+    unsigned char first = e->transactionEndIndex == 0;
+    int ret = 0;
+    gxArray captureObjects;
+    gxTarget CAPTURE_OBJECT[10] = { 0 };
+    ARR_ATTACH(captureObjects, CAPTURE_OBJECT, 0);
+    char fileName[30];
+    loadpf_code_op_rt  = getProfileGenericFileName(pg, fileName); // 读取ln的str, 返回
+    e->byteArray = 1;
+    e->handled = 1;
+    // If reading first time.
+
+    if (first) {
+        // 读全部
+        if (e->selector == 0) {
+            e->transactionStartIndex = 1;
+            e->transactionEndIndex = pg->entriesInUse;
+        } else if (e->selector == 1) {
+            // 读 起始和结束index
+            //Read by entry. Find start and end index from the ring buffer.
+            if ((ret = getProfileGenericDataByRangeFromRingBuffer_event(settings, fileName, e)) != 0 ||
+                    (ret = cosem_getColumns(&pg->captureObjects, e->selector, &e->parameters, &captureObjects)) != 0) {
+                e->transactionStartIndex = e->transactionEndIndex = 0;
+            }
+        } else if (e->selector == 2) {
+            if ((ret = cosem_checkStructure(e->parameters.byteArr, 4)) != 0 ||
+                    (ret = cosem_getUInt32(e->parameters.byteArr, &e->transactionStartIndex)) != 0 ||
+                        (ret = cosem_getUInt32(e->parameters.byteArr, &e->transactionEndIndex)) != 0 ||
+                            (ret = cosem_getColumns(&pg->captureObjects, e->selector, &e->parameters, &captureObjects)) != 0) {
+                e->transactionStartIndex = e->transactionEndIndex = 0;
+            } else {
+                //If start index is too high.
+                if (e->transactionStartIndex > pg->entriesInUse) {
+                    e->transactionStartIndex = e->transactionEndIndex = 0;
+                }
+
+                //If end index is too high.
+                if (e->transactionEndIndex > pg->entriesInUse) {
+                    e->transactionEndIndex = pg->entriesInUse;
+                }
+
+                //Get index in ring buffer.
+            }
+        }
+    }
+
+    bb_clear(e->value.byteArr);
+
+    if (ret == 0 && first) {
+        if (e->transactionEndIndex == 0) {
+            ret = cosem_setArray(e->value.byteArr, 0);
+        } else {
+            ret = cosem_setArray(e->value.byteArr, (uint16_t)(e->transactionEndIndex - e->transactionStartIndex + 1));
+        }
+    }
+
+    if (ret == 0 && e->transactionEndIndex != 0) {
+        //Loop items.
+        uint32_t pos;
+        gxtime tm;
+        uint16_t pduSize;
+        uint16_t dataSize = 0;
+        uint8_t columnSizes[10];
+        DLMS_DATA_TYPE dataTypes[10];
+        uint32_t flash_read_addr; // flash数据读取地址
+        uint8_t diff_event_index = 0; // 不同日志， 不同的索引
+        uint8_t event_data_read_index; // 日志数据读取索引
+        Event_data_t tmp_event; // 装日志数据的容器
+        getProfileGenericBufferColumnSizes(pg, dataTypes, columnSizes, &dataSize);
+
+        //Append data.
+        if (ret == 0 && dataSize != 0) {
+            get_flash_addr_and_dataIndex(&flash_read_addr, &diff_event_index);
+
+            for (pos = e->transactionStartIndex - 1; pos != e->transactionEndIndex; ++pos) {
+                pduSize = e->value.byteArr->size; // 每次加之前都临时存一下目前的数据大小
+
+                if ((ret = cosem_setStructure(e->value.byteArr, pg->captureObjects.size)) != 0) {
+                    break;
+                }
+
+                uint8_t colIndex;
+                gxTarget* it;
+
+                // 日志数据索引地址确认
+                if (pg->entriesInUse < 30 && pg->entriesInUse > 0) {
+                    event_data_read_index = pos  % 30;
+                } else if (pg->entriesInUse == 30) {
+                    event_data_read_index = (pos + diff_event_index) % 30;
+                }
+
+                // 数据读取
+                read_1_event_from_flashaddr(flash_read_addr + (event_data_read_index)* EVENT_DATA_SIZE, &tmp_event);
+
+                //Loop capture columns and get values.
+                for (colIndex = 0; colIndex != pg->captureObjects.size; ++colIndex) {
+                    // 一条数据的所有列数据
+                    if ((ret = arr_getByIndex(&pg->captureObjects, colIndex, (void * *)&it, sizeof(gxTarget))) == 0) {
+                        //Date time is saved in EPOCH to save space.
+                        if ((it->target->objectType == DLMS_OBJECT_TYPE_CLOCK) && it->attributeIndex == 2) {
+                            uint32_t time = tmp_event.event_ts;
+                            time_initUnix(&tm, time);
+                            //Convert to meter time if UNIX time is not used.
+                            clock_utcToMeterTime(&clock1, &tm);
+
+                            if ((ret = cosem_setDateTimeAsOctetString(e->value.byteArr, &tm)) != 0) {
+                                //Error is handled later.
+                            }
+                        } else {
+                            //Append data type.
+                            e->value.byteArr->data[e->value.byteArr->size] = dataTypes[colIndex];
+                            ++e->value.byteArr->size;
+                            //Read data. 数据复制到容器
+                            memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_event.event_code, columnSizes[colIndex]);
+                            e->value.byteArr->size += columnSizes[colIndex];
+                        }
+                    }
+
+                    if (ret != 0) {
+                        break;
+                    }
+
+                    //If DPU is full.
+                    if (e->value.byteArr->size > settings->maxPduSize) {
+                        ret = DLMS_ERROR_CODE_OUTOFMEMORY;
+                        break;
+                    }
+                }
+
+                if (ret != 0) {
+                    //Don't set error if PDU is full.
+                    if (ret == DLMS_ERROR_CODE_OUTOFMEMORY) {
+                        --e->transactionStartIndex;
+                        e->value.byteArr->size = pduSize;
+                        ret = 0;
+                    }
+
+                    break;
+                }
+
+                ++e->transactionStartIndex;
+            }
+        }
+    }
+
+    return ret;
+}
+
+
+
+/*******************************************************  负荷曲线 loadprofile   ********************************************************************/
+
+// 捕获 lpprofile数据, 并写入事件数据到flash
+int capture_loadprofile_ProfileGeneric(gxProfileGeneric* pg)
+{
+    unsigned char pos;
+    uint8_t event_code;
+    gxTarget* it;
+    int ret = 0;
+    char fileName[30];
+    char field_lnstr[30];
+    // 获取ln字符串, 得到返回的事件码
+    loadpf_code_op_rt  = getProfileGenericFileName(pg, fileName);
+    unsigned char pduBuff[PDU_MAX_PROFILE_GENERIC_COLUMN_SIZE];
+    gxByteBuffer pdu;
+    bb_attach(&pdu, pduBuff, 0, sizeof(pduBuff));
+    gxValueEventArg e;
+    ve_init(&e);
+    uint16_t dataSize = 0;
+    uint8_t columnSizes[15];
+    DLMS_DATA_TYPE dataTypes[15];
+    memset(&loadprofile_data, 0, RECORD_SIZE);   // 写入前, 清除全局变量中的数据
+
+    //Update how many entries is used until buffer is full.
+    if (pg->entriesInUse != pg->profileEntries) {
+        //Total amount of the entries.
+        ++pg->entriesInUse;
+    }
+
+    //Update values to the EEPROM.
+    getProfileGenericBufferColumnSizes(pg, dataTypes, columnSizes, &dataSize);
+
+    //Loop capture columns and get values.
+    for (pos = 0; pos != pg->captureObjects.size; ++pos) {
+        //				log_print(LL_ALL, "field %d" , pos);
+        if ((ret = arr_getByIndex(&pg->captureObjects, pos, (void * *)&it, sizeof(gxTarget))) != 0) {
+            break;
+        }
+
+        bb_clear(&pdu); // 每次循环, 清掉上次的数据
+
+        //Date time is saved in EPOCH to save space. || it->target == BASE(unixTime)
+        if ((it->target->objectType == DLMS_OBJECT_TYPE_CLOCK) && it->attributeIndex == 2) {
+            gxtime tmp_gt = clock1.time;
+            time_addMinutes(&tmp_gt, clock1.timeZone);
+            e.value.ulVal = time_toUnixTime2(&tmp_gt);
+            e.value.vt = DLMS_DATA_TYPE_UINT32;
+            loadprofile_data.load_profile_time = e.value.ulVal;
+        } else {
+            e.target = it->target;
+            e.index = it->attributeIndex;
+            e.value.byteArr = &pdu;
+            e.value.vt = DLMS_DATA_TYPE_OCTET_STRING;
+
+            if ((ret = cosem_getValue(&settings.base, &e)) != 0) {
+                break;
+            }
+
+            memset(field_lnstr, 0, 30);    // 清除之前
+            hlp_getLogicalNameToString(e.target->logicalName, field_lnstr); // 将字段的ln转化成字符串
+
+            if (memcmp(field_lnstr, LP_STATUS_LNSTR, strlen(LP_STATUS_LNSTR)) == 0) {
+                memcpy(&loadprofile_data.load_profile_status, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, LP_VOLT_LNSTR, strlen(LP_VOLT_LNSTR)) == 0) {
+                memcpy(&loadprofile_data.volt_average, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, LP_CURRENT_LNSTR, strlen(LP_CURRENT_LNSTR)) == 0) {
+                memcpy(&loadprofile_data.current_average, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, LP_PF_LNSTR, strlen(LP_PF_LNSTR)) == 0) {
+                memcpy(&loadprofile_data.pf, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, LP_ACT_FOR_POW_LNSTR, strlen(LP_ACT_FOR_POW_LNSTR)) == 0) {
+                memcpy(&loadprofile_data.act_for_power, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, LP_ACT_REVE_POW_LNSTR, strlen(LP_ACT_REVE_POW_LNSTR)) == 0) {
+                memcpy(&loadprofile_data.act_reve_power, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, LP_ACT_FOR_EGY_LNSTR, strlen(LP_ACT_FOR_EGY_LNSTR)) == 0) {
+                memcpy(&loadprofile_data.act_for_energy, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, LP_ACT_REVE_EGY_LNSTR, strlen(LP_ACT_REVE_EGY_LNSTR)) == 0) {
+                memcpy(&loadprofile_data.act_reve_energy, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, LP_REACT_FOR_EGY_LNSTR, strlen(LP_REACT_FOR_EGY_LNSTR)) == 0) {
+                memcpy(&loadprofile_data.react_for_energy, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, LP_REACT_REVE_EGY_LNSTR, strlen(LP_REACT_REVE_EGY_LNSTR)) == 0) {
+                memcpy(&loadprofile_data.react_reve_energy, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, LP_REACT_REVE_EGY_COMPENSATION_LNSTR,
+            strlen(LP_REACT_REVE_EGY_COMPENSATION_LNSTR)) == 0) {
+                memcpy(&loadprofile_data.reactive_energy_billing_compensation, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, LP_ERR_LNSTR, strlen(LP_ERR_LNSTR)) == 0) {
+                memcpy(&loadprofile_data.err_register, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            }
+        }
+    }
+
+    loadprofile_data_write();
+
+    if (ret != 0) {
+        //Total amount of the entries.
+        --pg->entriesInUse;
+    }
+
+    Delay_ms(10);
+    flash_data_write_flag = 0;
+    return ret;
+}
+
+
+// 生成 负荷曲线数据
+void loadprofile_generate(void)
+{
+    if (flash_data_write_flag == 0) {
+        flash_data_write_flag = 1;
+        capture_loadprofile_ProfileGeneric(&loadpf_data);
+    }
+}
+
+
+/**
+  Find start index and row count using start and end date time.
+
+  settings: DLMS settings.
+             Start time.
+  type: Profile Generic type.
+  e: Parameters
+*/
+int getProfileGenericDataByRangeFromRingBuffer_lp(
+    dlmsSettings* settings,
+    const char *fileName,
+    gxValueEventArg* e)
+{
+    int ret = 0;
+    gxtime start;
+    gxtime end;
+    uint32_t pos; // flash数据起始查找地址
+    uint32_t last = 0;
+    gxObject* obj = NULL;
+    short index;
+
+    if ((ret = getRestrictingObject(settings, e, &obj, &index)) != 0) {
+        return ret;
+    }
+
+    //Get all data if there are no sort object.
+    uint32_t s = 0;
+    uint32_t l = 0xFFFFFFFF;
+
+    //Check sort object
+    if (e->parameters.byteArr->position < e->parameters.byteArr->size) {
+        if (e->parameters.byteArr->data[e->parameters.byteArr->position] == DLMS_DATA_TYPE_OCTET_STRING) {
+            if ((ret = cosem_getDateTimeFromOctetString(e->parameters.byteArr, &start)) != 0 ||
+                    (ret = cosem_getDateTimeFromOctetString(e->parameters.byteArr, &end)) != 0) {
+                return ret;
+            }
+
+            time_addMinutes(&start, clock1.timeZone);
+            s = time_toUnixTime2(&start);
+            time_addMinutes(&end, clock1.timeZone);
+            l = time_toUnixTime2(&end);
+        } else if (e->parameters.byteArr->data[e->parameters.byteArr->position] == DLMS_DATA_TYPE_UINT32) {
+            if ((ret = cosem_getUInt32(e->parameters.byteArr, &s)) != 0 ||
+                    (ret = cosem_getUInt32(e->parameters.byteArr, &l)) != 0) {
+                return ret;
+            }
+        }
+    }
+
+    gxProfileGeneric* pg = (gxProfileGeneric*)e->target;
+
+    if (pg->entriesInUse != 0) {
+        // 根据起始和结束时间,获取对应的数据的遍历索引
+        get_start_end_index_Lpdata(e, s, l);
+    }
+
+    return ret;
+}
+
+
+
+// 读取loadprofile 概要信息函数
+int readProfileGeneric_lp(
+    dlmsSettings* settings,
+    gxProfileGeneric* pg,
+    gxValueEventArg* e)
+{
+    unsigned char first = e->transactionEndIndex == 0;
+    int ret = 0;
+    gxArray captureObjects;
+    gxTarget CAPTURE_OBJECT[15] = { 0 };
+    ARR_ATTACH(captureObjects, CAPTURE_OBJECT, 0);
+    char fileName[30];
+    char field_lnstr[30]; // 字段obis 字符串
+    e->byteArray = 1;
+    e->handled = 1;
+    // If reading first time.
+
+    if (first) {
+        // 读全部
+        if (e->selector == 0) {
+            e->transactionStartIndex = 1;
+            e->transactionEndIndex = pg->entriesInUse;
+        } else if (e->selector == 1) {
+            // 读 起始和结束index
+            //Read by entry. Find start and end index from the ring buffer.
+            if ((ret = getProfileGenericDataByRangeFromRingBuffer_lp(settings, fileName, e)) != 0 ||
+                    (ret = cosem_getColumns(&pg->captureObjects, e->selector, &e->parameters, &captureObjects)) != 0) {
+                e->transactionStartIndex = e->transactionEndIndex = 0;
+            }
+        } else if (e->selector == 2) {
+            if ((ret = cosem_checkStructure(e->parameters.byteArr, 4)) != 0 ||
+                    (ret = cosem_getUInt32(e->parameters.byteArr, &e->transactionStartIndex)) != 0 ||
+                        (ret = cosem_getUInt32(e->parameters.byteArr, &e->transactionEndIndex)) != 0 ||
+                            (ret = cosem_getColumns(&pg->captureObjects, e->selector, &e->parameters, &captureObjects)) != 0) {
+                e->transactionStartIndex = e->transactionEndIndex = 0;
+            } else {
+                //If start index is too high.
+                if (e->transactionStartIndex > pg->entriesInUse) {
+                    e->transactionStartIndex = e->transactionEndIndex = 0;
+                }
+
+                //If end index is too high.
+                if (e->transactionEndIndex > pg->entriesInUse) {
+                    e->transactionEndIndex = pg->entriesInUse;
+                }
+
+                //Get index in ring buffer.
+            }
+        }
+    }
+
+    bb_clear(e->value.byteArr);
+
+    if (ret == 0 && first) {
+        if (e->transactionEndIndex == 0) {
+            ret = cosem_setArray(e->value.byteArr, 0);
+        } else {
+            ret = cosem_setArray(e->value.byteArr, (uint16_t)(e->transactionEndIndex - e->transactionStartIndex + 1));
+        }
+    }
+
+    if (ret == 0 && e->transactionEndIndex != 0) {
+        //Loop items.
+        uint32_t pos;
+        gxtime tm;
+        uint16_t pduSize;
+        uint16_t dataSize = 0;
+        uint8_t columnSizes[15];
+        DLMS_DATA_TYPE dataTypes[15];
+        Load_profile_data_t tmp_his_data; // 装日志数据的容器
+        getProfileGenericBufferColumnSizes(pg, dataTypes, columnSizes, &dataSize);
+
+        //Append data.
+        if (ret == 0 && dataSize != 0) {
+            for (pos = e->transactionStartIndex - 1; pos != e->transactionEndIndex; ++pos) {
+                pduSize = e->value.byteArr->size; // 每次加之前都临时存一下目前的数据大小
+
+                if (e->selector == 0) {
+                    if ((ret = cosem_setStructure(e->value.byteArr, pg->captureObjects.size)) != 0) {
+                        break;
+                    }
+                } else {
+                    // 使用变换后的字段数量, 开辟数组空间
+                    if ((ret = cosem_setStructure(e->value.byteArr, captureObjects.size)) != 0) {
+                        break;
+                    }
+                }
+
+                uint8_t colIndex;
+                gxTarget* it;
+                // 根据数据的index, 获取对应的元数据块信息
+                BlockIndex * target_bi =  find_block_by_index(pos + 1);
+                // 数据读取
+                read_1_flash_records_from_addr(target_bi->block_addr + (target_bi->find_data_off)* RECORD_SIZE, &tmp_his_data);
+                //Loop capture columns and get values.
+                // 修改2
+                gxArray * use_cpobj_ptr;
+
+                if (e->selector == 0) {
+                    use_cpobj_ptr = &pg->captureObjects;
+                } else {
+                    use_cpobj_ptr = &captureObjects;
+                }
+
+                //                for (colIndex = 0; colIndex != pg->captureObjects.size; ++colIndex) {
+                for (colIndex = 0; colIndex != use_cpobj_ptr->size; ++colIndex) {
+                    // 一条数据的所有列数据
+                    // 修改3
+                    //                    if ((ret = arr_getByIndex(&pg->captureObjects, colIndex, (void * *)&it, sizeof(gxTarget))) == 0) {
+                    if ((ret = arr_getByIndex(use_cpobj_ptr, colIndex, (void * *)&it, sizeof(gxTarget))) == 0) {
+                        //Date time is saved in EPOCH to save space.
+                        if ((it->target->objectType == DLMS_OBJECT_TYPE_CLOCK) && it->attributeIndex == 2) {
+                            uint32_t time = tmp_his_data.load_profile_time;
+                            time_initUnix(&tm, time);
+                            //Convert to meter time if UNIX time is not used.
+                            //                            clock_utcToMeterTime(&clock1, &tm);
+
+                            if ((ret = cosem_setDateTimeAsOctetString(e->value.byteArr, &tm)) != 0) {
+                                //Error is handled later.
+                            }
+                        } else {
+                            //Append data type.
+                            e->value.byteArr->data[e->value.byteArr->size] = dataTypes[colIndex];
+                            ++e->value.byteArr->size;
+                            // 数据复制到容器
+                            memset(field_lnstr, 0, 30);    // 清除之前的字段字符串
+                            hlp_getLogicalNameToString(it->target->logicalName, field_lnstr); // 将字段的ln转化成字符串
+
+                            // 根据指定的
+                            if (memcmp(field_lnstr, LP_STATUS_LNSTR, strlen(LP_STATUS_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.load_profile_status, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, LP_VOLT_LNSTR, strlen(LP_VOLT_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.volt_average, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, LP_CURRENT_LNSTR, strlen(LP_CURRENT_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.current_average, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, LP_PF_LNSTR, strlen(LP_PF_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.pf, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, LP_ACT_FOR_POW_LNSTR, strlen(LP_ACT_FOR_POW_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.act_for_power, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, LP_ACT_REVE_POW_LNSTR, strlen(LP_ACT_REVE_POW_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.act_reve_power, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, LP_ACT_FOR_EGY_LNSTR, strlen(LP_ACT_FOR_EGY_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.act_for_energy, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, LP_ACT_REVE_EGY_LNSTR, strlen(LP_ACT_REVE_EGY_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.act_reve_energy, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, LP_REACT_FOR_EGY_LNSTR, strlen(LP_REACT_FOR_EGY_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.react_for_energy, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, LP_REACT_REVE_EGY_LNSTR, strlen(LP_REACT_REVE_EGY_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.react_reve_energy, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, LP_REACT_REVE_EGY_COMPENSATION_LNSTR,
+                            strlen(LP_REACT_REVE_EGY_COMPENSATION_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.reactive_energy_billing_compensation,
+                                       columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, LP_ERR_LNSTR, strlen(LP_ERR_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.err_register, columnSizes[colIndex]);
+                            }
+
+                            e->value.byteArr->size += columnSizes[colIndex];
+                        }
+                    }
+
+                    if (ret != 0) {
+                        break;
+                    }
+
+                    //If DPU is full.
+                    if (e->value.byteArr->size > settings->maxPduSize) {
+                        ret = DLMS_ERROR_CODE_OUTOFMEMORY;
+                        break;
+                    }
+                }
+
+                if (ret != 0) {
+                    //Don't set error if PDU is full.
+                    if (ret == DLMS_ERROR_CODE_OUTOFMEMORY) {
+                        //                        --e->transactionStartIndex;
+                        e->value.byteArr->size = pduSize;
+                        ret = 0;
+                    }
+
+                    break;
+                }
+
+                ++e->transactionStartIndex;
+            }
+        }
+    }
+
+    return ret;
+}
+
+
+
+/*******************************************************  历史数据 loadprofile   ********************************************************************/
+
+// 捕获  历史数据, 并写入事件数据到flash
+int capture_hisdata_ProfileGeneric(gxProfileGeneric* pg)
+{
+    unsigned char pos;
+    uint8_t event_code;
+    gxTarget* it;
+    int ret = 0;
+    char fileName[30];
+    char field_lnstr[30];
+    unsigned char pduBuff[PDU_MAX_PROFILE_GENERIC_COLUMN_SIZE];
+    gxByteBuffer pdu;
+    bb_attach(&pdu, pduBuff, 0, sizeof(pduBuff));
+    gxValueEventArg e;
+    ve_init(&e);
+    uint16_t dataSize = 0;
+    uint8_t columnSizes[32];
+    DLMS_DATA_TYPE dataTypes[32];
+    memset(&monthly_flash_hisdata, 0, FLASH_HIS_DATA_SIZE);   // 写入前, 清除容器数据
+
+    //Update how many entries is used until buffer is full.
+    if (pg->entriesInUse != pg->profileEntries) {
+        //Total amount of the entries.
+        ++pg->entriesInUse;
+    }
+
+    //Update values to the EEPROM.
+    getProfileGenericBufferColumnSizes(pg, dataTypes, columnSizes, &dataSize);
+
+    //Loop capture columns and get values.
+    for (pos = 0; pos != pg->captureObjects.size; ++pos) {
+        if ((ret = arr_getByIndex(&pg->captureObjects, pos, (void * *)&it, sizeof(gxTarget))) != 0) {
+            break;
+        }
+
+        bb_clear(&pdu); // 每次循环, 清掉上次的数据
+
+        //Date time is saved in EPOCH to save space. || it->target == BASE(unixTime)
+        if ((it->target->objectType == DLMS_OBJECT_TYPE_CLOCK) && it->attributeIndex == 2) {
+            gxtime tmp_gt = clock1.time;
+            time_addMinutes(&tmp_gt, clock1.timeZone);
+            e.value.ulVal = time_toUnixTime2(&tmp_gt);
+            e.value.vt = DLMS_DATA_TYPE_UINT32;
+            monthly_flash_hisdata.his_data_time = e.value.ulVal;
+        } else {
+            e.target = it->target;
+            e.index = it->attributeIndex;
+            e.value.byteArr = &pdu;
+            e.value.vt = DLMS_DATA_TYPE_OCTET_STRING;
+
+            if ((ret = cosem_getValue(&settings.base, &e)) != 0) {
+                break;
+            }
+
+            memset(field_lnstr, 0, 30);    // 清除之前
+            hlp_getLogicalNameToString(e.target->logicalName, field_lnstr); // 将字段的ln转化成字符串
+
+            if (memcmp(field_lnstr, HIS_METERID_LNSTR, strlen(HIS_METERID_LNSTR)) == 0) {
+                memcpy(monthly_flash_hisdata.meter_num, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_FAEGY_R1_LNSTR, strlen(HIS_FAEGY_R1_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.for_act_energy_r1, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_FAEGY_R2_LNSTR, strlen(HIS_FAEGY_R2_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.for_act_energy_r2, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_FAEGY_R3_LNSTR, strlen(HIS_FAEGY_R3_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.for_act_energy_r3, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_FAEGY_R4_LNSTR, strlen(HIS_FAEGY_R4_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.for_act_energy_r4, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_FAEGY_R5_LNSTR, strlen(HIS_FAEGY_R5_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.for_act_energy_r5, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_FAEGY_ALL_LNSTR, strlen(HIS_FAEGY_R5_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.for_act_energy, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_RAEGY_R1_LNSTR, strlen(HIS_RAEGY_R1_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.reve_act_energy_r1, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_RAEGY_R2_LNSTR, strlen(HIS_RAEGY_R2_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.reve_act_energy_r2, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_RAEGY_R3_LNSTR, strlen(HIS_RAEGY_R3_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.reve_act_energy_r3, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_RAEGY_R4_LNSTR, strlen(HIS_RAEGY_R4_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.reve_act_energy_r4, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_RAEGY_R5_LNSTR, strlen(HIS_RAEGY_R5_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.reve_act_energy_r5, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_RAEGY_ALL_LNSTR, strlen(HIS_RAEGY_ALL_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.reve_act_energy, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_FREGY_LNSTR, strlen(HIS_FREGY_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.for_react_energy, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_RREGY_LNSTR, strlen(HIS_RREGY_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.reve_react_energy, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_RRCEGY_LNSTR, strlen(HIS_RRCEGY_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.react_energy_billing_compensation, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_APPMD_ALL_LNSTR, strlen(HIS_APPMD_ALL_LNSTR)) == 0) {
+                if (e.index == 3) {
+                    memcpy(&monthly_flash_hisdata.app_md_value_all, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+                } else if (e.index == 6) {
+                    memcpy(monthly_flash_hisdata.app_md_time_all, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+                }
+            } else if (memcmp(field_lnstr, HIS_APPMD_R1_LNSTR, strlen(HIS_APPMD_R1_LNSTR)) == 0) {
+                if (e.index == 3) {
+                    memcpy(&monthly_flash_hisdata.app_md_value_r1, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+                } else if (e.index == 6) {
+                    memcpy(monthly_flash_hisdata.app_md_time_r1, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+                }
+            } else if (memcmp(field_lnstr, HIS_APPMD_R2_LNSTR, strlen(HIS_APPMD_R2_LNSTR)) == 0) {
+                if (e.index == 3) {
+                    memcpy(&monthly_flash_hisdata.app_md_value_r2, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+                } else if (e.index == 6) {
+                    memcpy(monthly_flash_hisdata.app_md_time_r2, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+                }
+            } else if (memcmp(field_lnstr, HIS_APPMD_R3_LNSTR, strlen(LP_REACT_FOR_EGY_LNSTR)) == 0) {
+                if (e.index == 3) {
+                    memcpy(&monthly_flash_hisdata.app_md_value_r3, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+                } else if (e.index == 6) {
+                    memcpy(monthly_flash_hisdata.app_md_time_r3, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+                }
+            } else if (memcmp(field_lnstr, HIS_APPMD_R4_LNSTR, strlen(LP_REACT_FOR_EGY_LNSTR)) == 0) {
+                if (e.index == 3) {
+                    memcpy(&monthly_flash_hisdata.app_md_value_r4, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+                } else if (e.index == 6) {
+                    memcpy(monthly_flash_hisdata.app_md_time_r4, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+                }
+            } else if (memcmp(field_lnstr, HIS_APPMD_R5_LNSTR, strlen(LP_REACT_FOR_EGY_LNSTR)) == 0) {
+                if (e.index == 3) {
+                    memcpy(&monthly_flash_hisdata.app_md_value_r5, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+                } else if (e.index == 6) {
+                    memcpy(monthly_flash_hisdata.app_md_time_r5, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+                }
+            } else if (memcmp(field_lnstr, HIS_METEROFF_EVENTNUM_LNSTR, strlen(HIS_METEROFF_EVENTNUM_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.meter_off_event_nums, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_TAMPER_EVENTNUM_LNSTR, strlen(HIS_TAMPER_EVENTNUM_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.tamper_incident_event_nums, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            } else if (memcmp(field_lnstr, HIS_BAT_LNSTR, strlen(HIS_BAT_LNSTR)) == 0) {
+                memcpy(&monthly_flash_hisdata.bat_capacity, &e.value.byteArr->data[1], e.value.byteArr->size - 1);
+            }
+        }
+    }
+
+    flash_his_data_save();
+
+    if (ret != 0) {
+        //Total amount of the entries.
+        --pg->entriesInUse;
+    }
+
+    Delay_ms(10);
+    flash_data_write_flag = 0;
+    return ret;
+}
+
+
+
+// 生成 历史数据
+void loadprofile_hisdata_generate(void)
+{
+    if (flash_data_write_flag == 0) {
+        flash_data_write_flag = 1;
+        capture_hisdata_ProfileGeneric(&loadpf_hisdata);
+    }
+}
+
+
+int getProfileGenericDataByRangeFromRingBuffer_hisdata(
+    dlmsSettings* settings,
+    const char *fileName,
+    gxValueEventArg* e)
+{
+    int ret = 0;
+    gxtime start;
+    gxtime end;
+    uint32_t pos; // flash数据起始查找地址
+    uint32_t last = 0;
+    gxObject* obj = NULL;
+    short index;
+
+    if ((ret = getRestrictingObject(settings, e, &obj, &index)) != 0) {
+        return ret;
+    }
+
+    //Get all data if there are no sort object.
+    uint32_t s = 0;
+    uint32_t l = 0xFFFFFFFF;
+
+    //Check sort object
+    if (e->parameters.byteArr->position < e->parameters.byteArr->size) {
+        if (e->parameters.byteArr->data[e->parameters.byteArr->position] == DLMS_DATA_TYPE_OCTET_STRING) {
+            if ((ret = cosem_getDateTimeFromOctetString(e->parameters.byteArr, &start)) != 0 ||
+                    (ret = cosem_getDateTimeFromOctetString(e->parameters.byteArr, &end)) != 0) {
+                return ret;
+            }
+
+            time_addMinutes(&start, clock1.timeZone);
+            s = time_toUnixTime2(&start);
+            time_addMinutes(&end, clock1.timeZone);
+            l = time_toUnixTime2(&end);
+        } else if (e->parameters.byteArr->data[e->parameters.byteArr->position] == DLMS_DATA_TYPE_UINT32) {
+            if ((ret = cosem_getUInt32(e->parameters.byteArr, &s)) != 0 ||
+                    (ret = cosem_getUInt32(e->parameters.byteArr, &l)) != 0) {
+                return ret;
+            }
+        }
+    }
+
+    gxProfileGeneric* pg = (gxProfileGeneric*)e->target;
+
+    if (pg->entriesInUse != 0) {
+        Monthly_FLASH_DATA_T tmp_hisdata; // 临时读取事件对象容器
+        uint32_t flash_read_addr  = FLASH_HIS_EMDATA_START_ADDR; //根据loadprofile类型, 动态获取flash读取地址
+        uint8_t hisdata_index =	em_his_data_num_index.his_data_flash_index ; // 不同日志,不同的全局变量索引
+        uint8_t data_read_index;	// 实际读取数据的索引
+
+        for (pos = 0; pos != pg->entriesInUse; ++pos) { //从起始位置遍历到最大位置
+            if (pg->entriesInUse != 12) {// 如果没有覆盖, 从收地址开始读
+                data_read_index = pos;
+            } else { // 如果开始覆盖了, 那么从当前索引位置开始读
+                data_read_index  = (hisdata_index + pos) % 12;
+            }
+
+            //数据读取
+            flash_Read((uint8_t *)&tmp_hisdata,  flash_read_addr + data_read_index * FLASH_HIS_DATA_SIZE,  FLASH_HIS_DATA_SIZE);
+
+            //If value is inside of start and end time. 如果数据在起始和结束时间之间
+            if (tmp_hisdata.his_data_time >= s && tmp_hisdata.his_data_time <= l) {
+                if (last == 0) {
+                    //Save end position if we have only one row.
+                    e->transactionEndIndex = e->transactionStartIndex = 1 + pos;
+                } else {
+                    e->transactionEndIndex = pos + 1;
+                }
+
+                // 更新上一条数据时间戳
+                last = tmp_hisdata.his_data_time;
+            } else { // 数据时间不在范围内
+                if (last != 0) { // 已经找到过, 可以结束遍历了
+                    break;
+                }
+            }
+        }
+    }
+
+    return ret;
+}
+
+
+
+
+// 读取 历史数据loadprofile 概要信息函数
+int readProfileGeneric_hisdata(
+    dlmsSettings* settings,
+    gxProfileGeneric* pg,
+    gxValueEventArg* e)
+{
+    unsigned char first = e->transactionEndIndex == 0;
+    int ret = 0;
+    gxArray captureObjects;
+    gxTarget CAPTURE_OBJECT[32] = { 0 };
+    ARR_ATTACH(captureObjects, CAPTURE_OBJECT, 0);
+    char fileName[30];
+    char field_lnstr[30]; // 字段obis 字符串
+    e->byteArray = 1;
+    e->handled = 1;
+    // If reading first time.
+
+    if (first) {
+        // 读全部
+        if (e->selector == 0) {
+            e->transactionStartIndex = 1;
+            e->transactionEndIndex = pg->entriesInUse;
+        } else if (e->selector == 1) {
+            // 读 起始和结束index
+            //Read by entry. Find start and end index from the ring buffer.
+            if ((ret = getProfileGenericDataByRangeFromRingBuffer_hisdata(settings, fileName, e)) != 0 ||
+                    (ret = cosem_getColumns(&pg->captureObjects, e->selector, &e->parameters, &captureObjects)) != 0) {
+                e->transactionStartIndex = e->transactionEndIndex = 0;
+            }
+        } else if (e->selector == 2) {
+            if ((ret = cosem_checkStructure(e->parameters.byteArr, 4)) != 0 ||
+                    (ret = cosem_getUInt32(e->parameters.byteArr, &e->transactionStartIndex)) != 0 ||
+                        (ret = cosem_getUInt32(e->parameters.byteArr, &e->transactionEndIndex)) != 0 ||
+                            (ret = cosem_getColumns(&pg->captureObjects, e->selector, &e->parameters, &captureObjects)) != 0) {
+                e->transactionStartIndex = e->transactionEndIndex = 0;
+            } else {
+                //If start index is too high.
+                if (e->transactionStartIndex > pg->entriesInUse) {
+                    e->transactionStartIndex = e->transactionEndIndex = 0;
+                }
+
+                //If end index is too high.
+                if (e->transactionEndIndex > pg->entriesInUse) {
+                    e->transactionEndIndex = pg->entriesInUse;
+                }
+
+                //Get index in ring buffer.
+            }
+        }
+    }
+
+    bb_clear(e->value.byteArr);
+
+    if (ret == 0 && first) {
+        if (e->transactionEndIndex == 0) {
+            ret = cosem_setArray(e->value.byteArr, 0);
+        } else {
+            ret = cosem_setArray(e->value.byteArr, (uint16_t)(e->transactionEndIndex - e->transactionStartIndex + 1));
+        }
+    }
+
+    if (ret == 0 && e->transactionEndIndex != 0) {
+        //Loop items.
+        uint32_t pos;
+        gxtime tm;
+        uint16_t pduSize;
+        uint16_t dataSize = 0;
+        uint8_t columnSizes[32];
+        DLMS_DATA_TYPE dataTypes[32];
+        getProfileGenericBufferColumnSizes(pg, dataTypes, columnSizes, &dataSize);
+
+        //Append data.
+        if (ret == 0 && dataSize != 0) {
+            for (pos = e->transactionStartIndex - 1; pos != e->transactionEndIndex; ++pos) {
+                pduSize = e->value.byteArr->size; // 每次加之前都临时存一下目前的数据大小
+
+                if (e->selector == 0) {
+                    if ((ret = cosem_setStructure(e->value.byteArr, pg->captureObjects.size)) != 0) {
+                        break;
+                    }
+                } else {
+                    // 使用变换后的字段数量, 开辟数组空间
+                    if ((ret = cosem_setStructure(e->value.byteArr, captureObjects.size)) != 0) {
+                        break;
+                    }
+                }
+
+                uint8_t colIndex;
+                gxTarget* it;
+                // 根据数据的index, 获取对应的元数据块信息
+                // 数据读取
+                Monthly_FLASH_DATA_T tmp_his_data = {0}; // 装日志数据的容器
+                get_hisdata_by_offset(pos, &tmp_his_data);
+                //Loop capture columns and get values.
+                // 修改2
+                gxArray * use_cpobj_ptr;
+
+                if (e->selector == 0) {
+                    use_cpobj_ptr = &pg->captureObjects;
+                } else {
+                    use_cpobj_ptr = &captureObjects;
+                }
+
+                //                for (colIndex = 0; colIndex != pg->captureObjects.size; ++colIndex) {
+                for (colIndex = 0; colIndex != use_cpobj_ptr->size; ++colIndex) {
+                    // 一条数据的所有列数据
+                    // 修改3
+                    //                    if ((ret = arr_getByIndex(&pg->captureObjects, colIndex, (void * *)&it, sizeof(gxTarget))) == 0) {
+                    if ((ret = arr_getByIndex(use_cpobj_ptr, colIndex, (void * *)&it, sizeof(gxTarget))) == 0) {
+                        //Date time is saved in EPOCH to save space.
+                        if ((it->target->objectType == DLMS_OBJECT_TYPE_CLOCK) && it->attributeIndex == 2) {
+                            uint32_t time = tmp_his_data.his_data_time;
+                            time_initUnix(&tm, time);
+
+                            if ((ret = cosem_setDateTimeAsOctetString(e->value.byteArr, &tm)) != 0) {
+                                //Error is handled later.
+                            }
+                        } else {
+                            //Append data type.
+                            e->value.byteArr->data[e->value.byteArr->size] = dataTypes[colIndex];
+                            ++e->value.byteArr->size;
+                            // 数据复制到容器
+                            memset(field_lnstr, 0, 30);    // 清除之前的字段字符串
+                            hlp_getLogicalNameToString(it->target->logicalName, field_lnstr); // 将字段的ln转化成字符串
+
+                            if (memcmp(field_lnstr, HIS_METERID_LNSTR, strlen(HIS_METERID_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], tmp_his_data.meter_num, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_FAEGY_R1_LNSTR, strlen(HIS_FAEGY_R1_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.for_act_energy_r1, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_FAEGY_R2_LNSTR, strlen(HIS_FAEGY_R2_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.for_act_energy_r2, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_FAEGY_R3_LNSTR, strlen(HIS_FAEGY_R3_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.for_act_energy_r3, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_FAEGY_R4_LNSTR, strlen(HIS_FAEGY_R4_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.for_act_energy_r4, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_FAEGY_R5_LNSTR, strlen(HIS_FAEGY_R5_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.for_act_energy_r5, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_FAEGY_ALL_LNSTR, strlen(HIS_FAEGY_R5_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.for_act_energy, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_RAEGY_R1_LNSTR, strlen(HIS_RAEGY_R1_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.reve_act_energy_r1, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_RAEGY_R2_LNSTR, strlen(HIS_RAEGY_R2_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.reve_act_energy_r2, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_RAEGY_R3_LNSTR, strlen(HIS_RAEGY_R3_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.reve_act_energy_r3, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_RAEGY_R4_LNSTR, strlen(HIS_RAEGY_R4_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.reve_act_energy_r4, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_RAEGY_R5_LNSTR, strlen(HIS_RAEGY_R5_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.reve_act_energy_r5, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_RAEGY_ALL_LNSTR, strlen(HIS_RAEGY_ALL_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.reve_act_energy, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_FREGY_LNSTR, strlen(HIS_FREGY_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.for_react_energy, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_RREGY_LNSTR, strlen(HIS_RREGY_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.reve_react_energy, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_RRCEGY_LNSTR, strlen(HIS_RRCEGY_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.react_energy_billing_compensation,
+                                       columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_APPMD_ALL_LNSTR, strlen(HIS_APPMD_ALL_LNSTR)) == 0) {
+                                if (it->attributeIndex == 3) {
+                                    memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.app_md_value_all, columnSizes[colIndex]);
+                                } else if (it->attributeIndex  == 6) {
+                                    memcpy(&e->value.byteArr->data[e->value.byteArr->size], tmp_his_data.app_md_time_all, columnSizes[colIndex]);
+                                }
+                            } else if (memcmp(field_lnstr, HIS_APPMD_R1_LNSTR, strlen(HIS_APPMD_R1_LNSTR)) == 0) {
+                                if (it->attributeIndex == 3) {
+                                    memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.app_md_value_r1, columnSizes[colIndex]);
+                                } else if (it->attributeIndex  == 6) {
+                                    memcpy(&e->value.byteArr->data[e->value.byteArr->size], tmp_his_data.app_md_time_r1, columnSizes[colIndex]);
+                                }
+                            } else if (memcmp(field_lnstr, HIS_APPMD_R2_LNSTR, strlen(HIS_APPMD_R2_LNSTR)) == 0) {
+                                if (it->attributeIndex == 3) {
+                                    memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.app_md_value_r2, columnSizes[colIndex]);
+                                } else if (it->attributeIndex  == 6) {
+                                    memcpy(&e->value.byteArr->data[e->value.byteArr->size], tmp_his_data.app_md_time_r3, columnSizes[colIndex]);
+                                }
+                            } else if (memcmp(field_lnstr, HIS_APPMD_R3_LNSTR, strlen(LP_REACT_FOR_EGY_LNSTR)) == 0) {
+                                if (it->attributeIndex == 3) {
+                                    memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.app_md_value_r3, columnSizes[colIndex]);
+                                } else if (it->attributeIndex  == 6) {
+                                    memcpy(&e->value.byteArr->data[e->value.byteArr->size], tmp_his_data.app_md_time_r3, columnSizes[colIndex]);
+                                }
+                            } else if (memcmp(field_lnstr, HIS_APPMD_R4_LNSTR, strlen(LP_REACT_FOR_EGY_LNSTR)) == 0) {
+                                if (it->attributeIndex == 3) {
+                                    memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.app_md_value_r4, columnSizes[colIndex]);
+                                } else if (it->attributeIndex  == 6) {
+                                    memcpy(&e->value.byteArr->data[e->value.byteArr->size], tmp_his_data.app_md_time_r4, columnSizes[colIndex]);
+                                }
+                            } else if (memcmp(field_lnstr, HIS_APPMD_R5_LNSTR, strlen(LP_REACT_FOR_EGY_LNSTR)) == 0) {
+                                if (it->attributeIndex == 3) {
+                                    memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.app_md_value_r5, columnSizes[colIndex]);
+                                } else if (it->attributeIndex  == 6) {
+                                    memcpy(&e->value.byteArr->data[e->value.byteArr->size], tmp_his_data.app_md_time_r5, columnSizes[colIndex]);
+                                }
+                            } else if (memcmp(field_lnstr, HIS_METEROFF_EVENTNUM_LNSTR, strlen(HIS_METEROFF_EVENTNUM_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.meter_off_event_nums, columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_TAMPER_EVENTNUM_LNSTR, strlen(HIS_TAMPER_EVENTNUM_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.tamper_incident_event_nums,
+                                       columnSizes[colIndex]);
+                            } else if (memcmp(field_lnstr, HIS_BAT_LNSTR, strlen(HIS_BAT_LNSTR)) == 0) {
+                                memcpy(&e->value.byteArr->data[e->value.byteArr->size], &tmp_his_data.bat_capacity, columnSizes[colIndex]);
+                            }
+
+                            e->value.byteArr->size += columnSizes[colIndex];
+                        }
+                    }
+
+                    if (ret != 0) {
+                        break;
+                    }
+
+                    //If DPU is full.
+                    if (e->value.byteArr->size > settings->maxPduSize) {
+                        ret = DLMS_ERROR_CODE_OUTOFMEMORY;
+                        break;
+                    }
+                }
+
+                if (ret != 0) {
+                    //Don't set error if PDU is full.
+                    if (ret == DLMS_ERROR_CODE_OUTOFMEMORY) {
+                        //                        --e->transactionStartIndex;
+                        e->value.byteArr->size = pduSize;
+                        ret = 0;
+                    }
+
+                    break;
+                }
+
+                ++e->transactionStartIndex;
+            }
+        }
+    }
+
+    return ret;
+}
+
+
+
+
+
+
+// 通用的处理loadprofile动作的函数
+void handleProfileGenericActions(
+    gxValueEventArg* it)
+{
+    if (it->index == 1) {
+        // reset
+        char fileName[30];
+        //        getProfileGenericFileName((gxProfileGeneric*)it->target, fileName);
+        // Profile generic clear is called. Clear data.
+        ((gxProfileGeneric*)it->target)->entriesInUse = 0; // 清除事件数量
+
+        if (it->target == BASE(loadpf_data)) {  // 负荷曲线数据数据重置
+            flash_loadprofile_lpdata_clear();
+        } else if (it->target == BASE(loadpf_hisdata)) {  // 历史数据数量重置
+            flash_loadprofile_hisdata_numindex_clear();
+        } else if (it->target == BASE(loadpf_flasherr_event)) { // flash错误日志重置
+            event_num_index.flash_err_event_index = 0;
+            event_num_index.flash_err_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX); //保存事件的数量 和 index
+        } else if (it->target == BASE(loadpf_lowbat_event)) { // 掉电日志重置
+            event_num_index.lowpower_event_index = 0;
+            event_num_index.lowpower_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX); //保存事件的数量 和 index
+        } else if (it->target == BASE(loadpf_ramerr_event)) { // ram err 日志重置
+            event_num_index.ram_err_event_index = 0;
+            event_num_index.ram_err_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX); //保存事件的数量 和 index
+        } else if (it->target == BASE(loadpf_rtcloss_event)) {
+            event_num_index.rtc_loss_event_index = 0;
+            event_num_index.rtc_loss_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_mcuerr_event)) {
+            event_num_index.mcu_err_event_index = 0;
+            event_num_index.mcu_err_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_adcerr_event)) {
+            event_num_index.adc_err_event_index = 0;
+            event_num_index.adc_err_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_supcaperr_event)) {
+            event_num_index.supcap_err_event_index = 0;
+            event_num_index.supcap_err_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_relayerr_event)) {
+            event_num_index.relay_err_event_index = 0;
+            event_num_index.relay_err_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        }
+        // 事件日志
+        else if (it->target == BASE(loadpf_powerdown_event)) {
+            event_num_index.power_down_event_index = 0;
+            event_num_index.power_down_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_powerup_event)) {
+            event_num_index.power_up_event_index = 0;
+            event_num_index.power_up_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_rtctimeupdate_event)) {
+            event_num_index.rtctime_update_event_index = 0;
+            event_num_index.rtctime_update_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_otherset_update_event)) {
+            event_num_index.otherset_update_event_index = 0;
+            event_num_index.otherset_update_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_stopem_event)) {
+            event_num_index.stopem_event_index = 0;
+            event_num_index.stopem_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_ioupdate_event)) {
+            event_num_index.ioupdate_event_index = 0;
+            event_num_index.ioupdate_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_meter_reset_event)) {
+            event_num_index.meter_reset_event_index = 0;
+            event_num_index.meter_reset_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_holephin_event)) {
+            event_num_index.holephin_event_index = 0;
+            event_num_index.holephin_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_meter_reconn_event)) {
+            event_num_index.meter_reconn_event_index = 0;
+            event_num_index.meter_reconn_event_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        }
+        // 篡改日志
+        else if (it->target == BASE(loadpf_meter_cover_open_event)) {
+            event_num_index.meter_meter_cover_open_index = 0;
+            event_num_index.meter_meter_cover_open_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_term_cover_open_under_volt_event)) {
+            event_num_index.term_cover_open_under_volt_index = 0;
+            event_num_index.term_cover_open_under_volt_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_term_cover_open_without_volt_event)) {
+            event_num_index.term_cover_open_without_volt_index = 0;
+            event_num_index.term_cover_open_without_volt_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_reverse_power_event)) {
+            event_num_index.reverse_power_index = 0;
+            event_num_index.reverse_power_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_magnetic_event)) {
+            event_num_index.magnetic_index = 0;
+            event_num_index.magnetic_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_insccek_event)) {
+            event_num_index.insccek_index = 0;
+            event_num_index.insccek_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_gndcek_event)) {
+            event_num_index.gndcek_index = 0;
+            event_num_index.gndcek_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        } else if (it->target == BASE(loadpf_nbtl_m6_event)) {
+            event_num_index.nbtl_m6_index = 0;
+            event_num_index.nbtl_m6_num = 0;
+            eeprom_global_data_2_e2(DATA_OP_EVENT_NUM_INDEX);
+        }
+    } else if (it->index == 2) {
+        // 捕获数据
+        //Increase power value before each load profile read to increase the value.
+        //This is needed for demo purpose only.
+        if (it->target == BASE(loadpf_data)) {
+            capture_loadprofile_ProfileGeneric(((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_hisdata)) {
+            capture_hisdata_ProfileGeneric(((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_flasherr_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_FLASH_ERR, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_lowbat_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_LOW_BAT, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_ramerr_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_RAM_ERR, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_rtcloss_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_RTCLOSS, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_mcuerr_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_MCU_ERR, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_adcerr_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_ADCERR, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_supcaperr_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_SUPCAPERR, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_relayerr_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_RELAYERR, ((gxProfileGeneric*)it->target));
+        }
+        // 事件日志
+        else if (it->target == BASE(loadpf_powerdown_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_POWERDOWN, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_powerup_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_POWERUP, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_rtctimeupdate_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_RTCTIMEUPDATE, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_otherset_update_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_OTHERSETUPDATE, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_stopem_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_STOPEM, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_ioupdate_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_IOUPDATE, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_meter_reset_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_METERRESET, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_holephin_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_HOLEPHIN, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_meter_reconn_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_METERRECONN, ((gxProfileGeneric*)it->target));
+        }
+        // 篡改日志
+        else if (it->target == BASE(loadpf_meter_cover_open_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_METER_COVER_OPEN, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_term_cover_open_under_volt_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_TERM_COVER_OPEN_UNDERVOLT, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_term_cover_open_without_volt_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_TERM_COVER_OPEN_WITHOUTVOLT, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_reverse_power_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_REVERSE_POWER, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_magnetic_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_MAGNETIC, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_insccek_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_INSCCEK, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_gndcek_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_GNDCEK, ((gxProfileGeneric*)it->target));
+        } else if (it->target == BASE(loadpf_nbtl_m6_event)) {
+            loadprofile_updateEventState(GURUX_EVENT_CODES_NBTL_M6, ((gxProfileGeneric*)it->target));
+        }
+    }
+}
+
+uint32_t SERIALIZER_SIZE()
+{
+    //TODO: handle serialization. Serialization depends from the board that is not implemented.
+    //    return sizeof(SERIALIZE_BUFFER);
+    return 0;
+}
+
+//Read byte
+extern int SERIALIZER_LOAD(uint32_t index, uint32_t count, void* value)
+{
+    //TODO: handle serialization. Serialization depends from the board that is not implemented.
+    //    uint16_t pos;
+    //    if (value == NULL) {
+    //        return DLMS_ERROR_CODE_SERIALIZATION_LOAD_FAILURE;
+    //    }
+    //    unsigned char *p = (unsigned char*)value;
+    //    for (pos = 0; pos != count; ++pos) {
+    //        *p = SERIALIZE_BUFFER[index + pos];
+    //        ++p;
+    //    }
+    return 0;
+}
+
+//Write byte
+extern int SERIALIZER_SAVE(uint32_t index, uint32_t count, const void* value)
+{
+    //TODO: handle serialization. Serialization depends from the board that is not implemented.
+    //    uint16_t pos;
+    //    if (value == NULL) {
+    //        return DLMS_ERROR_CODE_SERIALIZATION_SAVE_FAILURE;
+    //    }
+    //    if (!((index + count) < sizeof(SERIALIZE_BUFFER))) {
+    //        return DLMS_ERROR_CODE_OUTOFMEMORY;
+    //    }
+    //    unsigned char *p = (unsigned char*)value;
+    //    for (pos = 0; pos != count; ++pos) {
+    //        SERIALIZE_BUFFER[index + pos] = *p;
+    //        ++p;
+    //    }
+    return 0;
+}
+
+
+///////////////////////////////////////////////////////////////////////
+// Write trace to the serial port.
+//
+// This can be used for debugging.
+///////////////////////////////////////////////////////////////////////
+void GXTRACE(const char* str, const char* data)
+{
+}
+
+///////////////////////////////////////////////////////////////////////
+// Write trace to the serial port.
+//
+// This can be used for debugging.
+///////////////////////////////////////////////////////////////////////
+void GXTRACE_INT(const char* str, int32_t value)
+{
+}
+
+/////////////////////////////////////////////////////////////////////////////
+// Save data to the EEPROM.
+//
+// Only updated value is saved. This is done because write to EEPROM is slow
+// and there is a limit how many times value can be written to the EEPROM.
+/////////////////////////////////////////////////////////////////////////////
+int saveSettings(gxObject* savedObject, uint16_t savedAttributes)
+{
+    int ret = 0;
+    serializerSettings.savedObject = savedObject;
+    serializerSettings.savedAttributes = savedAttributes;
+
+    if ((ret = ser_saveObjects(&serializerSettings, ALL_OBJECTS, sizeof(ALL_OBJECTS) / sizeof(ALL_OBJECTS[0]))) != 0) {
+        GXTRACE_INT(GET_STR_FROM_EEPROM("saveObjects failed: "), ret);
+    } else {
+        GXTRACE_INT(GET_STR_FROM_EEPROM("saveObjects succeeded. Index: "), serializerSettings.updateStart);
+        GXTRACE_INT(GET_STR_FROM_EEPROM("Count: "), serializerSettings.updateEnd - serializerSettings.updateStart);
+    }
+
+    return ret;
+}
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Load data from the EEPROM.
+// Returns serialization version or zero if data is not saved.
+/////////////////////////////////////////////////////////////////////////////
+int loadSettings()
+{
+    int ret = 0;
+    serializerSettings.position = 0;
+
+    //MIKKO ret = ser_loadObjects(&settings.base, &serializerSettings, ALL_OBJECTS, sizeof(ALL_OBJECTS) / sizeof(ALL_OBJECTS[0]));
+    if (ret != 0) {
+        GXTRACE_INT(GET_STR_FROM_EEPROM("Failed to load settings from EEPROM."), serializerSettings.position);
+    }
+
+    return ret;
+}
+
+///////////////////////////////////////////////////////////////////////
+//This method adds example Logical Name Association object.
+///////////////////////////////////////////////////////////////////////
+int addAssociation()
+{
+    //	const unsigned char ln[6] = { 0, 0, 40, 0, 1, 255 };
+    //	cosem_init2(BASE(association), DLMS_OBJECT_TYPE_ASSOCIATION_LOGICAL_NAME, ln);
+    //	//Only Logical Device Name is add to this Association View.
+    //	//Use this if you  need to save heap.
+    //	oa_attach(&association.objectList, ALL_OBJECTS, sizeof(ALL_OBJECTS) / sizeof(ALL_OBJECTS[0]));
+    //	bb_addString(&association.secret, "Gurux");
+    //	association.authenticationMechanismName.mechanismId = DLMS_AUTHENTICATION_NONE;
+    //	return 0;
+    int ret;
+    const unsigned char ln[6] = {0, 0, 40, 0, 4, 255};
+
+    if ((ret = INIT_OBJECT(association, DLMS_OBJECT_TYPE_ASSOCIATION_LOGICAL_NAME, ln)) == 0) {
+        // All objects are shown also without authentication.
+        OA_ATTACH(association.objectList, ALL_OBJECTS);
+        // Uncomment this if you want to show only part of the objects without authentication.
+        //    OA_ATTACH(associationNone.objectList, NONE_OBJECTS);
+        association.authenticationMechanismName.mechanismId = DLMS_AUTHENTICATION_HIGH_GMAC;
+        association.clientSAP = 0x10; //test_sz   0x10;
+        // Max PDU is half of PDU size. This is for demonstration purposes only.
+        association.xDLMSContextInfo.maxSendPduSize = association.xDLMSContextInfo.maxReceivePduSize = PDU_BUFFER_SIZE / 2;
+        association.xDLMSContextInfo.conformance = DLMS_CONFORMANCE_GET;
+        bb_addString(&association.secret, "Gurux");
+    }
+
+    return ret;
+}
+
+
+
+///////////////////////////////////////////////////////////////////////
+//This method adds example clock object.
+///////////////////////////////////////////////////////////////////////
+int addClockObject()
+{
+    int ret = 0;
+    //Add default clock. Clock's Logical Name is 0.0.1.0.0.255.
+    const unsigned char ln[6] = { 0, 0, 1, 0, 0, 255 };
+
+    if ((ret = INIT_OBJECT(clock1, DLMS_OBJECT_TYPE_CLOCK, ln)) == 0) {
+        //Set default values.
+        time_init(&clock1.begin, -1, 3, -1, 2, 0, 0, 0, 0); // 起始时间
+        clock1.begin.extraInfo = DLMS_DATE_TIME_EXTRA_INFO_LAST_DAY;	// 开始时间额外信息
+        time_init(&clock1.end, -1, 10, -1, 3, 0, 0, 0, 0);	// 结束时间
+        clock1.end.extraInfo = DLMS_DATE_TIME_EXTRA_INFO_LAST_DAY;	// 结束时间额外信息
+        time_init(&clock1.presetTime, 2025, 4, 25, 14, 0, 0, 0, 0); // 预设时间
+        clock1.presetTime.extraInfo = DLMS_DATE_TIME_EXTRA_INFO_DST_BEGIN;	// 预设时间额外信息
+        //Meter is using UTC time zone.
+        clock1.timeZone = MainData.meter_save_rtime.time_zone; // 时区
+        clock1.clockBase = DLMS_CLOCK_BASE_CRYSTAL;
+    }
+
+    //Set default clock.
+    settings.defaultClock = &clock1;
+    return ret;
+}
+
+
+/***************************  添加data object类型的公共函数   *****************************/
+
+int addDataObject(void)
+{
+    int ret = 0;
+    uint8_t ln[6] = {0};
+    Init_data_object_t temp_init_obj;
+
+    for (int i = 0 ; i < sizeof(data_object_arr) / sizeof(Init_data_object_t) ;
+            i++) {// 将data obj数组中的全部数据进行对象地址赋值初始化
+        temp_init_obj = data_object_arr[i];
+        memset(ln, 0, 6);
+        memcpy(ln, temp_init_obj.ln, 6);    // 复制数组中的逻辑设备名
+        ret |= INIT_OBJECT((*temp_init_obj.gxData_ptr), DLMS_OBJECT_TYPE_DATA, ln);
+
+        switch (temp_init_obj.data_type) {
+        case OCTER_STRING:
+            (temp_init_obj.gxData_ptr->value).size = temp_init_obj.data_size; // 数据大小
+            temp_init_obj.gxData_ptr->value.capacity = temp_init_obj.data_arr_capacity; // 容器大小
+            temp_init_obj.gxData_ptr->value.vt = (DLMS_DATA_TYPE)(DLMS_DATA_TYPE_BYREF | DLMS_DATA_TYPE_STRING);
+            temp_init_obj.gxData_ptr->value.pVal = temp_init_obj.data_ptr; // 数据地址赋值
+            break;
+
+        case UINT8_DT:	// 无类型的uint8
+            GX_BOOL_BYREF(temp_init_obj.gxData_ptr->value, *((int8_t *)temp_init_obj.data_ptr));
+            break;
+
+        case UINT32_DT:	// 无类型的uint32
+            GX_UINT32_BYREF(temp_init_obj.gxData_ptr->value, *((uint32_t *)temp_init_obj.data_ptr));
+            break;
+
+        case BIT_STRING: // bit string类型, 主要是事件标记
+            (temp_init_obj.gxData_ptr->value).size = temp_init_obj.data_size; // 数据大小
+            temp_init_obj.gxData_ptr->value.capacity = temp_init_obj.data_arr_capacity; // 容器大小
+            temp_init_obj.gxData_ptr->value.vt = (DLMS_DATA_TYPE)(DLMS_DATA_TYPE_BYREF | DLMS_DATA_TYPE_BIT_STRING);
+            temp_init_obj.gxData_ptr->value.pVal = temp_init_obj.data_ptr; // 数据地址赋值
+            break;
+
+        case FLOAT_DT:	// 无类型的uint32
+            GX_FLOAT_BYREF(temp_init_obj.gxData_ptr->value, *((float_t *)temp_init_obj.data_ptr));
+            break;
+
+        default:
+            break;
+        }
+    }
+
+    return ret;
+}
+
+
+/***************************  添加register object类型的公共函数   *****************************/
+
+int addRegisterObject(void)
+{
+    int ret = 0;
+    uint8_t ln[6] = {0};
+    Init_register_object_t temp_init_obj;
+
+    for (int i = 0 ; i < sizeof(register_object_arr) / sizeof(Init_register_object_t) ;
+            i++) { // 将register obj数组中的全部数据进行对象地址赋值初始化
+        temp_init_obj = register_object_arr[i];
+        memset(ln, 0, 6);
+        memcpy(ln, temp_init_obj.ln, 6);    // 复制数组中的逻辑设备名
+        ret |= INIT_OBJECT((*temp_init_obj.gxData_ptr), DLMS_OBJECT_TYPE_REGISTER, ln);
+
+        switch (temp_init_obj.data_type) {
+        case FLOAT_DT: // float
+            GX_FLOAT_BYREF(temp_init_obj.gxData_ptr->value, *((float *)temp_init_obj.data_ptr));
+            temp_init_obj.gxData_ptr->unit = temp_init_obj.data_unit; //数据单位
+            temp_init_obj.gxData_ptr->scaler = 0; // float不添加单位
+            break;
+
+        default:
+            break;
+        }
+    }
+
+    return ret;
+}
+
+
+
+
+
+///////////////////////////////////////////////////////////////////////
+//Add IEC HDLC Setup object.
+///////////////////////////////////////////////////////////////////////
+int addIecHdlcSetup()
+{
+    int ret = 0;
+    unsigned char ln[6] = { 0, 0, 22, 0, 0, 255 };
+
+    if ((ret = INIT_OBJECT(hdlc, DLMS_OBJECT_TYPE_IEC_HDLC_SETUP, ln)) == 0) {
+        hdlc.communicationSpeed = DLMS_BAUD_RATE_9600;
+        hdlc.windowSizeReceive = hdlc.windowSizeTransmit = 1;
+        hdlc.maximumInfoLengthTransmit = hdlc.maximumInfoLengthReceive = 128;
+        hdlc.interCharachterTimeout = 10;
+        hdlc.inactivityTimeout = 20;
+        hdlc.deviceAddress = 0x10;
+    }
+
+    settings.hdlc = &hdlc;
+    return ret;
+}
+
+
+
+//Add event code object.
+int addEventCode()
+{
+    int ret;
+    const unsigned char ln[6] = { 0, 0, 96, 11, 0, 255 };
+
+    if ((ret = INIT_OBJECT(eventcode, DLMS_OBJECT_TYPE_DATA, ln)) == 0) {
+        GX_UINT32(eventcode.value) = 0;
+    }
+
+    return ret;
+}
+
+
+
+
+/*  loadprofile 事件数据 添加函数 */
+
+
+
+// 添加event loadprofile的共用函数
+int addLoadprofileEventGeneric(void)
+{
+    int ret = 0;
+    static gxTarget CAPTURE_OBBJECTS[5];
+    uint8_t  ln[6] = {0};
+
+    for (int i = 0; i < sizeof(lp_event_object_arr) / sizeof(Init_loadprofile_event_object_t) ; i++) {
+        Init_loadprofile_event_object_t tmp_lp = lp_event_object_arr[i];
+        memset(ln, 0, 6);
+        memcpy(ln, tmp_lp.ln, 6);    // ln从数组中获取
+        ret |= INIT_OBJECT((*tmp_lp.gx_pfG), DLMS_OBJECT_TYPE_PROFILE_GENERIC, ln);
+        //We are using a ring buffer.
+        tmp_lp.gx_pfG->sortMethod = DLMS_SORT_METHOD_FIFO;
+        ///////////////////////////////////////////////////////////////////
+        //Add 2 capture objects.
+        ARR_ATTACH(tmp_lp.gx_pfG->captureObjects, CAPTURE_OBBJECTS, 2);
+        //Add clock obect.
+        CAPTURE_OBBJECTS[0].target = BASE(clock1);
+        CAPTURE_OBBJECTS[0].attributeIndex = 2;
+        CAPTURE_OBBJECTS[0].dataIndex = 0;
+        //Add event_code.
+        CAPTURE_OBBJECTS[1].target = BASE(eventcode);
+        CAPTURE_OBBJECTS[1].attributeIndex = 2;
+        CAPTURE_OBBJECTS[1].dataIndex = 0;
+        //Set clock to sort object.
+        tmp_lp.gx_pfG->sortObject = BASE(clock1);
+        tmp_lp.gx_pfG->sortObjectAttributeIndex = 2;
+        //Count how many rows fit to the buffer.
+        tmp_lp.gx_pfG->profileEntries = 30; // 事件数量最大30条, 例程是从文件读
+        tmp_lp.gx_pfG->entriesInUse = *tmp_lp.event_num_ptr; // 事件数量从全局变量中获取
+    }
+
+    return ret;
+}
+
+
+
+/*  loadprofile 负荷曲线 添加函数 */
+///////////////////////////////////////////////////////////////////////
+//Add profile generic (loadprofile) object.
+///////////////////////////////////////////////////////////////////////
+int addLoadProfileProfileGeneric()
+{
+    int ret;
+    static gxTarget CAPTURE_OBBJECTS[13];
+    const unsigned char ln[6] = { 1, 0, 99, 1, 0, 255 };
+
+    if ((ret = INIT_OBJECT(loadpf_data, DLMS_OBJECT_TYPE_PROFILE_GENERIC, ln)) == 0) {
+        //We are using a ring buffer.
+        loadpf_data.sortMethod = DLMS_SORT_METHOD_FIFO;
+        ///////////////////////////////////////////////////////////////////
+        //Add 2 capture objects.
+        ARR_ATTACH(loadpf_data.captureObjects, CAPTURE_OBBJECTS, 13);
+        //Add clock obect.
+        CAPTURE_OBBJECTS[0].target = BASE(clock1);
+        CAPTURE_OBBJECTS[0].attributeIndex = 2;
+        CAPTURE_OBBJECTS[0].dataIndex = 1;
+        //Add lp status.
+        CAPTURE_OBBJECTS[1].target = BASE(gx_lp_status);
+        CAPTURE_OBBJECTS[1].attributeIndex = 2;
+        CAPTURE_OBBJECTS[1].dataIndex = 2;
+        //Add volt.
+        CAPTURE_OBBJECTS[2].target = BASE(gx_volt);
+        CAPTURE_OBBJECTS[2].attributeIndex = 2;
+        CAPTURE_OBBJECTS[2].dataIndex = 3;
+        //Add current.
+        CAPTURE_OBBJECTS[3].target = BASE(gx_current);
+        CAPTURE_OBBJECTS[3].attributeIndex = 2;
+        CAPTURE_OBBJECTS[3].dataIndex = 4;
+        // add pf
+        CAPTURE_OBBJECTS[4].target = BASE(gx_powerfactor);
+        CAPTURE_OBBJECTS[4].attributeIndex = 2;
+        CAPTURE_OBBJECTS[4].dataIndex = 5;
+        // add act_for_power
+        CAPTURE_OBBJECTS[5].target = BASE(gx_for_act_power);
+        CAPTURE_OBBJECTS[5].attributeIndex = 2;
+        CAPTURE_OBBJECTS[5].dataIndex = 6;
+        // add act_reve_power
+        CAPTURE_OBBJECTS[6].target = BASE(gx_reve_act_power);
+        CAPTURE_OBBJECTS[6].attributeIndex = 2;
+        CAPTURE_OBBJECTS[6].dataIndex = 7;
+        CAPTURE_OBBJECTS[7].target = BASE(gx_for_act_energy);
+        CAPTURE_OBBJECTS[7].attributeIndex = 2;
+        CAPTURE_OBBJECTS[7].dataIndex = 8;
+        CAPTURE_OBBJECTS[8].target = BASE(gx_reve_act_energy);
+        CAPTURE_OBBJECTS[8].attributeIndex = 2;
+        CAPTURE_OBBJECTS[8].dataIndex = 9;
+        CAPTURE_OBBJECTS[9].target = BASE(gx_for_react_energy);
+        CAPTURE_OBBJECTS[9].attributeIndex = 2;
+        CAPTURE_OBBJECTS[9].dataIndex = 10;
+        CAPTURE_OBBJECTS[10].target = BASE(gx_reve_react_energy);
+        CAPTURE_OBBJECTS[10].attributeIndex = 2;
+        CAPTURE_OBBJECTS[10].dataIndex = 11;
+        CAPTURE_OBBJECTS[11].target = BASE(gx_reve_react_comspasation);
+        CAPTURE_OBBJECTS[11].attributeIndex = 2;
+        CAPTURE_OBBJECTS[11].dataIndex = 12;
+        CAPTURE_OBBJECTS[12].target = BASE(gx_alarm);
+        CAPTURE_OBBJECTS[12].attributeIndex = 2;
+        CAPTURE_OBBJECTS[12].dataIndex = 13;
+        //Set clock to sort object.
+        loadpf_data.sortObject = BASE(clock1);
+        loadpf_data.sortObjectAttributeIndex = 2;
+        //Count how many rows fit to the buffer.
+        loadpf_data.profileEntries = BLOCK_MAX_RECORD_SIZE *  MAX_BLOCK_NUM; // 最大条数
+        loadpf_data.capturePeriod = lp_period.loadprofile_interval_minute; // 周期
+        loadpf_data.entriesInUse = block_metadata.flash_data_num; // 总条数
+    }
+
+    return 0;
+}
+
+
+
+/*  loadprofile 历史 添加函数 */
+///////////////////////////////////////////////////////////////////////
+//Add profile generic (historical data) object.
+///////////////////////////////////////////////////////////////////////
+int addHisdataProfileGeneric()
+{
+    int ret;
+    static gxTarget CAPTURE_OBBJECTS[32];
+    const unsigned char ln[6] = { 1, 0, 96, 129, 0, 255 };
+
+    if ((ret = INIT_OBJECT(loadpf_hisdata, DLMS_OBJECT_TYPE_PROFILE_GENERIC, ln)) == 0) {
+        //We are using a ring buffer.
+        loadpf_hisdata.sortMethod = DLMS_SORT_METHOD_FIFO;
+        ///////////////////////////////////////////////////////////////////
+        //Add 2 capture objects.
+        ARR_ATTACH(loadpf_hisdata.captureObjects, CAPTURE_OBBJECTS, 32);
+        //Add clock obect.
+        CAPTURE_OBBJECTS[0].target = BASE(clock1);
+        CAPTURE_OBBJECTS[0].attributeIndex = 2;
+        CAPTURE_OBBJECTS[0].dataIndex = 1;
+        //Add Meter id.
+        CAPTURE_OBBJECTS[1].target = BASE(gx_Meter_Id);
+        CAPTURE_OBBJECTS[1].attributeIndex = 2;
+        CAPTURE_OBBJECTS[1].dataIndex = 2;
+        //Add gx_for_act_energy_r1
+        CAPTURE_OBBJECTS[2].target = BASE(gx_for_act_energy_r1);
+        CAPTURE_OBBJECTS[2].attributeIndex = 2;
+        CAPTURE_OBBJECTS[2].dataIndex = 3;
+        //Add gx_for_act_energy_r2.
+        CAPTURE_OBBJECTS[3].target = BASE(gx_for_act_energy_r2);
+        CAPTURE_OBBJECTS[3].attributeIndex = 2;
+        CAPTURE_OBBJECTS[3].dataIndex = 4;
+        // addgx_for_act_energy_r3
+        CAPTURE_OBBJECTS[4].target = BASE(gx_for_act_energy_r3);
+        CAPTURE_OBBJECTS[4].attributeIndex = 2;
+        CAPTURE_OBBJECTS[4].dataIndex = 5;
+        // add gx_for_act_energy_r4
+        CAPTURE_OBBJECTS[5].target = BASE(gx_for_act_energy_r4);
+        CAPTURE_OBBJECTS[5].attributeIndex = 2;
+        CAPTURE_OBBJECTS[5].dataIndex = 6;
+        // add gx_for_act_energy_r5
+        CAPTURE_OBBJECTS[6].target = BASE(gx_for_act_energy_r5);
+        CAPTURE_OBBJECTS[6].attributeIndex = 2;
+        CAPTURE_OBBJECTS[6].dataIndex = 7;
+        CAPTURE_OBBJECTS[7].target = BASE(gx_for_act_energy);
+        CAPTURE_OBBJECTS[7].attributeIndex = 2;
+        CAPTURE_OBBJECTS[7].dataIndex = 8;
+        CAPTURE_OBBJECTS[8].target = BASE(gx_reve_act_energy_r1);
+        CAPTURE_OBBJECTS[8].attributeIndex = 2;
+        CAPTURE_OBBJECTS[8].dataIndex = 9;
+        CAPTURE_OBBJECTS[9].target = BASE(gx_reve_act_energy_r2);
+        CAPTURE_OBBJECTS[9].attributeIndex = 2;
+        CAPTURE_OBBJECTS[9].dataIndex = 10;
+        CAPTURE_OBBJECTS[10].target = BASE(gx_reve_act_energy_r3);
+        CAPTURE_OBBJECTS[10].attributeIndex = 2;
+        CAPTURE_OBBJECTS[10].dataIndex = 11;
+        CAPTURE_OBBJECTS[11].target = BASE(gx_reve_act_energy_r4);
+        CAPTURE_OBBJECTS[11].attributeIndex = 2;
+        CAPTURE_OBBJECTS[11].dataIndex = 12;
+        CAPTURE_OBBJECTS[12].target = BASE(gx_reve_act_energy_r5);
+        CAPTURE_OBBJECTS[12].attributeIndex = 2;
+        CAPTURE_OBBJECTS[12].dataIndex = 13;
+        CAPTURE_OBBJECTS[13].target = BASE(gx_reve_act_energy);
+        CAPTURE_OBBJECTS[13].attributeIndex = 2;
+        CAPTURE_OBBJECTS[13].dataIndex = 14;
+        CAPTURE_OBBJECTS[14].target = BASE(gx_for_react_energy);
+        CAPTURE_OBBJECTS[14].attributeIndex = 2;
+        CAPTURE_OBBJECTS[14].dataIndex = 15;
+        CAPTURE_OBBJECTS[15].target = BASE(gx_reve_react_energy);
+        CAPTURE_OBBJECTS[15].attributeIndex = 2;
+        CAPTURE_OBBJECTS[15].dataIndex = 16;
+        CAPTURE_OBBJECTS[16].target = BASE(gx_reve_react_comspasation);
+        CAPTURE_OBBJECTS[16].attributeIndex = 2;
+        CAPTURE_OBBJECTS[16].dataIndex = 17;
+        CAPTURE_OBBJECTS[17].target = BASE(demandRegister_apperant_all);
+        CAPTURE_OBBJECTS[17].attributeIndex = 3;
+        CAPTURE_OBBJECTS[17].dataIndex = 18;
+        CAPTURE_OBBJECTS[18].target = BASE(demandRegister_apperant_all);
+        CAPTURE_OBBJECTS[18].attributeIndex = 6;
+        CAPTURE_OBBJECTS[18].dataIndex = 19;
+        CAPTURE_OBBJECTS[19].target = BASE(demandRegister_apperant_r1);
+        CAPTURE_OBBJECTS[19].attributeIndex = 3;
+        CAPTURE_OBBJECTS[19].dataIndex = 20;
+        CAPTURE_OBBJECTS[20].target = BASE(demandRegister_apperant_r1);
+        CAPTURE_OBBJECTS[20].attributeIndex = 6;
+        CAPTURE_OBBJECTS[20].dataIndex = 21;
+        CAPTURE_OBBJECTS[21].target = BASE(demandRegister_apperant_r2);
+        CAPTURE_OBBJECTS[21].attributeIndex = 3;
+        CAPTURE_OBBJECTS[21].dataIndex = 22;
+        CAPTURE_OBBJECTS[22].target = BASE(demandRegister_apperant_r2);
+        CAPTURE_OBBJECTS[22].attributeIndex = 6;
+        CAPTURE_OBBJECTS[22].dataIndex = 23;
+        CAPTURE_OBBJECTS[23].target = BASE(demandRegister_apperant_r3);
+        CAPTURE_OBBJECTS[23].attributeIndex = 3;
+        CAPTURE_OBBJECTS[23].dataIndex = 24;
+        CAPTURE_OBBJECTS[24].target = BASE(demandRegister_apperant_r3);
+        CAPTURE_OBBJECTS[24].attributeIndex = 6;
+        CAPTURE_OBBJECTS[24].dataIndex = 25;
+        CAPTURE_OBBJECTS[25].target = BASE(demandRegister_apperant_r4);
+        CAPTURE_OBBJECTS[25].attributeIndex = 3;
+        CAPTURE_OBBJECTS[25].dataIndex = 26;
+        CAPTURE_OBBJECTS[26].target = BASE(demandRegister_apperant_r4);
+        CAPTURE_OBBJECTS[26].attributeIndex = 6;
+        CAPTURE_OBBJECTS[26].dataIndex = 27;
+        CAPTURE_OBBJECTS[27].target = BASE(demandRegister_apperant_r5);
+        CAPTURE_OBBJECTS[27].attributeIndex = 3;
+        CAPTURE_OBBJECTS[27].dataIndex = 28;
+        CAPTURE_OBBJECTS[28].target = BASE(demandRegister_apperant_r5);
+        CAPTURE_OBBJECTS[28].attributeIndex = 6;
+        CAPTURE_OBBJECTS[28].dataIndex = 29;
+        CAPTURE_OBBJECTS[29].target = BASE(gx_Meteroff_event_num);
+        CAPTURE_OBBJECTS[29].attributeIndex = 2;
+        CAPTURE_OBBJECTS[29].dataIndex = 30;
+        CAPTURE_OBBJECTS[30].target = BASE(gx_Tamper_incident_event_num);
+        CAPTURE_OBBJECTS[30].attributeIndex = 2;
+        CAPTURE_OBBJECTS[30].dataIndex = 31;
+        CAPTURE_OBBJECTS[31].target = BASE(gx_bat);
+        CAPTURE_OBBJECTS[31].attributeIndex = 2;
+        CAPTURE_OBBJECTS[31].dataIndex = 32;
+        //Set clock to sort object.
+        loadpf_hisdata.sortObject = BASE(clock1);
+        loadpf_hisdata.sortObjectAttributeIndex = 2;
+        //Count how many rows fit to the buffer.
+        loadpf_hisdata.profileEntries = 12; // 最大条数
+        loadpf_hisdata.capturePeriod = 43200; // 周期
+        loadpf_hisdata.entriesInUse = em_his_data_num_index.his_data_num; // 总条数
+    }
+
+    return 0;
+}
+
+
+
+
+// 需量object添加
+///////////////////////////////////////////////////////////////////////
+//Add Demand Register object.
+///////////////////////////////////////////////////////////////////////
+int addDemandRegister()
+{
+    const unsigned char ln[6];
+    Demand_register_object_t tmp_demand_reg_obj;
+
+    for (int i = 0 ; i < sizeof(demand_reg_obj) / sizeof(Demand_register_object_t) ; i++) {
+        tmp_demand_reg_obj = demand_reg_obj[i];
+        memset((uint8_t *)ln, 0, 6);
+        memcpy((uint8_t *)ln, tmp_demand_reg_obj.ln, 6);
+        INIT_OBJECT((*tmp_demand_reg_obj.gxDemandReg_ptr), DLMS_OBJECT_TYPE_DEMAND_REGISTER, ln);
+        GX_FLOAT_BYREF(tmp_demand_reg_obj.gxDemandReg_ptr->currentAverageValue,
+                       (*tmp_demand_reg_obj.current_valve));      // 当前的值
+        GX_FLOAT_BYREF(tmp_demand_reg_obj.gxDemandReg_ptr->lastAverageValue,
+                       tmp_demand_reg_obj.cap_reg_ptr->power);    // 上次的最大需量
+        var_setUInt8(&(tmp_demand_reg_obj.gxDemandReg_ptr->status), 1);
+        memcpy(&tmp_demand_reg_obj.gxDemandReg_ptr->startTimeCurrent, &tmp_demand_reg_obj.cap_reg_ptr->startTimeCurrent,
+               sizeof(gxtime));
+        memcpy(&tmp_demand_reg_obj.gxDemandReg_ptr->captureTime,  &tmp_demand_reg_obj.cap_reg_ptr->captureTime, sizeof(gxtime));
+        tmp_demand_reg_obj.gxDemandReg_ptr->period = em_period_data.md_interval_minute;
+        tmp_demand_reg_obj.gxDemandReg_ptr->numberOfPeriods = 1;
+    }
+
+    return 0;
+}
+
+
+
+
+
+
+
+/********************************  push setup**************************************/
+
+
+
+
+///////////////////////////////////////////////////////////////////////
+//Add push setup object. (hisdata)
+///////////////////////////////////////////////////////////////////////
+int addPushSetup_errRegister(void)
+{
+    int ret;
+    //Push objects are added here.
+    static gxTarget PUSH_OBJECTS[6];
+    const unsigned char ln[6] = { 0, 0, 25, 9, 1, 255 };
+
+    if ((ret = INIT_OBJECT(errRegister_pushSetup, DLMS_OBJECT_TYPE_PUSH_SETUP, ln)) == 0) {
+        errRegister_pushSetup.service = DLMS_SERVICE_TYPE_HDLC;
+        //        ARR_ATTACH(errRegister_pushSetup.communicationWindow, COMMUNICATION_WINDOW, 2);
+        //This push is sent every minute, but max 10 seconds over.
+        //        time_init(&COMMUNICATION_WINDOW[0].first, -1, -1, -1, -1, -1, 0, 0, 0);
+        //        time_init(&COMMUNICATION_WINDOW[0].second, -1, -1, -1, -1, -1, 10, 0, 0);
+        //        //This push is sent every half minute, but max 40 seconds over.
+        //        time_init(&COMMUNICATION_WINDOW[1].first, -1, -1, -1, -1, -1, 30, 0, 0);
+        //        time_init(&COMMUNICATION_WINDOW[1].second, -1, -1, -1, -1, -1, 40, 0, 0);
+        ARR_ATTACH(errRegister_pushSetup.pushObjectList, PUSH_OBJECTS, 2);
+        // Add logical device name.
+        PUSH_OBJECTS[0].target = BASE(gx_alarm);
+        PUSH_OBJECTS[0].attributeIndex = 2;
+        PUSH_OBJECTS[0].dataIndex = 0;
+        // Add push object logical name. This is needed to tell structure of data to the Push listener.
+        // Also capture object list can be used here.
+        PUSH_OBJECTS[1].target = BASE(gx_abuse);
+        PUSH_OBJECTS[1].attributeIndex = 2;
+        PUSH_OBJECTS[1].dataIndex = 0;
+    }
+
+    return ret;
+}
+
+
+///////////////////////////////////////////////////////////////////////
+//Add push setup object. (hisdata)
+///////////////////////////////////////////////////////////////////////
+int addPushSetup_lp(void)
+{
+    int ret;
+    //Push objects are added here.
+    static gxTarget PUSH_OBJECTS[6];
+    const unsigned char ln[6] = { 0, 0, 25, 9, 2, 255 };
+
+    if ((ret = INIT_OBJECT(lp_pushSetup, DLMS_OBJECT_TYPE_PUSH_SETUP, ln)) == 0) {
+        lp_pushSetup.service = DLMS_SERVICE_TYPE_HDLC;
+        ARR_ATTACH(lp_pushSetup.pushObjectList, PUSH_OBJECTS, 13);
+        // Add logical device name.
+        PUSH_OBJECTS[0].target = BASE(clock1);
+        PUSH_OBJECTS[0].attributeIndex = 2;
+        PUSH_OBJECTS[0].dataIndex = 0;
+        // Add push object logical name. This is needed to tell structure of data to the Push listener.
+        // Also capture object list can be used here.
+        PUSH_OBJECTS[1].target = BASE(gx_lp_status);
+        PUSH_OBJECTS[1].attributeIndex = 2;
+        PUSH_OBJECTS[1].dataIndex = 0;
+        PUSH_OBJECTS[2].target = BASE(gx_volt);
+        PUSH_OBJECTS[2].attributeIndex = 2;
+        PUSH_OBJECTS[2].dataIndex = 0;
+        PUSH_OBJECTS[3].target = BASE(gx_current);
+        PUSH_OBJECTS[3].attributeIndex = 2;
+        PUSH_OBJECTS[3].dataIndex = 0;
+        PUSH_OBJECTS[4].target = BASE(gx_powerfactor);
+        PUSH_OBJECTS[4].attributeIndex = 2;
+        PUSH_OBJECTS[4].dataIndex = 0;
+        PUSH_OBJECTS[5].target = BASE(gx_for_act_power);
+        PUSH_OBJECTS[5].attributeIndex = 2;
+        PUSH_OBJECTS[5].dataIndex = 0;
+        PUSH_OBJECTS[6].target = BASE(gx_reve_act_power);
+        PUSH_OBJECTS[6].attributeIndex = 2;
+        PUSH_OBJECTS[6].dataIndex = 0;
+        PUSH_OBJECTS[7].target = BASE(gx_for_act_energy);
+        PUSH_OBJECTS[7].attributeIndex = 2;
+        PUSH_OBJECTS[7].dataIndex = 0;
+        PUSH_OBJECTS[8].target = BASE(gx_reve_act_energy);
+        PUSH_OBJECTS[8].attributeIndex = 2;
+        PUSH_OBJECTS[8].dataIndex = 0;
+        PUSH_OBJECTS[9].target = BASE(gx_for_react_energy);
+        PUSH_OBJECTS[9].attributeIndex = 2;
+        PUSH_OBJECTS[9].dataIndex = 0;
+        PUSH_OBJECTS[10].target = BASE(gx_reve_react_energy);
+        PUSH_OBJECTS[10].attributeIndex = 2;
+        PUSH_OBJECTS[10].dataIndex = 0;
+        PUSH_OBJECTS[11].target = BASE(gx_reve_react_comspasation);
+        PUSH_OBJECTS[11].attributeIndex = 2;
+        PUSH_OBJECTS[11].dataIndex = 0;
+        PUSH_OBJECTS[12].target = BASE(gx_alarm);
+        PUSH_OBJECTS[12].attributeIndex = 2;
+        PUSH_OBJECTS[12].dataIndex = 0;
+    }
+
+    return ret;
+}
+
+
+///////////////////////////////////////////////////////////////////////
+//Add push setup object. (On Connectivity)
+///////////////////////////////////////////////////////////////////////
+int addPushSetup_hisdata(void)
+{
+    int ret;
+
+    static gxTarget PUSH_OBJECTS[20];
+    const unsigned char ln[6] = { 0, 0, 25, 9, 3, 255 };
+
+    if ((ret = INIT_OBJECT(hisdata_pushSetup, DLMS_OBJECT_TYPE_PUSH_SETUP, ln)) == 0) {
+        hisdata_pushSetup.service = DLMS_SERVICE_TYPE_HDLC;
+
+        ARR_ATTACH(hisdata_pushSetup.pushObjectList, PUSH_OBJECTS, 20);
+        // Add logical device name.
+        PUSH_OBJECTS[0].target = BASE(clock1);
+        PUSH_OBJECTS[0].attributeIndex = 2;
+        PUSH_OBJECTS[0].dataIndex = 0;
+        // Add push object logical name. This is needed to tell structure of data to the Push listener.
+        // Also capture object list can be used here.
+        PUSH_OBJECTS[1].target = BASE(gx_Meter_Id);
+        PUSH_OBJECTS[1].attributeIndex = 2;
+        PUSH_OBJECTS[1].dataIndex = 1;
+			
+        PUSH_OBJECTS[2].target = BASE(gx_for_act_energy_r1);
+        PUSH_OBJECTS[2].attributeIndex = 2;
+        PUSH_OBJECTS[2].dataIndex = 2;
+			
+        PUSH_OBJECTS[3].target = BASE(gx_for_act_energy_r2);
+        PUSH_OBJECTS[3].attributeIndex = 2;
+        PUSH_OBJECTS[3].dataIndex = 3;
+			
+        PUSH_OBJECTS[4].target = BASE(gx_for_act_energy_r3);
+        PUSH_OBJECTS[4].attributeIndex = 2;
+        PUSH_OBJECTS[4].dataIndex = 4;
+				
+        PUSH_OBJECTS[5].target = BASE(gx_for_act_energy_r4);
+        PUSH_OBJECTS[5].attributeIndex = 2;
+        PUSH_OBJECTS[5].dataIndex = 5;
+				
+        PUSH_OBJECTS[6].target = BASE(gx_for_act_energy_r5);
+        PUSH_OBJECTS[6].attributeIndex = 2;
+        PUSH_OBJECTS[6].dataIndex = 6;
+				
+        PUSH_OBJECTS[7].target = BASE(gx_for_act_energy);
+        PUSH_OBJECTS[7].attributeIndex = 2;
+        PUSH_OBJECTS[7].dataIndex = 7;
+				
+        PUSH_OBJECTS[8].target = BASE(gx_reve_act_energy_r1);
+        PUSH_OBJECTS[8].attributeIndex = 2;
+        PUSH_OBJECTS[8].dataIndex = 8;
+				
+        PUSH_OBJECTS[9].target = BASE(gx_reve_act_energy_r2);
+        PUSH_OBJECTS[9].attributeIndex = 2;
+        PUSH_OBJECTS[9].dataIndex = 9;
+				
+        PUSH_OBJECTS[10].target = BASE(gx_reve_act_energy_r3);
+        PUSH_OBJECTS[10].attributeIndex = 2;
+        PUSH_OBJECTS[10].dataIndex = 10;
+				
+        PUSH_OBJECTS[11].target = BASE(gx_reve_act_energy_r4);
+        PUSH_OBJECTS[11].attributeIndex = 2;
+        PUSH_OBJECTS[11].dataIndex = 11;
+				
+        PUSH_OBJECTS[12].target = BASE(gx_reve_act_energy_r5);
+        PUSH_OBJECTS[12].attributeIndex = 2;
+        PUSH_OBJECTS[12].dataIndex = 12;
+				
+        PUSH_OBJECTS[13].target = BASE(gx_reve_act_energy);
+        PUSH_OBJECTS[13].attributeIndex = 2;
+        PUSH_OBJECTS[13].dataIndex = 13;
+				
+        PUSH_OBJECTS[14].target = BASE(gx_for_react_energy);
+        PUSH_OBJECTS[14].attributeIndex = 2;
+        PUSH_OBJECTS[14].dataIndex = 14;
+				
+        PUSH_OBJECTS[15].target = BASE(gx_reve_react_energy);
+        PUSH_OBJECTS[15].attributeIndex = 2;
+        PUSH_OBJECTS[15].dataIndex = 15;
+				
+        PUSH_OBJECTS[16].target = BASE(gx_reve_react_comspasation);
+        PUSH_OBJECTS[16].attributeIndex = 2;
+        PUSH_OBJECTS[16].dataIndex = 16;
+				
+//        PUSH_OBJECTS[17].target = BASE(demandRegister_apperant_all);
+//        PUSH_OBJECTS[17].attributeIndex = 3;
+//        PUSH_OBJECTS[17].dataIndex = 17;
+//				
+//        PUSH_OBJECTS[18].target = BASE(demandRegister_apperant_all);
+//        PUSH_OBJECTS[18].attributeIndex = 6;
+//        PUSH_OBJECTS[18].dataIndex = 18;
+//				
+//        PUSH_OBJECTS[19].target = BASE(demandRegister_apperant_r1);
+//        PUSH_OBJECTS[19].attributeIndex = 3;
+//        PUSH_OBJECTS[19].dataIndex = 19;
+//				
+//        PUSH_OBJECTS[20].target = BASE(demandRegister_apperant_r1);
+//        PUSH_OBJECTS[20].attributeIndex = 6;
+//        PUSH_OBJECTS[20].dataIndex = 20;
+//				
+//        PUSH_OBJECTS[21].target = BASE(demandRegister_apperant_r2);
+//        PUSH_OBJECTS[21].attributeIndex = 3;
+//        PUSH_OBJECTS[21].dataIndex = 21;
+//				
+//        PUSH_OBJECTS[22].target = BASE(demandRegister_apperant_r2);
+//        PUSH_OBJECTS[22].attributeIndex = 6;
+//        PUSH_OBJECTS[22].dataIndex = 22;
+//				
+//        PUSH_OBJECTS[23].target = BASE(demandRegister_apperant_r3);
+//        PUSH_OBJECTS[23].attributeIndex = 3;
+//        PUSH_OBJECTS[23].dataIndex = 23;
+//				
+//        PUSH_OBJECTS[24].target = BASE(demandRegister_apperant_r3);
+//        PUSH_OBJECTS[24].attributeIndex = 6;
+//        PUSH_OBJECTS[24].dataIndex = 24;
+//				
+//        PUSH_OBJECTS[25].target = BASE(demandRegister_apperant_r4);
+//        PUSH_OBJECTS[25].attributeIndex = 3;
+//        PUSH_OBJECTS[25].dataIndex = 25;
+//				
+//        PUSH_OBJECTS[26].target = BASE(demandRegister_apperant_r4);
+//        PUSH_OBJECTS[26].attributeIndex = 6;
+//        PUSH_OBJECTS[26].dataIndex = 26;
+//				
+//        PUSH_OBJECTS[27].target = BASE(demandRegister_apperant_r5);
+//        PUSH_OBJECTS[27].attributeIndex = 3;
+//        PUSH_OBJECTS[27].dataIndex = 27;
+//        
+//				PUSH_OBJECTS[28].target = BASE(demandRegister_apperant_r5);
+//        PUSH_OBJECTS[28].attributeIndex = 6;
+//        PUSH_OBJECTS[28].dataIndex = 28;
+				
+//				PUSH_OBJECTS[29].target = BASE(gx_Meteroff_event_num);
+//        PUSH_OBJECTS[29].attributeIndex = 2;
+//        PUSH_OBJECTS[29].dataIndex = 0;
+//
+//				PUSH_OBJECTS[30].target = BASE(gx_Tamper_incident_event_num);
+//        PUSH_OBJECTS[30].attributeIndex = 2;
+//        PUSH_OBJECTS[30].dataIndex = 0;
+//
+//        PUSH_OBJECTS[31].target = BASE(gx_bat);
+//        PUSH_OBJECTS[31].attributeIndex = 2;
+//        PUSH_OBJECTS[31].dataIndex = 0;
+
+
+
+				PUSH_OBJECTS[17].target = BASE(gx_Meteroff_event_num);
+        PUSH_OBJECTS[17].attributeIndex = 2;
+        PUSH_OBJECTS[17].dataIndex = 0;
+
+				PUSH_OBJECTS[18].target = BASE(gx_Tamper_incident_event_num);
+        PUSH_OBJECTS[18].attributeIndex = 2;
+        PUSH_OBJECTS[18].dataIndex = 0;
+
+        PUSH_OBJECTS[19].target = BASE(gx_bat);
+        PUSH_OBJECTS[19].attributeIndex = 2;
+        PUSH_OBJECTS[19].dataIndex = 0;
+    }
+
+    return ret;
+}
+
+
+
+
+
+
+
+
+
+///////////////////////////////////////////////////////////////////////
+// Add action schedule object for disconnect control to close the led.
+///////////////////////////////////////////////////////////////////////
+int addActionScheduleDisconnectClose(void)
+{
+    int ret;
+    const unsigned char ln[6] = {0, 0, 15, 0, 1, 255};
+    static gxtime EXECUTION_TIMES[10];
+
+    if ((ret = INIT_OBJECT(actionScheduleDisconnectClose, DLMS_OBJECT_TYPE_ACTION_SCHEDULE, ln)) == 0) {
+        actionScheduleDisconnectClose.executedScript = &scriptTableDisconnectControl;
+        actionScheduleDisconnectClose.executedScriptSelector = 1;
+        actionScheduleDisconnectClose.type = DLMS_SINGLE_ACTION_SCHEDULE_TYPE1;
+        ARR_ATTACH(actionScheduleDisconnectClose.executionTime, EXECUTION_TIMES, 0);
+    }
+
+    return ret;
+}
+
+///////////////////////////////////////////////////////////////////////
+// Add action schedule object for disconnect control to open the led.
+///////////////////////////////////////////////////////////////////////
+int addActionScheduleDisconnectOpen(void)
+{
+    int ret;
+    const unsigned char ln[6] = {0, 0, 15, 0, 3, 255};
+    static gxtime EXECUTION_TIMES[10];
+
+    // Action schedule execution times.
+    if ((ret = INIT_OBJECT(actionScheduleDisconnectOpen, DLMS_OBJECT_TYPE_ACTION_SCHEDULE, ln)) == 0) {
+        actionScheduleDisconnectOpen.executedScript = &scriptTableDisconnectControl;
+        actionScheduleDisconnectOpen.executedScriptSelector = 2;
+        actionScheduleDisconnectOpen.type = DLMS_SINGLE_ACTION_SCHEDULE_TYPE1;
+        ARR_ATTACH(actionScheduleDisconnectOpen.executionTime, EXECUTION_TIMES, 0);
+    }
+
+    return ret;
+}
+
+///////////////////////////////////////////////////////////////////////
+// Add Disconnect control object.
+///////////////////////////////////////////////////////////////////////
+int addDisconnectControl(void)
+{
+    int ret;
+    const unsigned char ln[6] = {0, 0, 96, 3, 10, 255};
+
+    if ((ret = INIT_OBJECT(disconnectControl, DLMS_OBJECT_TYPE_DISCONNECT_CONTROL, ln)) == 0) {
+    }
+
+    return ret;
+}
+
+int svr_findObject(
+    dlmsSettings* settings,
+    DLMS_OBJECT_TYPE objectType,
+    int sn,
+    unsigned char *ln,
+    gxValueEventArg *e)
+{
+    if (objectType == DLMS_OBJECT_TYPE_ASSOCIATION_LOGICAL_NAME) {
+        e->target = &association.base;
+    }
+
+    return 0;
+}
+
+
+
+    // 定义激活的日历名称
+ unsigned char ACTIVE_CALENDAR_NAME[20] = { 0 };
+// 定义未激活的名称
+ unsigned char PASSIVE_CALENDAR_NAME[20] = { 0 };
+// 季度日历
+ gxSeasonProfile ACTIVE_SEASON_PROFILE[5];
+ gxSeasonProfile PASSIVE_SEASON_PROFILE[5];
+// 周日历
+ gxWeekProfile ACTIVE_WEEK_PROFILE[10];
+ gxWeekProfile PASSIVE_WEEK_PROFILE[10];
+// 天日历
+ gxDayProfile ACTIVE_DAY_PROFILE[7];
+ gxDayProfile PASSIVE_DAY_PROFILE[7];
+// Own day profile action for each day profile.
+ gxDayProfileAction ACTIVE_DAY_PROFILE_ACTIONS1[5];
+ gxDayProfileAction ACTIVE_DAY_PROFILE_ACTIONS2[5];
+ gxDayProfileAction ACTIVE_DAY_PROFILE_ACTIONS3[5];
+ gxDayProfileAction ACTIVE_DAY_PROFILE_ACTIONS4[5];
+ gxDayProfileAction ACTIVE_DAY_PROFILE_ACTIONS5[5];
+ gxDayProfileAction ACTIVE_DAY_PROFILE_ACTIONS6[5];
+ gxDayProfileAction ACTIVE_DAY_PROFILE_ACTIONS7[5];
+
+ gxDayProfileAction PASSIVE_DAY_PROFILE_ACTIONS1[5];
+ gxDayProfileAction PASSIVE_DAY_PROFILE_ACTIONS2[5];
+ gxDayProfileAction PASSIVE_DAY_PROFILE_ACTIONS3[5];
+ gxDayProfileAction PASSIVE_DAY_PROFILE_ACTIONS4[5];
+ gxDayProfileAction PASSIVE_DAY_PROFILE_ACTIONS5[5];
+ gxDayProfileAction PASSIVE_DAY_PROFILE_ACTIONS6[5];
+ gxDayProfileAction PASSIVE_DAY_PROFILE_ACTIONS7[5];
+
+///////////////////////////////////////////////////////////////////////
+//Add Activity Calendar object.
+///////////////////////////////////////////////////////////////////////
+int addActivityCalendar()
+{
+    int ret;
+    gxWeekProfile* wp;
+
+		
+    const unsigned char ln[6] = { 0, 0, 13, 0, 0, 255 };
+
+    if ((ret = INIT_OBJECT(activityCalendar, DLMS_OBJECT_TYPE_ACTIVITY_CALENDAR, ln)) == 0) {
+        const char *activeSeasonName = "DST";
+        const char *passiveSeasonName = "Normal";
+        const char *WeekProfileName01 = "01";
+        const char *WeekProfileName02 = "02";
+        strcpy((char*)ACTIVE_CALENDAR_NAME, "DST");
+        strcpy((char*)PASSIVE_CALENDAR_NAME, "Passive");
+        // 激活的日历名称
+        BB_ATTACH(activityCalendar.calendarNameActive, ACTIVE_CALENDAR_NAME,
+                  (unsigned short)strlen((char*)ACTIVE_CALENDAR_NAME));
+        // 两个season日历
+        ARR_ATTACH(activityCalendar.seasonProfileActive, ACTIVE_SEASON_PROFILE, 2);
+			
+			  // 天日历添加动作
+        ARR_ATTACH(ACTIVE_DAY_PROFILE[0].daySchedules, ACTIVE_DAY_PROFILE_ACTIONS1, 5);
+        ARR_ATTACH(ACTIVE_DAY_PROFILE[1].daySchedules, ACTIVE_DAY_PROFILE_ACTIONS2, 5);
+        ARR_ATTACH(ACTIVE_DAY_PROFILE[2].daySchedules, ACTIVE_DAY_PROFILE_ACTIONS3, 5);
+				ARR_ATTACH(ACTIVE_DAY_PROFILE[3].daySchedules, ACTIVE_DAY_PROFILE_ACTIONS4, 5);
+				ARR_ATTACH(ACTIVE_DAY_PROFILE[4].daySchedules, ACTIVE_DAY_PROFILE_ACTIONS5, 5);
+				ARR_ATTACH(ACTIVE_DAY_PROFILE[5].daySchedules, ACTIVE_DAY_PROFILE_ACTIONS6, 5);
+				ARR_ATTACH(ACTIVE_DAY_PROFILE[6].daySchedules, ACTIVE_DAY_PROFILE_ACTIONS7, 5);
+			
+			
+			
+  		  // Add active season profile when DST began.
+        SET_OCTET_STRING(ACTIVE_SEASON_PROFILE[0].name, activeSeasonName, (unsigned short)strlen(activeSeasonName));
+        SET_OCTET_STRING(ACTIVE_SEASON_PROFILE[0].weekName, WeekProfileName01, (unsigned short)strlen(WeekProfileName01));
+        time_init(&ACTIVE_SEASON_PROFILE[0].start, -1, 4, 1, 0, 0, 0, -1, 0x8000);
+			
+        //Add active season profile when normal times began.
+        SET_OCTET_STRING(ACTIVE_SEASON_PROFILE[1].name, passiveSeasonName, (unsigned short)strlen(passiveSeasonName));
+        SET_OCTET_STRING(ACTIVE_SEASON_PROFILE[1].weekName, WeekProfileName02, (unsigned short)strlen(WeekProfileName02));
+        time_init(&ACTIVE_SEASON_PROFILE[1].start, -1, 11, 1, 0, 0, 0, -1, 0x8000);
+			
+			
+				//  week      /////////////////////////////////////////////////////////////////////////
+
+        //Add week profile.
+        ARR_ATTACH(activityCalendar.weekProfileTableActive, ACTIVE_WEEK_PROFILE, 5);
+        SET_OCTET_STRING(ACTIVE_WEEK_PROFILE[0].name, WeekProfileName01, (unsigned short)strlen(WeekProfileName01));
+        wp = &ACTIVE_WEEK_PROFILE[0];
+        wp->monday = wp->tuesday = wp->wednesday = wp->thursday = wp->friday = wp->saturday = wp->sunday = 1;
+			
+			
+				//Add week profile.
+        SET_OCTET_STRING(ACTIVE_WEEK_PROFILE[1].name, WeekProfileName02, (unsigned short)strlen(WeekProfileName02));
+        wp = &ACTIVE_WEEK_PROFILE[1];
+        wp->monday = wp->tuesday = wp->wednesday = wp->thursday = wp->friday = wp->saturday = wp->sunday = 2;
+			
+			
+			
+				//  day      /////////////////////////////////////////////////////////////////////////
+			  /////////////////////////////////////////////////////////////////////////
+       
+			  //Add active day profiles. There are max three day profiles where one is in use.
+        ARR_ATTACH(activityCalendar.dayProfileTableActive, ACTIVE_DAY_PROFILE, 7);
+				ACTIVE_DAY_PROFILE[0].dayId = 1;
+				ACTIVE_DAY_PROFILE[1].dayId = 2;
+				ACTIVE_DAY_PROFILE[2].dayId = 3;
+				ACTIVE_DAY_PROFILE[3].dayId = 4;
+				ACTIVE_DAY_PROFILE[4].dayId = 5;
+				ACTIVE_DAY_PROFILE[5].dayId = 6;
+				ACTIVE_DAY_PROFILE[6].dayId = 7;
+				
+			
+        // action1起始时间
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS1[0].startTime, -1, -1, -1, 0, 0, 0, 0, 0x8000);
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS1[1].startTime, -1, -1, -1, 5, 0, 0, 0, 0x8000);
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS1[2].startTime, -1, -1, -1, 10, 0, 0, 0, 0x8000);
+				time_init(&ACTIVE_DAY_PROFILE_ACTIONS1[3].startTime, -1, -1, -1, 15, 0, 0, 0, 0x8000);
+				time_init(&ACTIVE_DAY_PROFILE_ACTIONS1[4].startTime, -1, -1, -1, 20, 0, 0, 0, 0x8000);
+        //action2 起始时间
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS2[0].startTime, -1, -1, -1, 0, 0, 0, 0, 0x8000);
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS2[1].startTime, -1, -1, -1, 5, 0, 0, 0, 0x8000);
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS2[2].startTime, -1, -1, -1, 10, 0, 0, 0, 0x8000);
+				time_init(&ACTIVE_DAY_PROFILE_ACTIONS2[3].startTime, -1, -1, -1, 15, 0, 0, 0, 0x8000);
+				time_init(&ACTIVE_DAY_PROFILE_ACTIONS2[4].startTime, -1, -1, -1, 20, 0, 0, 0, 0x8000);
+				
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS3[0].startTime, -1, -1, -1, 0, 0, 0, 0, 0x8000);
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS3[1].startTime, -1, -1, -1, 5, 0, 0, 0, 0x8000);
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS3[2].startTime, -1, -1, -1, 10, 0, 0, 0, 0x8000);
+				time_init(&ACTIVE_DAY_PROFILE_ACTIONS3[3].startTime, -1, -1, -1, 15, 0, 0, 0, 0x8000);
+				time_init(&ACTIVE_DAY_PROFILE_ACTIONS3[4].startTime, -1, -1, -1, 20, 0, 0, 0, 0x8000);
+				
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS4[0].startTime, -1, -1, -1, 0, 0, 0, 0, 0x8000);
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS4[1].startTime, -1, -1, -1, 5, 0, 0, 0, 0x8000);
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS4[2].startTime, -1, -1, -1, 10, 0, 0, 0, 0x8000);
+				time_init(&ACTIVE_DAY_PROFILE_ACTIONS4[3].startTime, -1, -1, -1, 15, 0, 0, 0, 0x8000);
+				time_init(&ACTIVE_DAY_PROFILE_ACTIONS4[4].startTime, -1, -1, -1, 20, 0, 0, 0, 0x8000);
+				
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS5[0].startTime, -1, -1, -1, 0, 0, 0, 0, 0x8000);
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS5[1].startTime, -1, -1, -1, 5, 0, 0, 0, 0x8000);
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS5[2].startTime, -1, -1, -1, 10, 0, 0, 0, 0x8000);
+				time_init(&ACTIVE_DAY_PROFILE_ACTIONS5[3].startTime, -1, -1, -1, 15, 0, 0, 0, 0x8000);
+				time_init(&ACTIVE_DAY_PROFILE_ACTIONS5[4].startTime, -1, -1, -1, 20, 0, 0, 0, 0x8000);
+				
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS6[0].startTime, -1, -1, -1, 0, 0, 0, 0, 0x8000);
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS6[1].startTime, -1, -1, -1, 5, 0, 0, 0, 0x8000);
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS6[2].startTime, -1, -1, -1, 10, 0, 0, 0, 0x8000);
+				time_init(&ACTIVE_DAY_PROFILE_ACTIONS6[3].startTime, -1, -1, -1, 15, 0, 0, 0, 0x8000);
+				time_init(&ACTIVE_DAY_PROFILE_ACTIONS6[4].startTime, -1, -1, -1, 20, 0, 0, 0, 0x8000);
+				
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS7[0].startTime, -1, -1, -1, 0, 0, 0, 0, 0x8000);
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS7[1].startTime, -1, -1, -1, 5, 0, 0, 0, 0x8000);
+        time_init(&ACTIVE_DAY_PROFILE_ACTIONS7[2].startTime, -1, -1, -1, 10, 0, 0, 0, 0x8000);
+				time_init(&ACTIVE_DAY_PROFILE_ACTIONS7[3].startTime, -1, -1, -1, 15, 0, 0, 0, 0x8000);
+				time_init(&ACTIVE_DAY_PROFILE_ACTIONS7[4].startTime, -1, -1, -1, 20, 0, 0, 0, 0x8000);
+				
+
+
+				
+        
+        // day action1 的脚本
+        ACTIVE_DAY_PROFILE_ACTIONS1[0].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS1[0].scriptSelector = 1;
+        ACTIVE_DAY_PROFILE_ACTIONS1[1].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS1[1].scriptSelector = 2;
+        ACTIVE_DAY_PROFILE_ACTIONS1[2].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS1[2].scriptSelector = 3;
+				ACTIVE_DAY_PROFILE_ACTIONS1[3].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS1[3].scriptSelector = 4;
+				ACTIVE_DAY_PROFILE_ACTIONS1[4].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS1[4].scriptSelector = 5;
+				
+				
+        // day action2 的脚本
+        ACTIVE_DAY_PROFILE_ACTIONS2[0].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS2[0].scriptSelector = 1;
+        ACTIVE_DAY_PROFILE_ACTIONS2[1].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS2[1].scriptSelector = 2;
+        ACTIVE_DAY_PROFILE_ACTIONS2[2].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS2[2].scriptSelector = 3;
+				ACTIVE_DAY_PROFILE_ACTIONS2[3].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS2[3].scriptSelector = 4;
+				ACTIVE_DAY_PROFILE_ACTIONS2[4].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS2[4].scriptSelector = 5;
+				
+			  ACTIVE_DAY_PROFILE_ACTIONS3[0].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS3[0].scriptSelector = 1;
+        ACTIVE_DAY_PROFILE_ACTIONS3[1].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS3[1].scriptSelector = 2;
+        ACTIVE_DAY_PROFILE_ACTIONS3[2].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS3[2].scriptSelector = 3;
+				ACTIVE_DAY_PROFILE_ACTIONS3[3].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS3[3].scriptSelector = 4;
+				ACTIVE_DAY_PROFILE_ACTIONS3[4].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS3[4].scriptSelector = 5;
+				
+				
+				ACTIVE_DAY_PROFILE_ACTIONS4[0].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS4[0].scriptSelector = 1;
+        ACTIVE_DAY_PROFILE_ACTIONS4[1].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS4[1].scriptSelector = 2;
+        ACTIVE_DAY_PROFILE_ACTIONS4[2].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS4[2].scriptSelector = 3;
+				ACTIVE_DAY_PROFILE_ACTIONS4[3].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS4[3].scriptSelector = 4;
+				ACTIVE_DAY_PROFILE_ACTIONS4[4].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS4[4].scriptSelector = 5;
+				
+				ACTIVE_DAY_PROFILE_ACTIONS5[0].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS5[0].scriptSelector = 1;
+        ACTIVE_DAY_PROFILE_ACTIONS5[1].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS5[1].scriptSelector = 2;
+        ACTIVE_DAY_PROFILE_ACTIONS5[2].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS5[2].scriptSelector = 3;
+				ACTIVE_DAY_PROFILE_ACTIONS5[3].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS5[3].scriptSelector = 4;
+				ACTIVE_DAY_PROFILE_ACTIONS5[4].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS5[4].scriptSelector = 5;
+				
+				ACTIVE_DAY_PROFILE_ACTIONS6[0].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS6[0].scriptSelector = 1;
+        ACTIVE_DAY_PROFILE_ACTIONS6[1].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS6[1].scriptSelector = 2;
+        ACTIVE_DAY_PROFILE_ACTIONS6[2].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS6[2].scriptSelector = 3;
+				ACTIVE_DAY_PROFILE_ACTIONS6[3].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS6[3].scriptSelector = 4;
+				ACTIVE_DAY_PROFILE_ACTIONS6[4].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS6[4].scriptSelector = 5;
+				
+				ACTIVE_DAY_PROFILE_ACTIONS7[0].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS7[0].scriptSelector = 1;
+        ACTIVE_DAY_PROFILE_ACTIONS7[1].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS7[1].scriptSelector = 2;
+        ACTIVE_DAY_PROFILE_ACTIONS7[2].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS7[2].scriptSelector = 3;
+				ACTIVE_DAY_PROFILE_ACTIONS7[3].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS7[3].scriptSelector = 4;
+				ACTIVE_DAY_PROFILE_ACTIONS7[4].script = BASE(tarifficationScriptTable);
+        ACTIVE_DAY_PROFILE_ACTIONS7[4].scriptSelector = 5;
+				
+				
+        /////////////////////////////////////////////////////////////////////////
+
+        /////////////////////////////////////////////////////////////////////////
+
+				
+
+				
+				
+        /////////////////////////////////////////////////////////////////////////
+        //Add passive calendar.
+        BB_ATTACH(activityCalendar.calendarNamePassive, PASSIVE_CALENDAR_NAME,
+                  (unsigned short)strlen((char*)PASSIVE_CALENDAR_NAME));
+        ARR_ATTACH(activityCalendar.seasonProfilePassive, PASSIVE_SEASON_PROFILE, 2);
+        ARR_ATTACH(activityCalendar.weekProfileTablePassive, PASSIVE_WEEK_PROFILE, 5);
+        ARR_ATTACH(activityCalendar.dayProfileTablePassive, PASSIVE_DAY_PROFILE, 7);
+				
+        ARR_ATTACH(PASSIVE_DAY_PROFILE[0].daySchedules, PASSIVE_DAY_PROFILE_ACTIONS1, 5);
+        ARR_ATTACH(PASSIVE_DAY_PROFILE[1].daySchedules, PASSIVE_DAY_PROFILE_ACTIONS2, 5);
+        ARR_ATTACH(PASSIVE_DAY_PROFILE[2].daySchedules, PASSIVE_DAY_PROFILE_ACTIONS3, 5);
+				ARR_ATTACH(PASSIVE_DAY_PROFILE[3].daySchedules, PASSIVE_DAY_PROFILE_ACTIONS4, 5);
+				ARR_ATTACH(PASSIVE_DAY_PROFILE[4].daySchedules, PASSIVE_DAY_PROFILE_ACTIONS5, 5);
+				ARR_ATTACH(PASSIVE_DAY_PROFILE[5].daySchedules, PASSIVE_DAY_PROFILE_ACTIONS6, 5);
+				ARR_ATTACH(PASSIVE_DAY_PROFILE[6].daySchedules, PASSIVE_DAY_PROFILE_ACTIONS7, 5);
+				
+				
+        time_init(&PASSIVE_DAY_PROFILE_ACTIONS1[0].startTime, -1, -1, -1, 0, 0, 0, 0, 0x8000);
+        //Activate passive calendar is not called.
+        time_init(&activityCalendar.time, -1, -1, -1, -1, -1, -1, -1, 0x8000);
+        //The season profile is sorted according to start date (in increasing order).
+        ret = cosem_orderSeasonProfile(&activityCalendar.seasonProfileActive);
+    }
+
+    return ret;
+}
+
+
+
+///////////////////////////////////////////////////////////////////////
+//Add tariffication script table object.
+///////////////////////////////////////////////////////////////////////
+int addTarifficationScriptTable(void)
+{
+    int ret;
+    static gxScript SCRIPTS[5] = { 0 };
+    static gxScriptAction ACTIONS1[2] = { 0 };
+    static gxScriptAction ACTIONS2[2] = { 0 };
+		static gxScriptAction ACTIONS3[2] = { 0 };
+		static gxScriptAction ACTIONS4[2] = { 0 };
+		static gxScriptAction ACTIONS5[2] = { 0 };
+		
+    const unsigned char ln[6] = { 0, 0, 10, 0, 100, 255 };
+    static unsigned char MASK1[MAX_REGISTER_ACTIVATION_MASK_NAME_LENGTH];
+    static unsigned char MASK2[MAX_REGISTER_ACTIVATION_MASK_NAME_LENGTH];
+		static unsigned char MASK3[MAX_REGISTER_ACTIVATION_MASK_NAME_LENGTH];
+		static unsigned char MASK4[MAX_REGISTER_ACTIVATION_MASK_NAME_LENGTH];
+		static unsigned char MASK5[MAX_REGISTER_ACTIVATION_MASK_NAME_LENGTH];
+
+    if ((ret = INIT_OBJECT(tarifficationScriptTable, DLMS_OBJECT_TYPE_SCRIPT_TABLE, ln)) == 0) {
+        SCRIPTS[0].id = 1;
+        SCRIPTS[1].id = 2;
+				SCRIPTS[2].id = 3;
+        SCRIPTS[3].id = 4;
+				SCRIPTS[4].id = 5;
+        
+        ARR_ATTACH(tarifficationScriptTable.scripts, SCRIPTS, 5);
+			
+        ARR_ATTACH(SCRIPTS[0].actions, ACTIONS1, 2);
+        ACTIONS1[0].type = DLMS_SCRIPT_ACTION_TYPE_WRITE;
+        ACTIONS1[0].target = BASE(registerActivation);
+        ACTIONS1[0].index = 4;
+        //Action data is register activation mask name (RATE1).
+        strcat((char*)MASK1, "RATE1");
+        GX_OCTET_STRING(ACTIONS1[0].parameter, MASK1, 5);
+        ACTIONS1[1].type = DLMS_SCRIPT_ACTION_TYPE_WRITE;
+        ACTIONS1[1].target = BASE(currentlyActiveTariff);
+        ACTIONS1[1].index = 2;
+        //Action data is register activation mask name (RATE1).
+        GX_OCTET_STRING(ACTIONS1[1].parameter, MASK1, (uint16_t)strlen((char*)MASK1));
+			
+			
+        ARR_ATTACH(SCRIPTS[1].actions, ACTIONS2, 2);
+        ACTIONS2[0].type = DLMS_SCRIPT_ACTION_TYPE_WRITE;
+        ACTIONS2[0].target = BASE(registerActivation);
+        ACTIONS2[0].index = 4;
+        
+				//Action data is register activation mask name (RATE2).
+        strcat((char*)MASK2, "RATE2");
+        GX_OCTET_STRING(ACTIONS2[0].parameter, MASK2, 5);
+        ACTIONS2[1].type = DLMS_SCRIPT_ACTION_TYPE_WRITE;
+        ACTIONS2[1].target = BASE(currentlyActiveTariff);
+        ACTIONS2[1].index = 2;
+        //Action data is register activation mask name (RATE2).
+        GX_OCTET_STRING(ACTIONS2[1].parameter, MASK2, (uint16_t)strlen((char*)MASK2));
+				
+				
+				
+				ARR_ATTACH(SCRIPTS[2].actions, ACTIONS3, 2);
+        ACTIONS3[0].type = DLMS_SCRIPT_ACTION_TYPE_WRITE;
+        ACTIONS3[0].target = BASE(registerActivation);
+        ACTIONS3[0].index = 4;
+        
+				//Action data is register activation mask name (RATE3).
+        strcat((char*)MASK3, "RATE3");
+        GX_OCTET_STRING(ACTIONS3[0].parameter, MASK3, 5);
+        ACTIONS3[1].type = DLMS_SCRIPT_ACTION_TYPE_WRITE;
+        ACTIONS3[1].target = BASE(currentlyActiveTariff);
+        ACTIONS3[1].index = 2;
+        //Action data is register activation mask name (RATE3).
+        GX_OCTET_STRING(ACTIONS3[1].parameter, MASK3, (uint16_t)strlen((char*)MASK3));
+				
+				
+				
+				ARR_ATTACH(SCRIPTS[3].actions, ACTIONS4, 2);
+        ACTIONS4[0].type = DLMS_SCRIPT_ACTION_TYPE_WRITE;
+        ACTIONS4[0].target = BASE(registerActivation);
+        ACTIONS4[0].index = 4;
+        
+				//Action data is register activation mask name (RATE4).
+        strcat((char*)MASK4, "RATE4");
+        GX_OCTET_STRING(ACTIONS4[0].parameter, MASK4, 5);
+        ACTIONS4[1].type = DLMS_SCRIPT_ACTION_TYPE_WRITE;
+        ACTIONS4[1].target = BASE(currentlyActiveTariff);
+        ACTIONS4[1].index = 2;
+        //Action data is register activation mask name (RATE4).
+        GX_OCTET_STRING(ACTIONS4[1].parameter, MASK4, (uint16_t)strlen((char*)MASK4));
+				
+				
+				
+				ARR_ATTACH(SCRIPTS[4].actions, ACTIONS5, 2);
+        ACTIONS5[0].type = DLMS_SCRIPT_ACTION_TYPE_WRITE;
+        ACTIONS5[0].target = BASE(registerActivation);
+        ACTIONS5[0].index = 4;
+        
+				//Action data is register activation mask name (RATE5).
+        strcat((char*)MASK5, "RATE5");
+        GX_OCTET_STRING(ACTIONS5[0].parameter, MASK5, 5);
+        ACTIONS5[1].type = DLMS_SCRIPT_ACTION_TYPE_WRITE;
+        ACTIONS5[1].target = BASE(currentlyActiveTariff);
+        ACTIONS5[1].index = 2;
+        //Action data is register activation mask name (RATE5).
+        GX_OCTET_STRING(ACTIONS5[1].parameter, MASK5, (uint16_t)strlen((char*)MASK5));
+				
+				
+				
+    }
+
+    return ret;
+}
+
+
+///////////////////////////////////////////////////////////////////////
+//Add register activation.
+///////////////////////////////////////////////////////////////////////
+int addRegisterActivation()
+{
+    int ret;
+    static gxRegisterActivationMask MASK_LIST[5] = { 0 };
+    static gxObject* REGISTER_ASSIGNMENT[10] = { 0 };
+    static unsigned char ACTIVE_MASK[MAX_REGISTER_ACTIVATION_MASK_NAME_LENGTH] = { 0 };
+    const unsigned char ln[6] = { 0, 0, 14, 0, 0, 255 };
+
+    if ((ret = INIT_OBJECT(registerActivation, DLMS_OBJECT_TYPE_REGISTER_ACTIVATION, ln)) == 0) {
+        BB_ATTACH(registerActivation.activeMask, ACTIVE_MASK, 0);
+        bb_addString(&registerActivation.activeMask, "RATE1");
+        //        REGISTER_ASSIGNMENT[0] = BASE(activePowerL1);
+        //        REGISTER_ASSIGNMENT[1] = BASE(activePowerL1);
+        //        ARR_ATTACH(registerActivation.registerAssignment, REGISTER_ASSIGNMENT, 2);
+        ARR_ATTACH(registerActivation.maskList, MASK_LIST, 5);
+        strcpy((char*)MASK_LIST[0].name, "RATE1");
+        MASK_LIST[0].length = (unsigned char)strlen((char*)MASK_LIST[0].name);
+        MASK_LIST[0].count = 2;
+        MASK_LIST[0].indexes[0] = 1;
+        MASK_LIST[0].indexes[1] = 2;
+        strcpy((char*)MASK_LIST[1].name, "RATE2");
+        MASK_LIST[1].length = (unsigned char)strlen((char*)MASK_LIST[1].name);
+        MASK_LIST[1].count = 2;
+        MASK_LIST[1].indexes[0] = 1;
+        MASK_LIST[1].indexes[1] = 2;
+        strcpy((char*)MASK_LIST[2].name, "RATE3");
+        MASK_LIST[2].length = (unsigned char)strlen((char*)MASK_LIST[2].name);
+        MASK_LIST[2].count = 2;
+        MASK_LIST[2].indexes[0] = 1;
+        MASK_LIST[2].indexes[1] = 2;
+        strcpy((char*)MASK_LIST[3].name, "RATE4");
+        MASK_LIST[3].length = (unsigned char)strlen((char*)MASK_LIST[3].name);
+        MASK_LIST[3].count = 2;
+        MASK_LIST[3].indexes[0] = 1;
+        MASK_LIST[3].indexes[1] = 2;
+        strcpy((char*)MASK_LIST[4].name, "RATE5");
+        MASK_LIST[4].length = (unsigned char)strlen((char*)MASK_LIST[4].name);
+        MASK_LIST[4].count = 2;
+        MASK_LIST[4].indexes[0] = 1;
+        MASK_LIST[4].indexes[1] = 2;
+    }
+
+    return ret;
+}
+
+
+
+
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+/////////////////////////////////////////////////////////////////////////////
+void svr_preRead(
+    dlmsSettings* settings,
+    gxValueEventCollection* args)
+{
+    gxValueEventArg *e;
+    int ret, pos;
+    DLMS_OBJECT_TYPE type;
+
+    for (pos = 0; pos != args->size; ++pos) {
+        if ((ret = vec_getByIndex(args, pos, &e)) != 0) {
+            return;
+        }
+
+        //Let framework handle Logical Name read.
+        if (e->index == 1) {
+            continue;
+        }
+
+        //Get target type.
+        type = (DLMS_OBJECT_TYPE)e->target->objectType;
+
+        //Let Framework will handle Association objects and profile generic automatically.
+        if (type == DLMS_OBJECT_TYPE_ASSOCIATION_LOGICAL_NAME ||
+        type == DLMS_OBJECT_TYPE_ASSOCIATION_SHORT_NAME) {
+            continue;
+        }
+
+        // 读取 日志 loadprofile 的 概要信息数据
+        if (e->target == BASE(loadpf_lowbat_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_lowbat_event, e);
+        }
+
+        if (e->target == BASE(loadpf_flasherr_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_flasherr_event, e);
+        }
+
+        if (e->target == BASE(loadpf_ramerr_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_ramerr_event, e);
+        }
+
+        if (e->target == BASE(loadpf_rtcloss_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_rtcloss_event, e);
+        }
+
+        if (e->target == BASE(loadpf_mcuerr_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_mcuerr_event, e);
+        }
+
+        if (e->target == BASE(loadpf_adcerr_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_adcerr_event, e);
+        }
+
+        if (e->target == BASE(loadpf_supcaperr_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_supcaperr_event, e);
+        }
+
+        if (e->target == BASE(loadpf_relayerr_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_relayerr_event, e);
+        }
+
+        // 事件日志
+
+        if (e->target == BASE(loadpf_powerdown_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_powerdown_event, e);
+        }
+
+        if (e->target == BASE(loadpf_powerup_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_powerup_event, e);
+        }
+
+        if (e->target == BASE(loadpf_rtctimeupdate_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_rtctimeupdate_event, e);
+        }
+
+        if (e->target == BASE(loadpf_otherset_update_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_otherset_update_event, e);
+        }
+
+        if (e->target == BASE(loadpf_stopem_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_stopem_event, e);
+        }
+
+        if (e->target == BASE(loadpf_ioupdate_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_ioupdate_event, e);
+        }
+
+        if (e->target == BASE(loadpf_meter_reset_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_meter_reset_event, e);
+        }
+
+        if (e->target == BASE(loadpf_holephin_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_holephin_event, e);
+        }
+
+        if (e->target == BASE(loadpf_meter_reconn_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_meter_reconn_event, e);
+        }
+
+        // 篡改
+        if (e->target == BASE(loadpf_meter_cover_open_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_meter_cover_open_event, e);
+        }
+
+        if (e->target == BASE(loadpf_term_cover_open_under_volt_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_term_cover_open_under_volt_event, e);
+        }
+
+        if (e->target == BASE(loadpf_term_cover_open_without_volt_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_term_cover_open_without_volt_event, e);
+        }
+
+        if (e->target == BASE(loadpf_reverse_power_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_reverse_power_event, e);
+        }
+
+        if (e->target == BASE(loadpf_magnetic_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_magnetic_event, e);
+        }
+
+        if (e->target == BASE(loadpf_insccek_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_insccek_event, e);
+        }
+
+        if (e->target == BASE(loadpf_gndcek_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_gndcek_event, e);
+        }
+
+        if (e->target == BASE(loadpf_nbtl_m6_event) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_event(settings, &loadpf_nbtl_m6_event, e);
+        }
+
+        /***************************************************************************/
+
+        // 读取历史数据的loadprofile
+        if (e->target == BASE(loadpf_data) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_lp(settings, &loadpf_data, e);
+        }
+
+        // 读取历史数据的loadprofile
+        if (e->target == BASE(loadpf_hisdata) && e->index == 2) {
+            e->error = (DLMS_ERROR_CODE)readProfileGeneric_hisdata(settings, &loadpf_hisdata, e);
+        }
+    }
+}
+
+/////////////////////////////////////////////////////////////////////////////
+//
+/////////////////////////////////////////////////////////////////////////////
+void svr_preWrite(
+    dlmsSettings* settings,
+    gxValueEventCollection* args)
+{
+#if defined(_WIN32) || defined(_WIN64) || defined(__linux__)//If Windows or Linux
+    char str[25];
+    gxValueEventArg *e;
+    int ret, pos;
+
+    for (pos = 0; pos != args->size; ++pos) {
+        if ((ret = vec_getByIndex(args, pos, &e)) != 0) {
+            return;
+        }
+
+        hlp_getLogicalNameToString(e->target->logicalName, str);
+        printf("Writing %s\r\n", str);
+    }
+
+#endif //defined(_WIN32) || defined(_WIN64) || defined(__linux__)//If Windows or Linux
+    char str[25];
+    gxValueEventArg *e;
+    int ret, pos;
+
+    for (pos = 0; pos != args->size; ++pos) {
+        if ((ret = vec_getByIndex(args, pos, &e)) != 0) {
+            return;
+        }
+
+        hlp_getLogicalNameToString(e->target->logicalName, str);
+        //		started = time_elapsed();
+    }
+}
+
+/////////////////////////////////////////////////////////////////////////////
+//
+/////////////////////////////////////////////////////////////////////////////
+void svr_preAction(
+    dlmsSettings* settings,
+    gxValueEventCollection* args)
+{
+#if defined(_WIN32) || defined(_WIN64) || defined(__linux__)//If Windows or Linux
+    char str[25];
+#endif
+    gxValueEventArg *e;
+    int ret, pos;
+
+    for (pos = 0; pos != args->size; ++pos) {
+        if ((ret = vec_getByIndex(args, pos, &e)) != 0) {
+            return;
+        }
+
+        if (e->target->objectType == DLMS_OBJECT_TYPE_PROFILE_GENERIC) {
+            handleProfileGenericActions(e);
+            e->handled = 1;
+        }
+
+#if defined(_WIN32) || defined(_WIN64) || defined(__linux__)//If Windows or Linux
+        hlp_getLogicalNameToString(e->target->logicalName, str);
+        printf("Action %s:%d\n", str, e->index);
+#endif
+    }
+}
+
+/////////////////////////////////////////////////////////////////////////////
+//
+/////////////////////////////////////////////////////////////////////////////
+void svr_postRead(
+    dlmsSettings* settings,
+    gxValueEventCollection* args)
+{
+}
+
+/////////////////////////////////////////////////////////////////////////////
+//
+/////////////////////////////////////////////////////////////////////////////
+void svr_postWrite(
+    dlmsSettings* settings,
+    gxValueEventCollection* args)
+{
+    gxValueEventArg *e;
+    int ret, pos;
+
+    for (pos = 0; pos != args->size; ++pos) {
+        if ((ret = vec_getByIndex(args, pos, &e)) != 0) {
+            return;
+        }
+
+        if (e->target == &clock1.base && e->index == 2) { // 如果是时钟
+            rTime.Year = hex_to_bcd(clock1.time.value.tm_year - 100);
+            rTime.Month = hex_to_bcd(clock1.time.value.tm_mon + 1);
+            rTime.Date = hex_to_bcd(clock1.time.value.tm_mday);
+            rTime.Hours = hex_to_bcd(clock1.time.value.tm_hour);
+            rTime.Minutes = hex_to_bcd(clock1.time.value.tm_min);
+            rTime.Seconds = hex_to_bcd(clock1.time.value.tm_sec);
+            RTC_SetTime(&rTime, RTC_INACCURATE);
+            METER_DLMS_SET_TIME_FLAG = 1;
+        }
+
+        if (e->target == &clock1.base && e->index == 3) { // 如果是时区
+            // 保存时区
+            MainData.meter_save_rtime.time_zone = clock1.timeZone;
+            METER_DLMS_SET_TIMEZONE_FLAG = 1;
+        }
+    }
+}
+
+/////////////////////////////////////////////////////////////////////////////
+//
+/////////////////////////////////////////////////////////////////////////////
+void svr_postAction(
+    dlmsSettings* settings,
+    gxValueEventCollection* args)
+{
+    gxValueEventArg *e;
+    int ret, pos;
+
+    for (pos = 0; pos != args->size; ++pos) {
+        if ((ret = vec_getByIndex(args, pos, &e)) != 0) {
+            return;
+        }
+    }
+}
+
+unsigned char svr_isTarget(
+    dlmsSettings *settings,
+    uint32_t serverAddress,
+    uint32_t clientAddress)
+{
+    //Check server address using serial number.
+    if ((serverAddress & 0x3FFF) == SERIAL_NUMBER % 10000 + 1000) {
+        return 1;
+    }
+
+    //Check server address with two bytes.
+    if ((serverAddress & 0xFFFF0000) == 0 && (serverAddress & 0x3FFF)) {
+        return 1;
+    }
+
+    //Check server address with one byte.
+    if ((serverAddress & 0xFFFFFF00) == 0 && (serverAddress & 0x7F)) {
+        return 1;
+    }
+
+    return 0;
+}
+
+DLMS_SOURCE_DIAGNOSTIC svr_validateAuthentication(
+    dlmsServerSettings* settings,
+    DLMS_AUTHENTICATION authentication,
+    gxByteBuffer* password)
+{
+    if (authentication == DLMS_AUTHENTICATION_NONE) {
+        //Uncomment this if authentication is always required.
+        //return DLMS_SOURCE_DIAGNOSTIC_AUTHENTICATION_MECHANISM_NAME_REQUIRED;
+        return DLMS_SOURCE_DIAGNOSTIC_NONE;
+    }
+
+    //Uncomment this if only authentication None is supported.
+    //return DLMS_SOURCE_DIAGNOSTIC_NO_REASON_GIVEN;
+    return DLMS_SOURCE_DIAGNOSTIC_NONE;
+}
+
+/**
+* Get attribute access level.
+*/
+DLMS_ACCESS_MODE svr_getAttributeAccess(
+    dlmsSettings *settings,
+    gxObject *obj,
+    unsigned char index)
+{
+    //    if (index == 1) {
+    //        return DLMS_ACCESS_MODE_READ;
+    //    }
+
+    // Only read is allowed
+    if (settings->authentication == DLMS_AUTHENTICATION_NONE) {
+        return DLMS_ACCESS_MODE_READ;
+    }
+
+    // Only clock write is allowed.
+    if (settings->authentication == DLMS_AUTHENTICATION_LOW) {
+        if (obj->objectType == DLMS_OBJECT_TYPE_CLOCK) {
+            return DLMS_ACCESS_MODE_READ_WRITE;
+        }
+
+        return DLMS_ACCESS_MODE_READ;
+    }
+
+    // All writes are allowed.
+    return DLMS_ACCESS_MODE_READ_WRITE;
+}
+
+/**
+* Get method access level.
+*/
+DLMS_METHOD_ACCESS_MODE svr_getMethodAccess(
+    dlmsSettings *settings,
+    gxObject *obj,
+    unsigned char index)
+{
+    // Methods are not allowed.
+    if (settings->authentication == DLMS_AUTHENTICATION_NONE) {
+        return DLMS_METHOD_ACCESS_MODE_NONE;
+    }
+
+    // Only clock methods are allowed.
+    if (settings->authentication == DLMS_AUTHENTICATION_LOW) {
+        if (obj->objectType == DLMS_OBJECT_TYPE_CLOCK) {
+            return DLMS_METHOD_ACCESS_MODE_ACCESS;
+        }
+
+        return DLMS_METHOD_ACCESS_MODE_NONE;
+    }
+
+    return DLMS_METHOD_ACCESS_MODE_ACCESS;
+}
+
+/////////////////////////////////////////////////////////////////////////////
+//Client has made connection to the server.
+/////////////////////////////////////////////////////////////////////////////
+int svr_connected(
+    dlmsServerSettings *settings)
+{
+    return 0;
+}
+
+/**
+* Client has try to made invalid connection. Password is incorrect.
+*
+* @param connectionInfo
+*            Connection information.
+*/
+int svr_invalidConnection(dlmsServerSettings *settings)
+{
+    return 0;
+}
+
+/********************************************
+* *：Client has close the connection.
+*********************************************/
+int svr_disconnected(
+    dlmsServerSettings *settings)
+{
+    g_dlms_info.process = DLMS_PROCESS_NULL;
+    return 0;
+}
+
+void svr_preGet(
+    dlmsSettings* settings,
+    gxValueEventCollection* args)
+{
+    gxValueEventArg *e;
+    int ret, pos;
+
+    for (pos = 0; pos != args->size; ++pos) {
+        if ((ret = vec_getByIndex(args, pos, &e)) != 0) {
+            return;
+        }
+    }
+}
+
+void svr_postGet(
+    dlmsSettings* settings,
+    gxValueEventCollection* args)
+{
+}
+
+/********************************************
+* *：createObjects
+*********************************************/
+int createObjects()
+{
+    int ret = 0;
+    OA_ATTACH(settings.base.objects, ALL_OBJECTS); // 将所有的object 关联到settings中的对象数组
+
+    if (
+        (ret = addAssociation()) != 0	||	// 关联对象
+                                    (ret = addClockObject()) != 0 || 	// 时钟对象
+                                        (ret = addDataObject()) != 0  ||  // 添加data object
+                                            (ret = addEventCode()) != 0 	||  // 添加event code
+                                                (ret = addRegisterObject()) != 0  || // 添加register object
+                                                    (ret = addLoadprofileEventGeneric()) != 0 || // 添加所有的事件loadprofile object
+                                                        (ret = addDemandRegister()) != 0 ||
+                                                            (ret = addLoadProfileProfileGeneric() != 0) 	||  // 添加日志数据的loadprofile
+                                                            (ret = addHisdataProfileGeneric() != 0) ||   // 历史数据loadprofile
+                                                            (ret = addIecHdlcSetup()) != 0 ||
+                                                                (ret = addActionScheduleDisconnectClose()) != 0 ||
+                                                                    (ret = addActionScheduleDisconnectOpen()) != 0 	||
+                                                                        (ret = addDisconnectControl()) != 0	 ||
+                                                                            (ret = addPushSetup_errRegister()) != 0 ||
+                                                                                (ret = addPushSetup_hisdata()) != 0 ||
+                                                                                    (ret = addPushSetup_lp()) != 0  ||
+                                                                                        (ret = addActivityCalendar()) != 0 ||
+                                                                                            (ret = addTarifficationScriptTable()) != 0 ||
+                                                                                                (ret = addRegisterActivation()) != 0
+                                                                                                    //		(ret = addKek()) != 0
+    ) {
+        executeTime = 0;
+    }
+
+    if ((ret = loadSettings()) != 0) {
+        GXTRACE_INT(GET_STR_FROM_EEPROM("Failed to load settings from EEPROM."), ret);
+        executeTime = 0;
+    }
+
+    GXTRACE(GET_STR_FROM_EEPROM("Meter started."), NULL);
+    return ret ;
+}
+
+/********************************************
+* *：相关结构体/常量初始化
+*********************************************/
+MY_DLMS_T g_dlms_info = {
+    .process = DLMS_PROCESS_NULL,
+};
+
+
+void data_object_value_add(void)
+{
+    memcpy(dlms_data_data.logic_device_name_str, "ZYS1234567890123", 17);
+    memcpy(dlms_data_data.mfn_arr, MFN_STR, strlen(MFN_STR));
+    memcpy(dlms_data_data.device_type, METER_TYPE, strlen(METER_TYPE));
+    memcpy(dlms_data_data.current_rate, INIT_RATE, strlen(INIT_RATE));
+}
+
+
+/********************************************
+* *：dlms初始化
+*********************************************/
+uint8_t my_dlms_init()
+{
+    uint8_t ret = 0;
+    memcpy(SERVER_SYSTEM_TITLE, FLAG_ID, strlen(FLAG_ID)); // server的 系统标题
+    //ADD serial number.
+    //    memcpy(SERVER_SYSTEM_TITLE + strlen(FLAG_ID), &SERIAL_NUMBER, 4);	// sever的序列号
+    snprintf((char *)SERVER_SYSTEM_TITLE + strlen(FLAG_ID), 7, "%ld", SERIAL_NUMBER);
+    bb_attach(&data2, dlms_rx.buf, 0, sizeof(dlms_rx.buf)); // data2的存储容器赋地址
+    bb_attach(&reply, replyFrame, 0, sizeof(replyFrame));
+    //Start server using logical name referencing and HDLC framing.
+    svr_init(&settings, 1, DLMS_INTERFACE_TYPE_HDLC, HDLC_BUFFER_SIZE, PDU_BUFFER_SIZE, frameBuff, sizeof(frameBuff),
+             pduBuff, sizeof(pduBuff));
+    //Allocate space for read list.
+    vec_attach(&settings.transaction.targets, events, 0, sizeof(events) / sizeof(events[0]));
+    //Allocate space for client password.
+    BB_ATTACH(settings.base.password, PASSWORD, 0);
+    //Allocate space for client challenge.
+    BB_ATTACH(settings.base.ctoSChallenge, C2S_CHALLENGE, 0);
+    //Allocate space for server challenge.
+    BB_ATTACH(settings.base.stoCChallenge, S2C_CHALLENGE, 0);
+    memcpy(settings.base.kek, KEK, sizeof(KEK));
+
+    //Add COSEM objects.
+    if ((ret = createObjects()) != 0) {
+        return ret;
+    }
+
+    data_object_value_add(); // data object 类型数据初始化
+    svr_initialize(&settings);
+    settings.pushClientAddress = 64;
+    return  ret;
+}
+
+/********************************************
+* *：dlms_link_process(void)
+*********************************************/
+void dlms_link_process(MY_DLMS_T *dt)
+{
+    int ret = 0;
+    uint32_t start = time_current();
+
+    // Execute invokes when needed.
+    if (executeTime <= start) {
+        svr_run(&settings, start, &executeTime);
+    }
+
+    ret = svr_handleRequest(&settings, &data2, &reply);
+
+    if (ret != 0) {
+        bb_clear(&reply);
+    }
+
+    bb_clear(&data2);
+    DLMS_RECV_STA = 0;
+
+    if (reply.size != 0) {
+        switch (uart_choose) {
+        case uart_infred:
+            uart_infrared_sendBuf(reply.data, reply.size);
+            break;
+
+        case uart_hplc:
+            uart_mz_sendBuf(reply.data, reply.size);
+            break;
+
+        default:
+            break;
+        }
+    }
+}
+
+/********************************************
+* *：dlms_link_process(void)
+*********************************************/
+void dlms_hdlc_process(void)
+{
+    int ret = 0;
+    uint32_t start = time_current();
+
+    // Execute invokes when needed.
+    if (executeTime <= start) {
+        svr_run(&settings, start, &executeTime);
+    }
+
+    ret = svr_handleRequest(&settings, &data2, &reply);
+
+    if (ret != 0) {
+        bb_clear(&reply);
+    }
+
+    bb_clear(&data2);
+    DLMS_RECV_STA = 0;
+
+    if (reply.size != 0) {
+        dlms_uart_send_data(reply.data, reply.size);
+    }
+}
+
+/********************************************
+* *：dlms执行函数
+*********************************************/
+void my_dlms_perform()
+{
+    MY_DLMS_T *dt = &g_dlms_info;
+
+    if (DLMS_RECV_STA & 0x8000) {
+        switch (dt->process) {
+        case DLMS_PROCESS_NULL:
+            dlms_link_process(dt);
+            break;
+
+        case DLMS_PROCESS_LINK_OK:
+            dlms_hdlc_process();
+            break;
+
+        default:
+            dlms_link_process(dt);
+            break;
+        }
+    }
+}
+
+
+int sendPush(
+    dlmsSettings* settings,
+    gxPushSetup* push)
+{
+    int ret = 0, pos;
+    message messages;
+
+    if (push->pushObjectList.size == 0) {
+        log_print(LL_ALL, "sendPush Failed. No objects selected.");
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+
+    unsigned char pduBuff[PDU_BUFFER_SIZE];
+    gxByteBuffer pdu;
+    bb_attach(&pdu, pduBuff, 0, sizeof(pduBuff));
+    settings->serializedPdu = &pdu;
+    unsigned char data[PDU_BUFFER_SIZE];
+    gxByteBuffer bb;
+    bb_attach(&bb, data, 0, sizeof(data));
+    gxByteBuffer* tmp[] = { &bb };
+    mes_attach(&messages, tmp, 1);
+
+    if ((ret = notify_generatePushSetupMessages(settings, 0, push, &messages)) == 0) {
+        for (pos = 0; pos != messages.size; ++pos) {
+            uart_infrared_sendBuf((uint8_t  *)messages.data[pos]->data, bb_available(messages.data[pos]));
+            bb_clear(&reply);
+        }
+    }
+
+    mes_clear(&messages);
+    return ret;
+}
+
+
+void send_errRegister(void)
+{
+    sendPush(&settings.base, &errRegister_pushSetup);
+}
+
+
+
+void send_hisdata(void)
+{
+    sendPush(&settings.base, &hisdata_pushSetup);
+}
+
+
+void send_lpdata(void)
+{
+    sendPush(&settings.base, &lp_pushSetup);
+}
+
+
+
+

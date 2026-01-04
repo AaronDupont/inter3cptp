@@ -75,12 +75,10 @@ void at_server_print_result(at_result_t result)
 	switch (result)
 	{
 	case AT_RESULT_OK:
-//		at_log_printf1("OK");
 		at_server_printfln("OK");
 		break;
 
 	case AT_RESULT_FAILE:
-		at_log_printf1("ERROR");
 		at_server_printfln("ERROR");
 		break;
 
@@ -252,12 +250,12 @@ static int at_cmd_process(at_cmd_t cmd, const char *cmd_args)
 
 		if(strstr(cmd->name, "AT+TRANS") == NULL)
 		{
-			if (at_check_args(cmd_args, cmd->args_expr) < 0)
-			{
-				at_server_print_result(AT_RESULT_CHECK_FAILE);
-				return AT_ERROR;
-			}
+		if (at_check_args(cmd_args, cmd->args_expr) < 0)
+		{
+			at_server_print_result(AT_RESULT_CHECK_FAILE);
+			return AT_ERROR;
 		}
+	  }
 
 		result = cmd->setup(cmd_args);
 		at_server_print_result(result);
@@ -370,7 +368,7 @@ void at_server_parser(at_server_t server, char *ch_buf, uint16_t *ch_num)
 	//适配低功耗，查找第一个'A'字符
 	for (i = 0; i < (*ch_num & 0X03FF); i++)
 	{
-		if (*(ch_buf + i) == 'A' && *(ch_buf + i + 1) == 'T')
+		if (*(ch_buf + i) == 'A')
 			break;
 	}
 
@@ -393,7 +391,8 @@ void at_server_parser(at_server_t server, char *ch_buf, uint16_t *ch_num)
 	server->recv_buffer[server->cur_recv_len++] = AT_CMD_CR;
 	server->recv_buffer[server->cur_recv_len++] = AT_CMD_LF;
 
-	at_log_printf("[AT] [CMD] %s", (char *)server->recv_buffer);
+//	at_log_printf("[AT] [CMD] %s", (char *)server->recv_buffer);
+	at_log_printf("%s", (char *)server->recv_buffer);
 
 //查找结束标志
 	if (!strstr(server->recv_buffer, server->end_mark))
@@ -480,13 +479,8 @@ static uint32_t at_vprintf(const char *format, va_list args)
 	at_print_raw_cmd("ATsend", send_buf, len);
 #endif
 
-	for (i = 0; i < len; i++)
-	{
-		at_byte_send(send_buf[i]);
-	}
-//	uart2_sendbuf((uint8_t*)send_buf, len);
+	at_buf_send((uint8_t*)&send_buf, len);
 	
-
 	return i;
 }
 
@@ -607,8 +601,8 @@ at_server_t at_get_server(void)
 ******************************************************************************************************/
 AT_WEAK void at_port_reset(void)
 {
+	at_log_printf("The reset for AT server is not implement.\r\n");
 	NVIC_SystemReset();
-//	at_log_printf("The reset for AT server is not implement.\r\n");
 }
 
 /*****************************************************************************************************

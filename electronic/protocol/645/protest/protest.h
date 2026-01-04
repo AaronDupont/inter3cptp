@@ -9,6 +9,6 @@
 
 uint32_t product_process(uint8_t choice,uint32_t proid,uint32_t new_status);
 void output_hex(uint8_t hex_array[3]);
-void product_test_init(void);
+
 
 #endif

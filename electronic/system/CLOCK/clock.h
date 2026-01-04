@@ -10,9 +10,9 @@
 #define CLK_PLLL_Frequency  CLK_PLLL_26_2144MHz     //pll频率
 #define CLK_PLLL_Source     CLK_PLLLSRC_XTALL       //pll时钟源
 #define CLK_PLLL_State      CLK_PLLL_ON             //pll状态
-#define HCLK_Divider        1    //AHBCLK分频系数
-#define PCLK_Divider        2    //APBCLK分频系数
-//void clock_Init(void);
-void clock_Init(uint8_t type);
-
+#define HCLK_Divider        2    //AHBCLK分频系数
+#define PCLK_Divider        1    //APBCLK分频系数
+void clock_Init(uint8_t num);
+void clock_PLLL_26M(void);
+void clock_PLLL_800K(void);
 #endif

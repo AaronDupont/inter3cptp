@@ -1,0 +1,806 @@
+#include "main.h"
+/**
+ * @file    his_data.c
+ * @author  XiaYe.
+ * @version V1.0.0
+ * @date    2025-04-21
+ * @brief   loadprofile数据处理的代码 .
+ ******************************************************************************/
+
+Block_Metadata_t block_metadata; // loadprofile 元数据
+
+int load_profile_period = 60; //load_profile默认周期
+
+Load_profile_data_t loadprofile_data; // 数据保存时使用的全局变量
+
+Load_profile_data_t loadprofile_data_arr[75] = {0}; // 每个数据块最多读取的数据大小
+
+
+uint32_t  loadprofile_status = 0; // loadprofile 状态  
+Loadprofile_period_para_t lp_period; // 查询周期
+
+
+uint8_t data_find_num = 0; //  测试数据
+
+// 将time_bcd时间转化成uint64_t的hex数据, 从高到低的6个字节分别是年月日时分秒, 后面的数据比较用这个hex来进行大小比较
+uint64_t bcd_time_2_uint64(Time_bcd_t * bcd_time)
+{
+    uint64_t time_hex = 0;
+    time_hex |= ((uint64_t)bcd_time->year) << 40;
+    time_hex |= ((uint64_t)bcd_time->month) << 32;
+    time_hex |= ((uint64_t)bcd_time->day) << 24;
+    time_hex |= ((uint64_t)bcd_time->hour) << 16;
+    time_hex |= ((uint64_t)bcd_time->minute) << 8;
+    time_hex |= ((uint64_t)bcd_time->day) << 0;
+    return time_hex;
+}
+
+
+// 两时间比较函数, 如果返回值=1 , time1 >= time2 , 否则 time1 < time2
+uint8_t bcd_time_compare(Time_bcd_t time1, Time_bcd_t time2)
+{
+    uint64_t time_64_hex1 = bcd_time_2_uint64(&time1);
+    uint64_t time_64_hex2 = bcd_time_2_uint64(&time2);
+
+    if (time_64_hex1 >= time_64_hex2) {
+        return 1;
+    } else {
+        return 0 ;
+    }
+}
+
+
+// flash loadprofile元数据初始化
+void flash_loadprofile_metadata_init(void)
+{
+    if (MainData.init_flag.flash_metadata_init_flag != 1) {
+        memset((uint8_t *)&block_metadata, 0, FLASH_LOADPROFILE_METADATA_DATASIZE);   //清空元数据
+
+        for (int i = 0 ; i < MAX_BLOCK_NUM ; i++) {// 实际数据存储地址赋值
+            block_metadata.indices[i].block_addr = 0x3000 + (0x1000 * i);
+        }
+
+        // 写入flash
+        flash_Write((uint8_t *)&block_metadata, FLASH_LOADPROFILE_METADATA_START_ADDR, FLASH_LOADPROFILE_METADATA_DATASIZE);
+        // 初始化完flash的基础数据, 将初始化标记置1, 后续加载不在初始化
+        MainData.init_flag.flash_metadata_init_flag = 1 ;
+        eeprom_global_data_2_e2(DATA_OP_INIT_FLAG);
+    }
+}
+
+// 元数据读取
+void flash_loadprofile_metadata_read(void)
+{
+    // 写入flash
+    flash_Read((uint8_t *)&block_metadata, FLASH_LOADPROFILE_METADATA_START_ADDR, FLASH_LOADPROFILE_METADATA_DATASIZE);
+}
+
+
+// 元数据保存
+void flash_loadprofile_metadata_save(void)
+{
+    // 写入flash
+    flash_Write((uint8_t *)&block_metadata, FLASH_LOADPROFILE_METADATA_START_ADDR, FLASH_LOADPROFILE_METADATA_DATASIZE);
+}
+
+
+
+
+
+/*****************************************  查询场景一: 从指定条数 start_num, 读取 count条   *********************************************/
+
+/************************************************************************
+		根据查询条件的索引, 获取对应其实数据开始所在的数据块
+		start_num : 从第几条开始查, 最小为1,最大不超过 LOAD_PROFILE_ITEM_MAX
+************************************************************************/
+BlockIndex * find_block_by_index(uint32_t start_num)
+{
+    BlockIndex * target_blockIndex; // 返回的数据块
+    uint8_t  block_logic_index  = 0; // 要查询的起始数据所在的数据块在数组中的索引
+
+    if (block_metadata.flash_data_num < LOAD_PROFILE_ITEM_MAX) { // 如果还没有写满所有的数据块,查到的数据块数组索引从0开始
+        block_logic_index = (start_num - 1) / BLOCK_MAX_RECORD_SIZE; // 查询条数在全部数据块数组中的索引
+        target_blockIndex =  &block_metadata.indices[ block_logic_index ]; // 获取起始条数所在的数据块
+        target_blockIndex->find_data_off = (start_num - 1) % BLOCK_MAX_RECORD_SIZE; // 指定的第n条在数据块中的地址偏移量
+    } else if (block_metadata.flash_data_num ==
+                   LOAD_PROFILE_ITEM_MAX) { // 如果写满,开始覆盖写, 查到的逻辑块数是从要从当前写的这个block块开始往后排
+        // 获取整个数据中从0 开始覆盖掉的数据条数 , 比如  cur_block_id; 2, off: 3 , 那么覆盖掉的条数是 2 * 75 + 3 = 153条
+        uint16_t pre_upd_data_num = block_metadata.current_block_id * BLOCK_MAX_RECORD_SIZE +
+                                    block_metadata.current_record_offset;
+
+        // 1. 情况1 : pre_upd_data_num+ start_num 没有超过总长度
+        if (pre_upd_data_num + start_num <=  LOAD_PROFILE_ITEM_MAX) {
+            block_logic_index = (pre_upd_data_num + start_num - 1) / BLOCK_MAX_RECORD_SIZE;
+            target_blockIndex = &block_metadata.indices[ block_logic_index ]; // 获取起始条数所在的数据块
+            target_blockIndex->find_data_off = (pre_upd_data_num +  start_num - 1) %
+                                               BLOCK_MAX_RECORD_SIZE; // 指定的第n条在数据块中的地址偏移量
+        } else { // 情况2: 起始地址超过了总长度
+            block_logic_index = (pre_upd_data_num + start_num  - LOAD_PROFILE_ITEM_MAX - 1) / BLOCK_MAX_RECORD_SIZE;
+            target_blockIndex = &block_metadata.indices[ block_logic_index ]; // 获取起始条数所在的数据块
+            target_blockIndex->find_data_off = (pre_upd_data_num +  start_num - LOAD_PROFILE_ITEM_MAX - 1) %
+                                               BLOCK_MAX_RECORD_SIZE; // 指定的第n条在数据块中的地址偏移量
+        }
+    }
+
+    return target_blockIndex;
+}
+
+
+/***********************************************************
+	查询主函数: 从指定的start_num条数开始, 最低为1 , 查询指定个数count条数据
+
+	按条数偏移查询函数
+***********************************************************/
+void  read_n_flash_records_from_addr(uint32_t start_addr, uint32_t count)
+{
+    memset((uint8_t *)&loadprofile_data_arr[0], 0, 75 * RECORD_SIZE);    // 清空数组中所有的数据
+    flash_Read((uint8_t *)&loadprofile_data_arr[0], start_addr, count * RECORD_SIZE);     //读取全部的数据放入容器
+}
+
+// 读取指定地址的1条数据
+void  read_1_flash_records_from_addr(uint32_t start_addr, Load_profile_data_t * dest_data)
+{
+    memset((uint8_t *)dest_data, 0,  RECORD_SIZE);     // 清空数据
+    flash_Read((uint8_t *)dest_data, start_addr,  RECORD_SIZE);     //读取全部的数据放入容器
+}
+
+
+/***********************************************************
+	查询主函数: 从指定的start_num条数开始, 最低为1 , 查询指定个数count条数据
+
+	按条数偏移查询函数
+***********************************************************/
+void query_by_index(uint32_t start_num, uint32_t count)
+{
+    if (start_num > LOAD_PROFILE_ITEM_MAX
+            || start_num > block_metadata.flash_data_num) { // 开始条数错误大于最大值, 或者开始条数超过目前 值
+        return ;
+    }
+
+    if (start_num + count - 1 > block_metadata.flash_data_num) { // 查询条数超过已有的总条数
+        count = block_metadata.flash_data_num  - start_num  + 1 ; // 查询条数限制, 不能超过最大条数
+    }
+
+    uint32_t remaining = count; // 剩余读取条数
+
+    while (remaining > 0) {// 当剩余读取条数>0 , 往下执行
+        BlockIndex * block = find_block_by_index(start_num);// 调用函数, 获取目标起始数据所在的block块和指向的index
+        uint32_t read_count = MIN(remaining,
+                                  BLOCK_MAX_RECORD_SIZE - block->find_data_off);  // 读取条数和当前块剩余条数去最小值, 作为这批次能读取的数据
+        read_n_flash_records_from_addr(block->block_addr + block->find_data_off * RECORD_SIZE, read_count);
+
+				remaining -= read_count;
+        start_num += read_count;
+			
+        data_find_num += read_count;
+			
+				
+    }
+}
+
+/*****************************************  查询场景二: 读取last n 天前 到现在的数据   *********************************************/
+void query_by_dayTime(uint32_t last_n)
+{
+    int year, month, day, result_year, result_month, result_day;
+    Time_bcd_t now_bcd_time;
+    Time_bcd_t start_bcd_time;
+    log_time_set(&now_bcd_time); // 当前时间的bcd数据结构体
+    // 获取当前的年月日, 转化成 int , 得到start time
+    year = 2000 + ByteBCD2HEX(now_bcd_time.year);
+    month = ByteBCD2HEX(now_bcd_time.month);
+    day = ByteBCD2HEX(now_bcd_time.day);
+    // 获取last_n 天前的年月日
+    get_previous_day(year, month, day, last_n, &result_year, &result_month, &result_day);
+    // 得到last_n天前的时间
+    start_bcd_time.year = hex_to_bcd(result_year - 2000);
+    start_bcd_time.month = hex_to_bcd(result_month);
+    start_bcd_time.day = hex_to_bcd(result_day);
+    start_bcd_time.hour = 0x00;
+    start_bcd_time.minute = 0x00;
+    start_bcd_time.second = 0x00;
+    query_by_time(start_bcd_time, now_bcd_time); // 调用按时间范围查询数据的函数
+} 
+
+
+/*****************************************  查询场景三: 查询时间段内的数据   *********************************************/
+
+
+
+// 按时间范围查询函数
+void query_by_time(Time_bcd_t start_time, Time_bcd_t end_time)
+{
+    if (block_metadata.flash_data_num < LOAD_PROFILE_ITEM_MAX) {// 数据没存满,从最的数据块遍历
+        for (int i = 0; i < MAX_BLOCK_NUM; i++) {// 遍历数据块
+            BlockIndex block = block_metadata.indices[i]; //
+
+            if (block.data_num == 0) { // 如果该数据块里的数据为0 , 直接跳过
+                continue;
+            }
+
+            if (bcd_time_compare(start_time, block.end_time)
+                    ||  bcd_time_compare(block.start_time, end_time)) {
+                // 如果块最新数据时间大于 要查询的起始时间   或者  块的最老时间大于要查询的结束时间
+                continue; // 跳过无关块
+            }
+
+            //如果块内存在符合时间的数据, 读取该块并筛选符合时间范围的记录
+            memset((uint8_t *)&loadprofile_data_arr[0], 0, 75 * RECORD_SIZE);    // 清空数组中所有的数据
+            flash_Read((uint8_t *)&loadprofile_data_arr[0], block.block_addr, 75 * RECORD_SIZE);     //读取全部的数据放入容器
+
+            for (int j = 0; j < block.data_num; j++) {
+                // 对数据块中所有数据进行处理,筛选符合条件的数据
+                if ((bcd_time_compare(loadprofile_data_arr[j].load_profile_time, start_time)
+                        && bcd_time_compare(end_time, loadprofile_data_arr[j].load_profile_time))) {
+                    // (数据时间 >= 起始时间) && 数据时间 <= 结束时间 ,  符合条件, 数据处理
+										
+										data_find_num += 1;
+													
+													
+                }
+            }
+        }
+    } else { // 数据存满了, 从当前所在块的最新指针开始遍历
+
+        // 第一轮: 先从最新的块 开始遍历
+        for (int i = block_metadata.current_block_id ; i < MAX_BLOCK_NUM  ; i++) {
+            BlockIndex block = block_metadata.indices[i];// 数据块元数据
+
+            if (bcd_time_compare(start_time, block.end_time)
+                    ||  bcd_time_compare(block.start_time, end_time)) {
+                // 如果块最新数据时间大于 要查询的起始时间   或者  块的最老时间大于要查询的结束时间
+                continue; // 跳过无关块
+            }
+
+						//如果块内存在符合时间的数据, 读取该块并筛选符合时间范围的记录
+            memset((uint8_t *)&loadprofile_data_arr[0], 0, 75 * RECORD_SIZE);    // 清空数组中所有的数据
+            flash_Read((uint8_t *)&loadprofile_data_arr[0], block.block_addr, 75 * RECORD_SIZE);     //读取全部的数据放入容器
+							
+						
+            if (i == block_metadata.current_block_id) { // 如果是当前写入块, 从当前指针开始遍历
+                for (int j = block_metadata.current_record_offset ; j < block.data_num ; j++) {
+                    // 对数据块中所有数据进行处理,筛选符合条件的数据
+                    if ((bcd_time_compare(loadprofile_data_arr[j].load_profile_time, start_time)
+                            && bcd_time_compare(end_time, loadprofile_data_arr[j].load_profile_time))) {
+                        // (数据时间 >= 起始时间) && 数据时间 <= 结束时间 ,  符合条件, 数据处理
+												data_find_num += 1;
+                    }
+                }
+            } else { // 如果不是当前写入数据块, 那么从第一条开始遍历
+                for (int j = 0; j < block.data_num; j++) {
+                    // 对数据块中所有数据进行处理,筛选符合条件的数据
+                    if ((bcd_time_compare(loadprofile_data_arr[j].load_profile_time, start_time)
+                            && bcd_time_compare(end_time, loadprofile_data_arr[j].load_profile_time))) {
+                        // (数据时间 >= 起始时间) && 数据时间 <= 结束时间 ,  符合条件, 数据处理
+												data_find_num += 1;
+                    }
+                }
+            }
+        }
+
+        // 第二轮, 从第一个数据块, 遍历当前写入数据块
+        for (int i = 0 ; i <= block_metadata.current_block_id ; i ++) {
+            BlockIndex block = block_metadata.indices[i];// 数据块元数据
+
+            if (bcd_time_compare(start_time, block.end_time)
+                    ||  bcd_time_compare(block.start_time, end_time)) {
+                // 如果块最新数据时间大于 要查询的起始时间   或者  块的最老时间大于要查询的结束时间
+                continue; // 跳过无关块
+            }
+										
+						//如果块内存在符合时间的数据, 读取该块并筛选符合时间范围的记录
+            memset((uint8_t *)&loadprofile_data_arr[0], 0, 75 * RECORD_SIZE);    // 清空数组中所有的数据
+            flash_Read((uint8_t *)&loadprofile_data_arr[0], block.block_addr, 75 * RECORD_SIZE);     //读取全部的数据放入容器
+
+            if (i == block_metadata.current_block_id) { // 如果是当前写入块, 从0 开始遍历 当前要写入指针
+							
+                for (int j = 0; j < block_metadata.current_record_offset  ; j++) {
+                    // 对数据块中所有数据进行处理,筛选符合条件的数据
+                    if ((bcd_time_compare(loadprofile_data_arr[j].load_profile_time, start_time)
+                            && bcd_time_compare(end_time, loadprofile_data_arr[j].load_profile_time))) {
+                        // (数据时间 >= 起始时间) && 数据时间 <= 结束时间 ,  符合条件, 数据处理
+															data_find_num += 1;
+                    }
+                }
+            } else { // 如果不是当前写入数据块, 那么从第一条开始遍历
+							
+                for (int j = 0; j < block.data_num; j++) {
+                    // 对数据块中所有数据进行处理,筛选符合条件的数据
+                    if ((bcd_time_compare(loadprofile_data_arr[j].load_profile_time, start_time)
+                            && bcd_time_compare(end_time, loadprofile_data_arr[j].load_profile_time))) {
+                        // (数据时间 >= 起始时间) && 数据时间 <= 结束时间 ,  符合条件, 数据处理
+															
+															data_find_num += 1;
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+
+/*****************************************  查询场景四: 查询全部数据   *********************************************/
+
+void query_all_flash_data(void)
+{
+    query_by_index(1, block_metadata.flash_data_num);
+}
+
+
+/****************************************** loadprofile数据写入 & 元数据更新 ********************************************/
+void loadprofile_data_write(void)
+{
+    // step1: 获取当前写入数据块的元数据
+    BlockIndex * current_block = &block_metadata.indices[block_metadata.current_block_id];
+    BlockIndex * next_data_block; // 下一个条数据地址所在block
+    // step2: 写入对应的flash地址
+    flash_Write((uint8_t *)&loadprofile_data,
+                current_block->block_addr + block_metadata.current_record_offset * RECORD_SIZE, RECORD_SIZE);
+
+    // step3: 整体数据条数更新
+    if (block_metadata.flash_data_num < LOAD_PROFILE_ITEM_MAX) { // 数据存满之后, 长度就不增加了
+        block_metadata.flash_data_num++;
+    }
+
+    // step4: 当前写入块id和索引更新
+    if (block_metadata.current_record_offset + 1  < BLOCK_MAX_RECORD_SIZE) { // 该数据块没有全部写完
+        block_metadata.current_record_offset += 1; // 当前写入索引 + 1
+        next_data_block = current_block; // 下一个写入数据块和当前一样
+    } else { // 需要覆写下一个数据块
+        block_metadata.current_record_offset = 0; // 下一个数据块的首位索引 0
+
+        if (block_metadata.current_block_id + 1 < MAX_BLOCK_NUM) { // 下一个数据块没有超过最大的值
+            block_metadata.current_block_id += 1;
+        } else { // 回归第一个数据块
+            block_metadata.current_block_id = 0;
+        }
+
+        next_data_block = &block_metadata.indices[block_metadata.current_block_id]; // 得到下一次写入所在的block数据块
+    }
+
+    // step:5 元数据数据块数据量更新, 起始时间和结束时间更新
+    if (current_block->data_num < BLOCK_MAX_RECORD_SIZE) { // 数据块中数据没有存满, 没有进行覆盖
+        current_block->data_num += 1; // 数据长度要增加
+
+        if (current_block->data_num == 1) {
+            current_block->start_time = loadprofile_data.load_profile_time; // 数据块中的开始时间更新为当前写入时间
+        }
+
+        current_block->end_time = loadprofile_data.load_profile_time; // 数据块中的结束时间更新为当前写入时间
+    } else { // 数据块数据满了, 目前进行数据覆盖
+        Load_profile_data_t next_data; // 读取下一条数据的容器
+        current_block->end_time = loadprofile_data.load_profile_time; // 数据块的结束时间更新
+
+        // 数据块开始时间更新
+        // 如果这个数据块没有覆盖完, 块的数据开始时间要变为下一条要覆盖的数据的时间
+        if (next_data_block->block_addr == current_block->block_addr) {
+            // 读取下一条要覆盖的数据的时间,作为块的起始时间
+            read_1_flash_records_from_addr(current_block->block_addr + block_metadata.current_record_offset * RECORD_SIZE, &next_data);
+            current_block->start_time =  next_data.load_profile_time;
+        } else { // 如果数据块覆盖完了, 那么块的开始时间为当前块第一个数据的数据时间
+            read_1_flash_records_from_addr(current_block->block_addr, &next_data);    // 读取当前数据块的第一条数据
+            current_block->start_time =  next_data.load_profile_time;
+        }
+				
+				
+				
+    }
+
+    flash_loadprofile_metadata_save(); // 保存元数据到flash
+}
+
+
+
+
+// 根据起始和结束时间, 从flash中获取起始和结束的索引
+void get_start_end_index_Lphisdata(gxValueEventArg* e , uint32_t st , uint32_t et)
+{
+		uint8_t first_index_find_flag = 0; // 首次负荷条件的数据找到标记
+		uint8_t find_data_end = 0; //查找结束标记 
+	
+    if (block_metadata.flash_data_num < LOAD_PROFILE_ITEM_MAX) {// 数据没存满,从第一个数据块开始遍历
+			
+        for (int i = 0; i < MAX_BLOCK_NUM; i++) {// 遍历数据块
+            BlockIndex block = block_metadata.indices[i]; //
+
+            if (block.data_num == 0) { // 如果该数据块里的数据为0 , 直接跳过
+                continue;
+            }
+
+            if (st > block.end_time ||  block.start_time > et) {
+                // 如果块最新数据时间大于 要查询的起始时间   或者  块的最老时间大于要查询的结束时间
+								// 索引位置需要跳过这个块的所有数据
+
+								if(first_index_find_flag == 0  ){// 只有没有找到对应的数据时, 索引才需要跳过所有的块数据
+										e->transactionEndIndex 	 += block.data_num;
+										e->transactionStartIndex += block.data_num;									
+								}else{
+										;
+								}
+								
+                continue; // 跳过无关块
+            }
+
+            //如果块内存在符合时间的数据, 读取该块并筛选符合时间范围的记录
+            memset((uint8_t *)&loadprofile_data_arr[0], 0, 75 * RECORD_SIZE);    // 清空数组中所有的数据
+            flash_Read((uint8_t *)&loadprofile_data_arr[0], block.block_addr, 75 * RECORD_SIZE);     //读取全部的数据放入容器
+
+            for (int j = 0; j < block.data_num; j++) { // 对数据块中所有数据进行处理,筛选符合条件的数据
+                
+								if ( (loadprofile_data_arr[j].load_profile_time >= st)
+                        && (et >= loadprofile_data_arr[j].load_profile_time )) {
+                    // (数据时间 >= 起始时间) && 数据时间 <= 结束时间 ,  符合条件, 数据处理
+										
+										if(first_index_find_flag == 0)
+										{
+											e->transactionStartIndex +=1;
+											e->transactionEndIndex 	 +=1;
+											
+											first_index_find_flag = 1;
+										}else{
+											e->transactionEndIndex +=1;
+										}
+										
+                }else{ // 数据不符合条件
+								
+										if(first_index_find_flag == 0){// 没有找到符合的数据前, 开始和结束索引都增加
+												e->transactionEndIndex 	 += 1;
+												e->transactionStartIndex += 1;
+										}else{// 已经找到了对应的索引,代表已经找全了所有符合条件的数据
+												find_data_end = 1;
+												break;
+										}									
+								}
+								
+            }
+						
+						if(find_data_end == 1){ // 不需要继续查询block块
+							break;
+						}
+								
+						
+        }
+				
+				if(first_index_find_flag == 0)
+				{// 如果到最后都没有找到, 起始结束索引置为0
+						e->transactionStartIndex = e->transactionEndIndex = 0;
+				}
+				
+				
+				
+    } else { // 数据存满了, 从当前所在块的最新指针开始遍历
+
+        // 第一轮: 先从最新的块 开始遍历
+        for (int i = block_metadata.current_block_id ; i < MAX_BLOCK_NUM  ; i++) {
+            BlockIndex block = block_metadata.indices[i];// 数据块元数据
+
+            if ( (st > block.end_time )|| (block.start_time > et)) {
+                // 如果块最新数据时间大于 要查询的起始时间   或者  块的最老时间大于要查询的结束时间
+								
+								if(first_index_find_flag){//没有 找到对应的数据时候, 跳过块条数
+								
+										if(i != block_metadata.current_block_id){									
+												e->transactionEndIndex 	 += block.data_num;
+												e->transactionStartIndex += block.data_num;
+										}else{// 如果当前覆盖块, 跳过剩余条数
+												
+												e->transactionEndIndex 	 += block.data_num - block_metadata.current_record_offset;
+												e->transactionStartIndex += block.data_num - block_metadata.current_record_offset;
+										}
+									
+								}
+						
+								
+								continue; // 跳过无关块
+            }
+
+						//如果块内存在符合时间的数据, 读取该块并筛选符合时间范围的记录
+            memset((uint8_t *)&loadprofile_data_arr[0], 0, 75 * RECORD_SIZE);    // 清空数组中所有的数据
+            flash_Read((uint8_t *)&loadprofile_data_arr[0], block.block_addr, 75 * RECORD_SIZE);     //读取全部的数据放入容器
+							
+						
+            if (i == block_metadata.current_block_id) { // 如果是当前写入块, 从当前指针开始遍历
+                for (int j = block_metadata.current_record_offset ; j < block.data_num ; j++) {
+                    // 对数据块中所有数据进行处理,筛选符合条件的数据
+                    if ((loadprofile_data_arr[j].load_profile_time >= st)
+                            && (et >= loadprofile_data_arr[j].load_profile_time)) {
+                        // (数据时间 >= 起始时间) && 数据时间 <= 结束时间 ,  符合条件, 数据处理
+												if(first_index_find_flag == 0)
+												{
+													e->transactionStartIndex +=1;
+													e->transactionEndIndex 	 +=1;
+													
+													first_index_find_flag = 1;
+												}else{
+													e->transactionEndIndex +=1;
+												}
+                    }else{ // 数据不符合条件
+								
+												if(first_index_find_flag == 0){// 没有找到符合的数据前, 开始和结束索引都增加
+														e->transactionEndIndex 	 += 1;
+														e->transactionStartIndex += 1;
+												}else{// 已经找到了对应的索引,代表已经找全了所有符合条件的数据
+														find_data_end = 1;
+														break;
+												}									
+										}
+										
+                }
+            } else { // 如果不是当前写入数据块, 那么从第一条开始遍历
+                for (int j = 0; j < block.data_num; j++) {
+                    // 对数据块中所有数据进行处理,筛选符合条件的数据
+                    if ((loadprofile_data_arr[j].load_profile_time >= st)
+                            && (et >= loadprofile_data_arr[j].load_profile_time)) {
+                        // (数据时间 >= 起始时间) && 数据时间 <= 结束时间 ,  符合条件, 数据处理
+												if(first_index_find_flag == 0)
+												{
+													e->transactionStartIndex +=1;
+													e->transactionEndIndex 	 +=1;
+													
+													first_index_find_flag = 1;
+												}else{
+													e->transactionEndIndex +=1;
+												}
+												
+                    }else{ // 数据不符合条件
+								
+												if(first_index_find_flag == 0){// 没有找到符合的数据前, 开始和结束索引都增加
+														e->transactionEndIndex 	 += 1;
+														e->transactionStartIndex += 1;
+												}else{// 已经找到了对应的索引,代表已经找全了所有符合条件的数据
+														find_data_end = 1;
+														break;
+												}									
+										}
+                }
+            }
+						
+						if(find_data_end == 1){ // 不需要继续查询block块
+							break;
+						}
+						
+        }
+				
+				
+
+        // 第二轮, 从第一个数据块, 遍历当前写入数据块
+				
+				if(find_data_end == 1){ // 如果第一轮查询到了结尾数据 , 不需要继续查询block块
+						;
+				}else{
+					
+						for (int i = 0 ; i <= block_metadata.current_block_id ; i ++) {
+								BlockIndex block = block_metadata.indices[i];// 数据块元数据
+
+								if ( (st >= block.end_time)
+												||  ( block.start_time >= et) ) {
+										// 如果块最新数据时间大于 要查询的起始时间   或者  块的最老时间大于要查询的结束时间
+										
+										if(first_index_find_flag){//没有 找到对应的数据时候, 跳过块条数
+								
+												if(i != block_metadata.current_block_id){									
+														e->transactionEndIndex 	 += block.data_num;
+														e->transactionStartIndex += block.data_num;
+												}else{// 如果当前覆盖块, 跳过剩余条数
+														
+														e->transactionEndIndex 	 += block_metadata.current_record_offset;
+														e->transactionStartIndex += block_metadata.current_record_offset;
+												}
+									
+										}
+													
+										continue; // 跳过无关块
+													
+								}
+												
+								//如果块内存在符合时间的数据, 读取该块并筛选符合时间范围的记录
+								memset((uint8_t *)&loadprofile_data_arr[0], 0, 75 * RECORD_SIZE);    // 清空数组中所有的数据
+								flash_Read((uint8_t *)&loadprofile_data_arr[0], block.block_addr, 75 * RECORD_SIZE);     //读取全部的数据放入容器
+
+								if (i == block_metadata.current_block_id) { // 如果是当前写入块, 从0 开始遍历 当前要写入指针
+									
+										for (int j = 0; j < block_metadata.current_record_offset  ; j++) {
+												// 对数据块中所有数据进行处理,筛选符合条件的数据
+												if ((loadprofile_data_arr[j].load_profile_time >= st)
+																&& (et >= loadprofile_data_arr[j].load_profile_time)) {
+														// (数据时间 >= 起始时间) && 数据时间 <= 结束时间 ,  符合条件, 数据处理
+														if(first_index_find_flag == 0)
+														{
+															e->transactionStartIndex +=1;
+															e->transactionEndIndex 	 +=1;
+															
+															first_index_find_flag = 1;
+														}else{
+															e->transactionEndIndex +=1;
+														}
+																	
+												}else{
+													
+														if(first_index_find_flag == 0){// 没有找到符合的数据前, 开始和结束索引都增加
+																e->transactionEndIndex 	 += 1;
+																e->transactionStartIndex += 1;
+														}else{// 已经找到了对应的索引,代表已经找全了所有符合条件的数据
+																find_data_end = 1;
+																break;
+														}				
+												
+												}
+																
+												
+										}
+								} else { // 如果不是当前写入数据块, 那么从第一条开始遍历
+									
+										for (int j = 0; j < block.data_num; j++) {
+												// 对数据块中所有数据进行处理,筛选符合条件的数据
+												if ((loadprofile_data_arr[j].load_profile_time >= st)
+																&& (et >= loadprofile_data_arr[j].load_profile_time)) {
+														// (数据时间 >= 起始时间) && 数据时间 <= 结束时间 ,  符合条件, 数据处理
+														if(first_index_find_flag == 0)
+														{
+															e->transactionStartIndex +=1;
+															e->transactionEndIndex 	 +=1;
+															
+															first_index_find_flag = 1;
+														}else{
+															e->transactionEndIndex +=1;
+														}			
+																	
+												}else{
+													
+														if(first_index_find_flag == 0){// 没有找到符合的数据前, 开始和结束索引都增加
+																e->transactionEndIndex 	 += 1;
+																e->transactionStartIndex += 1;
+														}else{// 已经找到了对应的索引,代表已经找全了所有符合条件的数据
+																find_data_end = 1;
+																break;
+														}	
+												
+												}
+										}
+								}
+							
+							
+								if(find_data_end == 1){ // 不需要继续查询block块
+										break;
+								}
+								
+						}
+						
+						if(first_index_find_flag == 0)
+						{// 如果到最后都没有找到, 起始结束索引置为0
+								e->transactionStartIndex = e->transactionEndIndex = 0;
+						}
+						
+						
+						}
+						
+
+    }
+}
+
+
+
+
+// flash 元数据的读取测试函数
+void load_profile_test_read(void)
+{
+    // 当前数据块
+    BlockIndex cur_block = block_metadata.indices[block_metadata.current_block_id];
+    // 1. 获取元数据目前的总条数
+    log_print(LL_ALL, "loadprofile data num: %d", block_metadata.flash_data_num);
+    Delay_ms(1);
+    // 2. 获取当前写入块的id, 块内数据起始地址, 数据量
+    log_print(LL_ALL, "cur_block_id: %d , start_addr:%08x , cur_block_data_num:%d "
+              , block_metadata.current_block_id
+              , cur_block.block_addr
+              , cur_block.data_num
+             );
+    Delay_ms(5);
+    // 3. 获取当前写入块的数据起始结束时间
+    log_print(LL_ALL, "start_time:%02x-%02x-%02x %02x:%02x:%02x, end_time:%02x-%02x-%02x %02x:%02x:%02x "
+              , cur_block.start_time.year
+              , cur_block.start_time.month
+              , cur_block.start_time.day
+              , cur_block.start_time.hour
+              , cur_block.start_time.minute
+              , cur_block.start_time.second
+              , cur_block.end_time.year
+              , cur_block.end_time.month
+              , cur_block.end_time.day
+              , cur_block.end_time.hour
+              , cur_block.end_time.minute
+              , cur_block.end_time.second
+             );
+    Delay_ms(5);
+    WDT_Clear();
+}
+
+
+// 测试数据写入
+void load_profile_test_write(void)
+{
+    static int  year = 24, month = 1, day = 1 ;
+    loadprofile_data.load_profile_time.year  = 	hex_to_bcd(year);
+    loadprofile_data.load_profile_time.month =  hex_to_bcd(month);
+    loadprofile_data.load_profile_time.day   =  hex_to_bcd(day);
+    loadprofile_data.load_profile_time.hour  =  hex_to_bcd(0);
+    loadprofile_data.load_profile_time.minute = hex_to_bcd(0);
+    loadprofile_data.load_profile_time.second = hex_to_bcd(0);
+    // 写入一条数据
+    loadprofile_data_write();
+
+    if (day + 1 != 31) {
+        day++;
+    } else {
+        day = 1;
+
+        if (month + 1 != 12) {
+            month++;
+        } else {
+            month = 1;
+            year++;
+        }
+    }
+
+    log_print(LL_ALL, "write 1 loadprofile data");
+    Delay_ms(1);
+}
+
+void print_loadprofile_data(Load_profile_data_t * data)
+{
+    log_print(LL_ALL, " data: %02x-%02x-%02x ", data->load_profile_time.year, data->load_profile_time.month,
+              data->load_profile_time.day) ;
+    Delay_ms(1);
+}
+
+
+// 查询指定地址, 指定条数
+void query_case1(void)
+{
+    query_by_index(4, 3);    // 从第二条开始查2条
+    print_loadprofile_data(&loadprofile_data_arr[0]);
+    print_loadprofile_data(&loadprofile_data_arr[1]);
+    print_loadprofile_data(&loadprofile_data_arr[2]);
+    print_loadprofile_data(&loadprofile_data_arr[3]);
+    print_loadprofile_data(&loadprofile_data_arr[4]);
+}
+
+
+void query_case2(void)
+{
+	Time_bcd_t start_time_temp;	
+	start_time_temp.year  = 0x24;
+	start_time_temp.month = 0x01;
+	start_time_temp.day 	= 0x05;
+	
+	Time_bcd_t end_time_temp;
+	end_time_temp.year  = 0x24;
+	end_time_temp.month = 0x02;
+	end_time_temp.day 	= 0x05;
+	
+	query_by_time(start_time_temp, end_time_temp);
+	
+//	query_all_flash_data();
+	
+	log_print(LL_ALL , "find_data num:%d", data_find_num);
+	Delay_ms(10); 
+	
+	data_find_num = 0;
+
+}
+
+
+
+
+
+void test_moke_data(void)	
+{
+		for(int i = 0; i < 100; i++ ){
+				
+			load_profile_test_write();
+			WDT_Clear();
+		}
+
+}
+
+

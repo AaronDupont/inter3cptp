@@ -1,194 +1,176 @@
 /*****************************************************************************************************
-****¹«Ë¾Ãû³Æ£º¡öÎŞÎıÖĞÒÇÖÇÄÜ¿Æ¼¼ÓĞÏŞ¹«Ë¾
-****ÎÄ¼şÃû³Æ£º¡öusart.c
-****Õª    Òª£º¡ö´®¿ÚÄ£¿é
+****å…¬å¸åç§°ï¼šâ– æ— é”¡ä¸­ä»ªæ™ºèƒ½ç§‘æŠ€æœ‰é™å…¬å¸
+****æ–‡ä»¶åç§°ï¼šâ– usart.c
+****æ‘˜    è¦ï¼šâ– ä¸²å£æ¨¡å—
 ******************************************************************************************************/
-#include "usart.h"
-#include "checkmater.h"
-#include "datalayer.h"
 
-//#include "mydlms.h"
 #include "main.h"
 
-/* »ù±íAT»º´æ */
+
+
+/****************ä¸²å£ç¼“å­˜åˆå§‹åŒ–***********************/
+
+uint8_t uart_choose;
+uint16_t DLMS_RECV_STA = 0;
+
+
+dlms_rx_t dlms_rx = {0}; // dlmsåè®®ä½¿ç”¨åˆ°çš„æ•°ç»„
+dlms_write_setting_t dlms_write_setting = {0};
+
+// çº¢å¤–
+uint16_t uart_infrared_tx_wp = 0, uart_infrared_tx_rp = 0;
+static uint8_t uart_infrared_tx[uart_sendbuf_max] = {0};
+
+/* åŸºè¡¨ATç¼“å­˜ */
 uint8_t PC_USART_RX_BUF[PC_USART_REC_LEN];
 uint16_t PC_USART_RX_STA = 0;
 
-/* ÎŞÏßÄ£×éAT»º´æ */
-uint8_t ELC_USART_RX_BUF[ELC_USART_REC_LEN];
-uint16_t ELC_USART_RX_STA = 0;
+// 485
+uint16_t uart_485_tx_wp = 0, uart_485_tx_rp = 0;
+static uint8_t uart_485_tx[uart_sendbuf_max] = {0};
+
+// é€šè®¯æ¨¡ç»„
+uint16_t uart_mz_tx_wp = 0, uart_mz_tx_rp = 0;
+static uint8_t uart_mz_tx[uart_sendbuf_max] = {0};
+
+// ICå¡
+uint8_t uart_ic_tx_wp = 0, uart_ic_tx_rp = 0;
+static uint8_t uart_ic_tx[uart_sendbuf_max] = {0};
+
+//// è®¡é‡ä¸²å£
+//uint8_t uart_jl_tx_wp = 0, uart_jl_tx_rp = 0;
+//static uint8_t uart_jl_tx[uart_sendbuf_max] = {0};
 
 
-/* ÎŞÏßÄ£×é½ÓÊÕ±êÖ¾Î» */
-uint8_t uart1_rec_flag = 0;	
-
-
-
-
-
-/****************´®¿Ú»º´æ³õÊ¼»¯***********************/
-
-dlms_rx_t dlms_rx = {0};
-dlms_write_setting_t dlms_write_setting = {0};
-
-/* 485´®¿Ú */
-uint8_t uart0_tx_wp = 0, uart0_tx_rp = 0;
-static uint8_t uart0_tx[uart_sendbuf_max] = {0};
-
-/* ÎŞÏßÄ£×é´®¿Ú */
-uint8_t uart1_tx_wp = 0, uart1_tx_rp = 0;
-static uint8_t uart1_tx[uart_sendbuf_max] = {0};
-
-/* ºìÍâ´®¿Ú */
-uint8_t uart2_tx_wp = 0, uart2_tx_rp = 0;
-static uint8_t uart2_tx[uart_sendbuf_max] = {0};
-
-/* ¼ÆÁ¿Ğ¾Æ¬´®¿Ú */
-static uint8_t uart5_tx_wp = 0, uart5_tx_rp = 0;
-static uint8_t uart5_tx[uart_sendbuf_max] = {0};
-
-void uart_gpio_init(UART_TypeDef *uart_name)
+void uart_gpio_init(UART_Type *uart_name)
 {
-
     GPIO_InitType GPIO_InitStruct_tx;
     GPIO_InitType GPIO_InitStruct_rx;
 
-	/* 485´®¿Ú*/
-    if(uart_name == UART0)
+    // ICå¡
+    // TX PB2
+    // RX PA12
+    if (uart_name == UART0)
     {
         GPIO_InitStruct_tx.GPIO_Pin = GPIO_Pin_2;
-        GPIO_InitStruct_tx.GPIO_Mode = GPIO_Mode_OUTPUT_CMOS;
-        GPIO_Init( (uint32_t *)GPIOB, &GPIO_InitStruct_tx);
+        GPIO_InitStruct_tx.GPIO_Mode = GPIO_MODE_OUTPUT_CMOS;
+        GPIOBToF_Init(GPIOB, &GPIO_InitStruct_tx);
 
         GPIO_InitStruct_rx.GPIO_Pin = GPIO_Pin_12;
-        GPIO_InitStruct_rx.GPIO_Mode = GPIO_Mode_INPUT;
-        GPIO_Init((uint32_t *)GPIOA, &GPIO_InitStruct_rx);
+        GPIO_InitStruct_rx.GPIO_Mode = GPIO_MODE_INPUT;
+        GPIOA_Init(GPIOA, &GPIO_InitStruct_rx);
     }
-	/* ÎŞÏßÄ£×é´®¿Ú */
-    else if(uart_name == UART1)
+    // é€šè®¯æ¨¡ç»„
+    // TX PB3
+    // RX PA13
+    else if (uart_name == UART1)
     {
         GPIO_InitStruct_tx.GPIO_Pin = GPIO_Pin_3;
-        GPIO_InitStruct_tx.GPIO_Mode = GPIO_Mode_OUTPUT_CMOS;
-        GPIO_Init( (uint32_t *)GPIOB, &GPIO_InitStruct_tx);
+        GPIO_InitStruct_tx.GPIO_Mode = GPIO_MODE_OUTPUT_CMOS;
+        GPIOBToF_Init(GPIOB, &GPIO_InitStruct_tx);
 
         GPIO_InitStruct_rx.GPIO_Pin = GPIO_Pin_13;
-        GPIO_InitStruct_rx.GPIO_Mode = GPIO_Mode_INPUT;
-        GPIO_Init((uint32_t *)GPIOA, &GPIO_InitStruct_rx);
+        GPIO_InitStruct_rx.GPIO_Mode = GPIO_MODE_INPUT;
+        GPIOA_Init(GPIOA,  &GPIO_InitStruct_rx);
     }
-
-	/* ºìÍâ´®¿Ú */
-    if(uart_name == UART2)
+    // çº¢å¤–
+    // PB4
+    // PA14
+    else if (uart_name == UART2)
     {
-        GPIO_InitStruct_tx.GPIO_Pin = GPIO_Pin_4;
-        GPIO_InitStruct_tx.GPIO_Mode = GPIO_Mode_OUTPUT_CMOS;
-        GPIO_Init( (uint32_t *)GPIOB, &GPIO_InitStruct_tx);
+        GPIO_InitStruct_tx.GPIO_Pin = UART_INFRARED_TX_GPIO_PIN;
+        GPIO_InitStruct_tx.GPIO_Mode = GPIO_MODE_OUTPUT_CMOS;
+        GPIOBToF_Init(UART_INFRARED_TX_GPIO_TYPE, &GPIO_InitStruct_tx);
 
-        GPIO_InitStruct_rx.GPIO_Pin = GPIO_Pin_14;
-        GPIO_InitStruct_rx.GPIO_Mode = GPIO_Mode_INPUT;
-        GPIO_Init((uint32_t *)GPIOA, &GPIO_InitStruct_rx);
+        GPIO_InitStruct_rx.GPIO_Pin = UART_INFRARED_RX_GPIO_PIN;
+        GPIO_InitStruct_rx.GPIO_Mode = GPIO_MODE_INPUT;
+        GPIOA_Init(UART_INFRARED_RX_GPIO_TYPE, &GPIO_InitStruct_rx);
     }
-
-	
-	/* ¼ÆÁ¿Ğ¾Æ¬´®¿Ú */
-    else if(uart_name == UART5)
-    {
-        GPIO_InitStruct_tx.GPIO_Pin = GPIO_Pin_7;
-        GPIO_InitStruct_tx.GPIO_Mode = GPIO_Mode_OUTPUT_CMOS;
-        GPIO_Init( (uint32_t *)GPIOB, &GPIO_InitStruct_tx);
-
-        GPIO_InitStruct_rx.GPIO_Pin = GPIO_Pin_1;
-        GPIO_InitStruct_rx.GPIO_Mode = GPIO_Mode_INPUT;
-        GPIO_Init((uint32_t *)GPIOB, &GPIO_InitStruct_rx);
-    }
-}
-
-void uart_interrupt_IRQn_init(UART_TypeDef *uart_name, IRQn_Type	temp)
-{
-    if(uart_name == UART0)
-    {
-        temp = UART0_IRQn;
-    }
-    else if(uart_name == UART1)
-    {
-        temp = UART1_IRQn;
-    }
-    else if(uart_name == UART2)
-    {
-        temp = UART2_IRQn;
-    }
+    // 485
+    // PB6
+    // PB0
     else if(uart_name == UART4)
     {
-        temp = UART4_IRQn;
+        GPIO_InitStruct_tx.GPIO_Pin = UART_485_TX_GPIO_PIN;
+        GPIO_InitStruct_tx.GPIO_Mode = GPIO_MODE_OUTPUT_CMOS;
+        GPIOBToF_Init( UART_485_TX_GPIO_TYPE, &GPIO_InitStruct_tx);
+
+        GPIO_InitStruct_rx.GPIO_Pin = UART_485_RX_GPIO_PIN;
+        GPIO_InitStruct_rx.GPIO_Mode = GPIO_MODE_INPUT;
+        GPIOBToF_Init(UART_485_RX_GPIO_TYPE, &GPIO_InitStruct_rx);
+
+
     }
-    else if(uart_name == UART5)
+    else if (uart_name == UART5)   // è®¡é‡èŠ¯ç‰‡é€šè®¯ä¸²å£
     {
-        temp = UART5_IRQn;
+        GPIO_InitStruct_tx.GPIO_Pin = UART_jl_TX_GPIO_PIN;
+        GPIO_InitStruct_tx.GPIO_Mode = GPIO_MODE_OUTPUT_CMOS;
+        GPIOBToF_Init(UART_jl_TX_GPIO_TYPE, &GPIO_InitStruct_tx);
+
+        GPIO_InitStruct_rx.GPIO_Pin = UART_jl_RX_GPIO_PIN;
+        GPIO_InitStruct_rx.GPIO_Mode = GPIO_MODE_INPUT;
+        GPIOBToF_Init(UART_jl_RX_GPIO_TYPE, &GPIO_InitStruct_rx);
     }
 }
+
+
 
 /**
  * @brief
  *
- * Í¨ÓÃ´®¿Ú³õÊ¼»¯£¬¿ÉÒÔÅäÖÃ´ó¶àÊı²ÎÊı
+ * é€šç”¨ä¸²å£åˆå§‹åŒ–ï¼Œå¯ä»¥é…ç½®å¤§å¤šæ•°å‚æ•°
  *
- * @param uart_name	´®¿ÚÃû£º/UART0/UART1/UART2/UART4/UART5
- * @param baudrate	²¨ÌØÂÊ£º/1200 9600 µÈ
- * @param FirstBit 	¸ßÎ»ÏÈ´«/µÍÎ»ÏÈ´«£ºUART_FIRSTBIT_LSB/UART_FIRSTBIT_MSB
- * @param mode		ÊÕ·¢Ê¹ÄÜ£º/UART_MODE_OFF/UART_MODE_RX/UART_MODE_TX/UART_MODE_Msk
- * @param Parity	Ğ£Ñé£º/UART_PARITY_NONE/UART_PARITY_0(¹Ì¶¨Îª0)/UART_PARITY_1(¹Ì¶¨Îª1)/UART_PARITY_EVEN/UART_PARITY_ODD
- * @param WordLen	Êı¾İ³¤¶È£º/UART_WORDLEN_8B/UART_WORDLEN_9B
- * @param uart_int_en ÖĞ¶ÏÊ¹ÄÜ£º/UART_INT_NONE/UART_INT_RX/UART_INT_TXDONE/UART_INT_TXRX
- * @return ÎŞ
+ * @param uart_name	ä¸²å£åï¼š/UART0/UART1/UART2/UART4/UART5
+ * @param baudrate	æ³¢ç‰¹ç‡ï¼š/1200 9600 ç­‰
+ * @param FirstBit 	é«˜ä½å…ˆä¼ /ä½ä½å…ˆä¼ ï¼šUART_FIRSTBIT_LSB/UART_FIRSTBIT_MSB
+ * @param mode		æ”¶å‘ä½¿èƒ½ï¼š/UART_MODE_OFF/UART_MODE_RX/UART_MODE_TX/UART_MODE_Msk
+ * @param Parity	æ ¡éªŒï¼š/UART_PARITY_NONE/UART_PARITY_0(å›ºå®šä¸º0)/UART_PARITY_1(å›ºå®šä¸º1)/UART_PARITY_EVEN/UART_PARITY_ODD
+ * @param uart_int_en ä¸­æ–­ä½¿èƒ½ï¼š/UART_INT_NONE/UART_INT_RX/UART_INT_TXDONE/UART_INT_TXRX
+ * @return æ— 
  */
-void uart_init(UART_TypeDef *uart_name, uint32_t baudrate, uint32_t FirstBit, uint32_t mode, uint32_t Parity, uint32_t WordLen, uint32_t uart_int_en)
+void uart_init(UART_Type *uart_name, uint32_t baudrate, uint32_t FirstBit, uint32_t mode, uint32_t Parity,
+               uint32_t uart_int_en)
 {
     UART_InitType UART_InitStruct;
     IRQn_Type	interrupt_IRQn;
-
-//	uart_interrupt_IRQn_init(uart_name,interrupt_IRQn);
     uart_gpio_init(uart_name);
 
-    if(uart_name == UART0)
+    if (uart_name == UART0)
     {
         interrupt_IRQn = UART0_IRQn;
     }
-    else if(uart_name == UART1)
+    else if (uart_name == UART1)
     {
         interrupt_IRQn = UART1_IRQn;
     }
-    else if(uart_name == UART2)
+    else if (uart_name == UART2)
     {
         interrupt_IRQn = UART2_IRQn;
     }
-    else if(uart_name == UART4)
+    else if (uart_name == UART4)
     {
         interrupt_IRQn = UART4_IRQn;
     }
-    else if(uart_name == UART5)
+    else if (uart_name == UART5)
     {
         interrupt_IRQn = UART5_IRQn;
     }
 
-//	uart_gpio_init(uart_name,mode);
     UART_DeInit(uart_name);
     UART_InitStruct.Baudrate = baudrate;
     UART_InitStruct.FirstBit = FirstBit;
     UART_InitStruct.Mode = mode;
     UART_InitStruct.Parity = Parity;
-    UART_InitStruct.WordLen = WordLen;
     UART_Init(uart_name, &UART_InitStruct);
 
-
-//	  /* Enable UART5 transmit error interrupt(transmit overrun) */
-//  UART_INTConfig(UART5, UART_INT_TXOV, ENABLE);
-//  /* Enable DMA NVIC interrupt */
-//  NVIC_ClearPendingIRQ(UART5_IRQn);
-//  NVIC_EnableIRQ(UART5_IRQn);
-
+    //	  /* Enable UART5 transmit error interrupt(transmit overrun) */
+    //  UART_INTConfig(UART5, UART_INT_TXOV, ENABLE);
+    //  /* Enable DMA NVIC interrupt */
+    //  NVIC_ClearPendingIRQ(UART5_IRQn);
+    //  NVIC_EnableIRQ(UART5_IRQn);
 
     switch (uart_int_en)
     {
-
         case UART_INT_RX:
             UART_INTConfig(uart_name, UART_INT_RX, ENABLE);
             UART_ClearINTStatus(uart_name, UART_INTSTS_Msk);
@@ -213,52 +195,214 @@ void uart_init(UART_TypeDef *uart_name, uint32_t baudrate, uint32_t FirstBit, ui
             break;
     }
 }
-/*****************************************************************************************************
-º¯ÊıÃû³Æ£º	void pc_usart_rx_irq(void)
-º¯Êı¹¦ÄÜ£º	¶ÔUSART½ÓÊÕÖĞ¶Ï·şÎñ³ÌĞò
-ÊäÈë²ÎÊı£º	ÎŞ
-·µ»Ø²ÎÊı£º	ÎŞ
-******************************************************************************************************/
-// »ù±íATÖ¸Áî½ÓÊÕ
-void elc_usart_rx_byte(uint8_t res)
-{
-    if ((ELC_USART_RX_STA & 0x8000) == 0) //½ÓÊÕÎ´Íê³É
-	{
-        if (ELC_USART_RX_STA & 0x4000) //½ÓÊÕµ½ÁË'\r'
-        {
-            if (res != '\n')
-                ELC_USART_RX_STA = 0; //½ÓÊÕ´íÎó,ÖØĞÂ¿ªÊ¼
-            else
-                ELC_USART_RX_STA |= 0x8000; //½ÓÊÕÍê³ÉÁË
-		}
-        else //»¹Ã»ÊÕµ½'\r'
-        {
-            if (res == '\r')
-                ELC_USART_RX_STA |= 0x4000;
-            else
-            {
-                ELC_USART_RX_BUF[ELC_USART_RX_STA & 0X3FFF] = res;
-                ELC_USART_RX_STA++;
 
-                if (ELC_USART_RX_STA > (ELC_USART_REC_LEN - 1))
-                    ELC_USART_RX_STA = 0; //½ÓÊÕÊı¾İ´íÎó,ÖØĞÂ¿ªÊ¼½ÓÊÕ
+
+// icå¡ä¸²å£å‘é€æ•°æ®å­—ç¬¦ä¸²å‡½æ•°
+void uart_ic_sendBuf(uint8_t *buff, uint8_t len)
+{
+//    if (len)
+//    {
+//        if (uart_ic_tx_wp == uart_ic_tx_rp)  // å¦‚æœå¤„äºæ”¶å‘ä½ç½®ä¸€è‡´
+//        {
+//            for (uint8_t i = 1; i < len; i++)  // å°† é™¤äº†ç¬¬ä¸€ä¸ªå­—èŠ‚ ä»¥å¤–çš„æ•°æ®,å­˜å…¥å‘é€ç¼“å†²åŒº
+//            {
+//                uart_ic_tx[uart_ic_tx_wp] = buff[i];
+//                uart_ic_tx_wp = (uart_ic_tx_wp + 1) % uart_sendbuf_max;
+//            }
+
+//            UART_SendData(UART0, buff[0]);// å‘é€ç¬¬ä¸€ä¸ªå­—èŠ‚
+//        }
+//        else    // å‘é€ä½ç½®ä¸å¤„äºåŒä¸€ä¸ªä½ç½®
+//        {
+//            for (uint8_t i = 0; i < len; i++)  // å°†å…¨éƒ¨å­—èŠ‚å­˜å…¥ç¼“å†²åŒº
+//            {
+//                uart_ic_tx[uart_ic_tx_wp] = buff[i];
+//                uart_ic_tx_wp = (uart_ic_tx_wp + 1) % uart_sendbuf_max;
+//            }
+//        }
+//    }
+}
+
+// icå¡ä¸²å£å‘é€å•å­—èŠ‚
+void uart_ic_sendData(uint8_t ch)
+{
+//    if (uart_ic_tx_wp == uart_ic_tx_rp)  // å‘é€æ¥å—ä½ç½®ä¸€è‡´
+//    {
+//        UART_SendData(UART0, ch); // Write first char directly to the UART SFR
+//    }
+//    else    // å¦‚æœè¿˜æœ‰æ•°æ®æ²¡å‘å®Œ, å…ˆä¸å‘,  å­˜å…¥å¾…å‘ç¼“å†²åŒº
+//    {
+//        uart_ic_tx[uart_ic_tx_wp] = ch;
+//        uart_ic_tx_wp = (uart_ic_tx_wp + 1) % uart_sendbuf_max;
+//    }
+}
+
+// icå¡ä¸­æ–­æœåŠ¡å‡½æ•°(uart0)
+void UART0_IRQHandler(void)
+{
+//    static uint8_t data;
+
+//    if (UART_GetINTStatus(UART0, UART_INTSTS_RX))  // æ¥æ”¶å®Œæˆå¤„ç†
+//    {
+//        UART_ClearINTStatus(UART0, UART_INTSTS_RX);
+//        uart_choose = uart_ic;
+
+//
+//        data = UART_ReceiveData(UART0);
+//		s50ic_recv_byte(data);
+//    }
+//    else if (UART_GetINTStatus(UART0, UART_INTSTS_TXDONE))   // å‘é€å®Œæˆå¤„ç†
+//    {
+//        UART_ClearFlag(UART0, UART_FLAG_TXDONE);
+
+//        if (uart_ic_tx_wp != uart_ic_tx_rp)
+//        {
+//            UART_SendData(UART0, uart_ic_tx[uart_ic_tx_rp]);
+//            uart_ic_tx_rp = (uart_ic_tx_rp + 1) % uart_sendbuf_max;
+//        }
+//    }
+}
+
+
+// hplcå‘é€æ•°æ®å­—ç¬¦ä¸²å‡½æ•°
+void uart_mz_sendBuf(uint8_t *buff, uint16_t len)
+{
+    if (len)
+    {
+        if (uart_mz_tx_wp == uart_mz_tx_rp)  // å¦‚æœå¤„äºæ”¶å‘ä½ç½®ä¸€è‡´
+        {
+            for (uint16_t i = 1; i < len; i++)  // å°† é™¤äº†ç¬¬ä¸€ä¸ªå­—èŠ‚ ä»¥å¤–çš„æ•°æ®,å­˜å…¥å‘é€ç¼“å†²åŒº
+            {
+                uart_mz_tx[uart_mz_tx_wp] = buff[i];
+                uart_mz_tx_wp = (uart_mz_tx_wp + 1) % uart_sendbuf_max;
+            }
+
+            UART_SendData(UART1, buff[0]);// å‘é€ç¬¬ä¸€ä¸ªå­—èŠ‚
+        }
+        else    // å‘é€ä½ç½®ä¸å¤„äºåŒä¸€ä¸ªä½ç½®
+        {
+            for (uint16_t i = 0; i < len; i++)  // å°†å…¨éƒ¨å­—èŠ‚å­˜å…¥ç¼“å†²åŒº
+            {
+                uart_mz_tx[uart_mz_tx_wp] = buff[i];
+                uart_mz_tx_wp = (uart_mz_tx_wp + 1) % uart_sendbuf_max;
             }
         }
     }
 }
-// Í¨Ñ¶°åATÖ¸Áî½ÓÊÕ
+
+// hplcå‘é€å•å­—èŠ‚
+void uart_mz_sendData(uint8_t ch)
+{
+    if (uart_mz_tx_wp == uart_mz_tx_rp)  // å‘é€æ¥å—ä½ç½®ä¸€è‡´
+    {
+        UART_SendData(UART1, ch); // Write first char directly to the UART SFR
+    }
+    else    // å¦‚æœè¿˜æœ‰æ•°æ®æ²¡å‘å®Œ, å…ˆä¸å‘,  å­˜å…¥å¾…å‘ç¼“å†²åŒº
+    {
+        uart_mz_tx[uart_mz_tx_wp] = ch;
+        uart_mz_tx_wp = (uart_mz_tx_wp + 1) % uart_sendbuf_max;
+    }
+}
+
+
+// hplcä¸²å£
+
+/**
+  * @brief  This function handles UART1 interrupt request.
+  * @param  None
+  * @retval None
+  */
+void UART1_IRQHandler(void)
+{
+    static uint8_t data;
+
+    if (UART_GetINTStatus(UART1, UART_INTSTS_RX))  // æ¥æ”¶å®Œæˆå¤„ç†
+    {
+        UART_ClearINTStatus(UART1, UART_INTSTS_RX);
+        uart_choose = uart_hplc;
+
+        data = UART_ReceiveData(UART1);
+
+        DLMS_RECV(data);
+        ota_enter(data);
+
+    }
+    else if (UART_GetINTStatus(UART1, UART_INTSTS_TXDONE))   // å‘é€å®Œæˆå¤„ç†
+    {
+        UART_ClearFlag(UART1, UART_FLAG_TXDONE);
+
+        if (uart_mz_tx_wp != uart_mz_tx_rp)
+        {
+            UART_SendData(UART1, uart_mz_tx[uart_mz_tx_rp]);
+            uart_mz_tx_rp = (uart_mz_tx_rp + 1) % uart_sendbuf_max;
+        }
+    }
+}
+
+
+
+
+
+// çº¢å¤–å‘é€æ•°æ®å­—ç¬¦ä¸²å‡½æ•°
+void uart_infrared_sendBuf(uint8_t *buff, uint16_t len)
+{
+    if (len)
+    {
+        if (uart_infrared_tx_wp == uart_infrared_tx_rp)  // å¦‚æœå¤„äºæ”¶å‘ä½ç½®ä¸€è‡´
+        {
+            for (uint16_t i = 1; i < len; i++)  // å°† é™¤äº†ç¬¬ä¸€ä¸ªå­—èŠ‚ ä»¥å¤–çš„æ•°æ®,å­˜å…¥å‘é€ç¼“å†²åŒº
+            {
+                uart_infrared_tx[uart_infrared_tx_wp] = buff[i];
+                uart_infrared_tx_wp = (uart_infrared_tx_wp + 1) % uart_sendbuf_max;
+            }
+
+            UART_SendData(UART2, buff[0]);// å‘é€ç¬¬ä¸€ä¸ªå­—èŠ‚
+
+        }
+        else    // å‘é€ä½ç½®ä¸å¤„äºåŒä¸€ä¸ªä½ç½®
+        {
+            for (uint16_t i = 0; i < len; i++)  // å°†å…¨éƒ¨å­—èŠ‚å­˜å…¥ç¼“å†²åŒº
+            {
+                uart_infrared_tx[uart_infrared_tx_wp] = buff[i];
+                uart_infrared_tx_wp = (uart_infrared_tx_wp + 1) % uart_sendbuf_max;
+            }
+        }
+    }
+}
+
+// çº¢å¤–å‘é€å•å­—èŠ‚
+void uart_infrared_sendData(uint8_t ch)
+{
+    if (uart_infrared_tx_wp == uart_infrared_tx_rp)  // å‘é€æ¥å—ä½ç½®ä¸€è‡´
+    {
+        UART_SendData(UART2, ch); // Write first char directly to the UART SFR
+    }
+    else    // å¦‚æœè¿˜æœ‰æ•°æ®æ²¡å‘å®Œ, å…ˆä¸å‘,  å­˜å…¥å¾…å‘ç¼“å†²åŒº
+    {
+        uart_infrared_tx[uart_infrared_tx_wp] = ch;
+        uart_infrared_tx_wp = (uart_infrared_tx_wp + 1) % uart_sendbuf_max;
+    }
+}
+
+// åŸºè¡¨çš„ATæ¥æ”¶å¤„ç†
 void pc_usart_rx_byte(uint8_t res)
 {
-    if ((PC_USART_RX_STA & 0x8000) == 0) //½ÓÊÕÎ´Íê³É
-	{
-        if (PC_USART_RX_STA & 0x4000) //½ÓÊÕµ½ÁË'\r'
+    if ((PC_USART_RX_STA & 0x8000) == 0) //æ¥æ”¶æœªå®Œæˆ
+    {
+        if (PC_USART_RX_STA & 0x4000) //æ¥æ”¶åˆ°äº†'\r'
         {
             if (res != '\n')
-                PC_USART_RX_STA = 0; //½ÓÊÕ´íÎó,ÖØĞÂ¿ªÊ¼
+            {
+                PC_USART_RX_STA = 0; //æ¥æ”¶é”™è¯¯,é‡æ–°å¼€å§‹
+            }
             else
-                PC_USART_RX_STA |= 0x8000; //½ÓÊÕÍê³ÉÁË
-		}
-        else //»¹Ã»ÊÕµ½'\r'
+            {
+                PC_USART_RX_STA |= 0x8000; //æ¥æ”¶å®Œæˆäº†
+                gui_op_Event |= FLAG_OP_AT_FLAG;
+            }
+
+        }
+        else //è¿˜æ²¡æ”¶åˆ°'\r'
         {
             if (res == '\r')
                 PC_USART_RX_STA |= 0x4000;
@@ -268,405 +412,463 @@ void pc_usart_rx_byte(uint8_t res)
                 PC_USART_RX_STA++;
 
                 if (PC_USART_RX_STA > (PC_USART_REC_LEN - 1))
-                    PC_USART_RX_STA = 0; //½ÓÊÕÊı¾İ´íÎó,ÖØĞÂ¿ªÊ¼½ÓÊÕ
-			}
-        }
-    }
-}
-
-
-/* 485´®¿Ú */
-void uart0_SendBuf(uint8_t *buff, uint8_t len)
-{
-    GPIO_WriteBit((uint32_t *)GPIOE, GPIO_Pin_1, 1);
-
-    if(len)
-    {
-
-        if (uart0_tx_wp == uart0_tx_rp)
-        {
-            for (uint8_t i = 1; i < len; i++)
-            {
-                uart0_tx[uart0_tx_wp] = buff[i];
-                uart0_tx_wp = (uart0_tx_wp + 1) % uart_sendbuf_max;
-            }
-
-            UART_SendData(UART0, buff[0]);
-        }
-        else
-        {
-            for (uint8_t i = 0; i < len; i++)
-            {
-                uart0_tx[uart0_tx_wp] = buff[i];
-                uart0_tx_wp = (uart0_tx_wp + 1) % uart_sendbuf_max;
+                    PC_USART_RX_STA = 0; //æ¥æ”¶æ•°æ®é”™è¯¯,é‡æ–°å¼€å§‹æ¥æ”¶
             }
         }
     }
-
-    Delay_ms(100);
-    GPIO_WriteBit((uint32_t *)GPIOE, GPIO_Pin_1, 0);
 }
 
 
-void uart0_SendData(uint8_t ch)
-{
-    if (uart0_tx_wp == uart0_tx_rp)
-    {
-        UART_SendData(UART0, ch); // Write first char directly to the UART SFR
-    }
-    else
-    {
-        uart0_tx[uart0_tx_wp] = ch;
-        uart0_tx_wp = (uart0_tx_wp + 1) % uart_sendbuf_max;
-    }
-}
-
-
-
-
-uint8_t cnt = 0;
-uint8_t uart_buf1[1];
-uint8_t flag = 0;
-void UART0_IRQHandler() 
+void UART2_IRQHandler(void) // çº¢å¤–ä¸­æ–­æœåŠ¡å‡½æ•°(uart2)
 {
     static uint8_t data;
 
-    if (UART_GetINTStatus(UART0, UART_INTSTS_RX))
+    if (UART_GetINTStatus(UART2, UART_INTSTS_RX))  // æ¥æ”¶å®Œæˆå¤„ç†
     {
-        UART_ClearINTStatus(UART0, UART_INTSTS_RX);
-
-        data = UART_ReceiveData(UART0);
-        checkmater_process(data);
-
-        if(flag == 1)
-        {
-            if(data == 0x06)
-            {
-                timeout_counter = 0;
-                memcpy(uart_buf1, &data, 1);
-            }
-
-        }
-        else if(flag == 0)
-        {
-            DLMS62056_REV(data);
-        }
-
-    }
-
-    else// if (UART_GetINTStatus(UART2, UART_INTSTS_TXDONE))
-    {
-        UART_ClearFlag(UART0, UART_FLAG_TXDONE);
-
-        if (uart0_tx_wp != uart0_tx_rp)
-        {
-            UART_SendData(UART0, uart0_tx[uart0_tx_rp]);
-            uart0_tx_rp = (uart0_tx_rp + 1) % uart_sendbuf_max;
-        }
-    }
-}
-
-
-
-/*  ÎŞÏßÄ£×é´®¿Ú */
-void uart1_sendbuf(uint8_t *buff, uint8_t len)
-{
-	// ÎŞÏß´®¿Ú½ÓÊÕµ½Êı¾İ¹ıÔÙ·¢ËÍ	»òÕßATÍ¸´«Ö¸ÁîÒ²·¢ËÍ
-//	if (uart1_rec_flag == 1)
-//	{
-		if(len)
-		{
-			// 4GÍ¸´«Ğ­ÒéÒªÈ¥µôĞ£Ñé£¬²»È»Æ½Ì¨½âÎö²»ÁË
-			#if(communication_type_4G)
-			for (uint8_t j = 0; j < len; j ++)
-			{
-				buff[j] =  trans_data_bit8(buff[j]);
-			}
-			#endif
-
-			
-			if (uart1_tx_wp == uart1_tx_rp)	
-			{
-				for (uint8_t i = 1; i < len; i++)
-				{
-					uart1_tx[uart1_tx_wp] = buff[i];
-					uart1_tx_wp = (uart1_tx_wp + 1) % uart_sendbuf_max;
-				}
-				UART_SendData(UART1, buff[0]);
-			}
-			else
-			{
-				for (uint8_t i = 0; i < len; i++)
-				{
-					uart1_tx[uart1_tx_wp] = buff[i];
-					uart1_tx_wp = (uart1_tx_wp + 1) % uart_sendbuf_max;
-				}
-			}
-		}
-//	}
-}
-
-void uart1_SendData(uint8_t ch)
-{
-    if (uart1_tx_wp == uart1_tx_rp)// if (uart2_tx_cnt == 0)
-    {
-        UART_SendData(UART1, ch); // Write first char directly to the UART SFR
-//        uart2_tx_cnt++;
-    }
-    else
-    {
-        uart1_tx[uart1_tx_wp] = ch;
-        uart1_tx_wp = (uart1_tx_wp + 1) % uart_sendbuf_max;
-//        uart2_tx_cnt++;
-    }
-	
-}
-
-uint8_t temp[200];
-static uint8_t tempcnt = 0;
-// UART1_IRQHandlerÖĞ¶Ï·şÎñº¯Êı 
-void UART1_IRQHandler() 
-{
-	static uint8_t data;
-
-	// ½ÓÊÕÖĞ¶Ï
-    if (UART_GetINTStatus(UART1, UART_INTSTS_RX))
-    {
-		uart1_rec_flag = 1;	
-		data = UART_ReceiveData(UART1);	
-		
-			#if (communication_type_LORA)
-			elc_usart_rx_byte(data);
-			#endif
-			
-			// Æ½Ì¨·¢ËÍ¹ıÀ´µÄÊı¾İÊÇ²»´øÅ¼Ğ£ÑéµÄ£¬ÒªÔö¼ÓÅ¼Ğ£Ñé£¬²»È»»ù±í½âÎö²»ÁË
-			#if (communication_type_4G)
-			uint8_t even_data = add_even_parity(data);
-			if(flag == 1)
-			{
-				//µÈ´ı·Ö°ü
-				if(data == 0x06)
-				{
-					//Õı³£·Ö°ü
-					timeout_counter = 0;
-					memcpy(uart_buf1, &even_data, 1);
-				}
-			}
-			else if(flag == 0)
-			{
-				DLMS62056_REV(even_data);
-			}
-			uart2_SendData(even_data);
-			#endif
-			
-		uart2_SendData(data);
-        UART_ClearINTStatus(UART1, UART_INTSTS_RX);
-	} 
-	else
-	{
-		UART_ClearFlag(UART1, UART_FLAG_TXDONE);
-		
-		if (uart1_tx_wp != uart1_tx_rp)
-		{
-			UART_SendData(UART1, uart1_tx[uart1_tx_rp]);
-			uart1_tx_rp = (uart1_tx_rp + 1) % uart_sendbuf_max;
-		}
-	}
-}
-
-/* ºìÍâ´®¿Ú */
-void uart2_SendData(uint8_t ch)
-{
-    if (uart2_tx_wp == uart2_tx_rp)// if (uart2_tx_cnt == 0)
-    {
-        UART_SendData(UART2, ch); // Write first char directly to the UART SFR
-//        uart2_tx_cnt++;
-    }
-    else
-    {
-        uart2_tx[uart2_tx_wp] = ch;
-        uart2_tx_wp = (uart2_tx_wp + 1) % uart_sendbuf_max;
-//        uart2_tx_cnt++;
-    }
-}
-void uart2_sendbuf(uint8_t *buff, uint8_t len)
-{
-	if(len)
-	{
-		if (uart2_tx_wp == uart2_tx_rp)	//if (uart2_tx_cnt == 0)
-		{
-			for (uint8_t i = 1; i < len; i++)
-			{
-				uart2_tx[uart2_tx_wp] = buff[i];
-				uart2_tx_wp = (uart2_tx_wp + 1) % uart_sendbuf_max;
-			//							uart2_tx_cnt++;
-			}
-
-			UART_SendData(UART2, buff[0]);
-			//					uart2_tx_cnt++;
-		}
-		else
-		{
-			for (uint8_t i = 0; i < len; i++)
-			{
-				uart2_tx[uart2_tx_wp] = buff[i];
-				uart2_tx_wp = (uart2_tx_wp + 1) % uart_sendbuf_max;
-			//							uart2_tx_cnt++;
-			}
-
-		}
-	}
-}
-
-
-
-void UART2_IRQHandler(void)
-{
-    if (UART_GetINTStatus(UART2, UART_INTSTS_RX))
-    {
-        uint8_t data;
         UART_ClearINTStatus(UART2, UART_INTSTS_RX);
+        uart_choose = uart_infred;
         data = UART_ReceiveData(UART2);
-		
-		pc_usart_rx_byte(data);
-        checkmater_process(data);
-		
-        if(flag == 1)
-        {
-            //µÈ´ı·Ö°ü
-            if(data == 0x06)
-            {
-                //Õı³£·Ö°ü
-                timeout_counter = 0;
-                memcpy(uart_buf1, &data, 1);
-            }
-        }
-        else if(flag == 0)
-        {
-            DLMS62056_REV(data);
-        }
-
+        checkmater_process(data);		// æ ¡è¡¨
+        pc_usart_rx_byte(data);			// AT
+        DLMS_RECV(data);				// DLMS
+        ota_enter(data);				// OTA
 
     }
-
-    else// if (UART_GetINTStatus(UART2, UART_INTSTS_TXDONE))
+    else if (UART_GetINTStatus(UART2, UART_INTSTS_TXDONE))   // å‘é€å®Œæˆå¤„ç†
     {
         UART_ClearFlag(UART2, UART_FLAG_TXDONE);
 
-        if (uart2_tx_wp != uart2_tx_rp)
+        if (uart_infrared_tx_wp != uart_infrared_tx_rp)
         {
-            UART_SendData(UART2, uart2_tx[uart2_tx_rp]);
-            uart2_tx_rp = (uart2_tx_rp + 1) % uart_sendbuf_max;
+            UART_SendData(UART2, uart_infrared_tx[uart_infrared_tx_rp]);
+            uart_infrared_tx_rp = (uart_infrared_tx_rp + 1) % uart_sendbuf_max;
         }
-
     }
 }
 
 
-/* ¼ÆÁ¿Ä£×é´®¿Ú */ 
-void uart5_sendbuf(uint8_t *buff, uint8_t len)
+
+
+// 485å‘é€å­—ç¬¦ä¸²
+void uart_485_sendbuf(uint8_t *buff, uint16_t len)
 {
-    if(len)
+    if (len)
     {
-        if (uart5_tx_wp == uart5_tx_rp)
+        if (uart_485_tx_wp == uart_485_tx_rp)
         {
-            for (uint8_t i = 1; i < len; i++)
+            for (uint16_t i = 1; i < len; i++)
             {
-                uart5_tx[uart5_tx_wp] = buff[i];
-                uart5_tx_wp = (uart5_tx_wp + 1) % uart_sendbuf_max;
+                uart_485_tx[uart_485_tx_wp] = buff[i];
+                uart_485_tx_wp = (uart_485_tx_wp + 1) % uart_sendbuf_max;
             }
 
-            UART_SendData(UART5, buff[0]);
+            UART_SendData(UART4, buff[0]);
         }
         else
         {
-            for (uint8_t i = 0; i < len; i++)
+            for (uint16_t i = 0; i < len; i++)
             {
-                uart5_tx[uart5_tx_wp] = buff[i];
-                uart5_tx_wp = (uart5_tx_wp + 1) % uart_sendbuf_max;
+                uart_485_tx[uart_485_tx_wp] = buff[i];
+                uart_485_tx_wp = (uart_485_tx_wp + 1) % uart_sendbuf_max;
             }
         }
     }
 }
 
-void uart5_SendData(uint8_t ch)
+void uart4_sendData(uint8_t ch)
 {
-    if (uart5_tx_wp == uart5_tx_rp)
+    if (uart_485_tx_wp == uart_485_tx_rp)   // if (uart2_tx_cnt == 0)
     {
-        UART_SendData(UART5, ch); // Write first char directly to the UART SFR
+        UART_SendData(UART4, ch); // Write first char directly to the UART SFR
     }
     else
     {
-        uart5_tx[uart5_tx_wp] = ch;
-        uart5_tx_wp = (uart5_tx_wp + 1) % uart_sendbuf_max;
+        uart_485_tx[uart_485_tx_wp] = ch;
+        uart_485_tx_wp = (uart_485_tx_wp + 1) % uart_sendbuf_max;
+    }
+}
+
+
+void UART4_IRQHandler() // UART4_IRQHandlerä¸­æ–­æœåŠ¡å‡½æ•°  485é€šä¿¡
+{
+    if (UART_GetINTStatus(UART4, UART_INTSTS_RX))
+    {
+        uint8_t data;
+        UART_ClearINTStatus(UART4, UART_INTSTS_RX);
+        uart_choose = uart_485;
+        data = UART_ReceiveData(UART4);
+
+        checkmater_process(data);
+        DLMS_RECV(data);
+
+    }
+    else     // if (UART_GetINTStatus(UART2, UART_INTSTS_TXDONE))
+    {
+        UART_ClearFlag(UART4, UART_FLAG_TXDONE);
+
+        if (uart_485_tx_wp != uart_485_tx_rp)
+        {
+            UART_SendData(UART4, uart_485_tx[uart_485_tx_rp]);
+            uart_485_tx_rp = (uart_485_tx_rp + 1) % uart_sendbuf_max;
+        }
     }
 }
 
 
 
+
+
+
+void uart_jl_sendbuf(uint8_t *buff, uint16_t len)
+{
+//    if (len)
+//    {
+//        if (uart_jl_tx_wp == uart_jl_tx_rp)
+//        {
+//            for (uint8_t i = 1; i < len; i++)
+//            {
+//                uart_jl_tx[uart_jl_tx_wp] = buff[i];
+//                uart_jl_tx_wp = (uart_jl_tx_wp + 1) % uart_sendbuf_max;
+//            }
+
+//            UART_SendData(UART5, buff[0]);
+//        }
+//        else
+//        {
+//            for (uint8_t i = 0; i < len; i++)
+//            {
+//                uart_jl_tx[uart_jl_tx_wp] = buff[i];
+//                uart_jl_tx_wp = (uart_jl_tx_wp + 1) % uart_sendbuf_max;
+//            }
+//        }
+//    }
+}
+
+void uart_jl_SendData(uint8_t ch)
+{
+//    if (uart_jl_tx_wp == uart_jl_tx_rp)
+//    {
+//        UART_SendData(UART5, ch); // Write first char directly to the UART SFR
+//    }
+//    else
+//    {
+//        uart_jl_tx[uart_jl_tx_wp] = ch;
+//        uart_jl_tx_wp = (uart_jl_tx_wp + 1) % uart_sendbuf_max;
+//    }
+}
+
+
+// è®¡é‡é€šè®¯ä¸²å£ä¸­æ–­
 void UART5_IRQHandler(void)
 {
+//    if (UART_GetINTStatus(UART5, UART_FLAG_TXDONE))
+//    {
+//        UART_ClearFlag(UART5, UART_FLAG_TXDONE);
+//        Uart5_Transmit();
+//    }
 
-    if(UART5->INTSTS & BIT5)	//·¢ËÍÍê³É
-	{
-        UART5->INTSTS = BIT5;	//Ğ´1ÇåÁã
-//		  uint8_t c[1]={0x88};
-//      uart1_sendbuf(c,1);
-        Uart5_Transmit();
+//    if (UART_GetINTStatus(UART5, UART_INTSTS_RX))
+//    {
 
-    }
 
-    if(UART5->INTSTS & BIT1)	//½ÓÊÕÍê³É
-    {
-        UART5->INTSTS = BIT1;	//Ğ´1ÇåÁã
-//    		uint8_t c[1]={0x33};
-//              uart1_sendbuf(c,1);
-        Uart5_Receive();
-    }
+//        UART_ClearINTStatus(UART5, UART_INTSTS_RX);
+//        Raccoon_UartReceive();
+//    }
 }
 
 
 void usart_init(void)
 {
-    if(MainData.em_special.changnei == 0x01)
+    if (MainData.em_special.changnei == 0x01)
     {
-        uart_init(UART0, 2400, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_EVEN, UART_WORDLEN_9B, UART_INT_Msk); //485Í¨Ñ¶¿Ú
-        uart0_tx_wp = 0;
-        uart0_tx_rp = 0;
+        uart_init(UART2, 2400, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_EVEN, UART_INT_Msk); //çº¢å¤–é€šè®¯å£
+        uart_infrared_tx_wp = 0;
+        uart_infrared_tx_rp = 0;
 
-        uart_init(UART2, 2400, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_EVEN, UART_WORDLEN_9B, UART_INT_Msk); //ºìÍâÍ¨Ñ¶¿Ú
-        uart2_tx_wp = 0;
-        uart2_tx_rp = 0;
-
+        uart_init(UART4, 2400, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_EVEN, UART_INT_Msk); //485é€šè®¯å£
+        uart_485_tx_wp = 0;
+        uart_485_tx_rp = 0;
     }
     else
     {
-        uart_init(UART0, 9600, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_NONE, UART_WORDLEN_8B, UART_INT_Msk); //485Í¨Ñ¶¿Ú
-        uart0_tx_wp = 0;
-        uart0_tx_rp = 0;
 
-        uart_init(UART2, 9600, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_NONE, UART_WORDLEN_8B, UART_INT_Msk); //ºìÍâÍ¨Ñ¶¿Ú
-        uart2_tx_wp = 0;
-        uart2_tx_rp = 0;
+        uart_init(UART2, 9600, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_NONE, UART_INT_Msk); //çº¢å¤–é€šè®¯å£
+        uart_infrared_tx_wp = 0;
+        uart_infrared_tx_rp = 0;
+
+        uart_init(UART4, 9600, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_NONE, UART_INT_Msk); //485é€šè®¯å£
+        uart_485_tx_wp = 0;
+        uart_485_tx_rp = 0;
     }
 
-    product_process(3, 1001, 1); //¼ì²â×´Ì¬±ä¸ü
-	
-    uart_init(UART1, 2400, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_EVEN, UART_WORDLEN_9B, UART_INT_Msk); // ÎŞÏßÄ£×é
-    uart1_tx_wp = 0;
-    uart1_tx_rp = 0;
+//    uart_init(UART0, 9600, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_NONE, UART_INT_Msk); // ICå¡
+//    uart_ic_tx_wp = 0;
+//    uart_ic_tx_rp = 0;
+
+
+    uart_init(UART1, 9600, UART_FIRSTBIT_LSB, UART_MODE_Msk, UART_PARITY_NONE, UART_INT_Msk); // é€šè®¯æ¨¡ç»„
+    uart_mz_tx_wp = 0;
+    uart_mz_tx_rp = 0;
+}
+
+// é‡æ–°åˆå§‹åŒ–ä¸²å£å¤„ç†å‡½æ•°
+void Reinit_usart_Event_Proc(void)
+{
+    if(uw_Delay_uart_1ms == 0) // ç­‰å¾…å»¶è¿Ÿæ—¶é—´åˆ°äº†,å†é‡æ–°åˆå§‹åŒ–ä¸²å£
+    {
+        log_print(LL_ALL, "reinit uart");
+        Delay_ms(10);
+        usart_init();
+        gui_delay_handle_Event &= ~FLAG_DELAY_UART_REINIT;// æ¸…ç©ºuarté‡ç½®æ ‡è®°
+    }
 
 }
 
-//void pc_printf(const char *format, ...)
-//{
-//        va_list vp;
 
-////        if (PC_Debug)
-//        {
-//                va_start(vp, format);
-//                vprintf(format, vp);
-//                va_end(vp);
-//        }
-//}
+// é€‰æ‹©ä¸åŒä¸²å£å‘é€æ•°æ®
+void dlms_uart_send_data(uint8_t * send_data, uint16_t send_len)
+{
+    switch (uart_choose)
+    {
+        case uart_infred:
+            uart_infrared_sendBuf(send_data, send_len);
+            break;
+
+        case uart_485:
+            uart_485_sendbuf(send_data, send_len);
+            break;
+
+        case uart_hplc:
+            uart_mz_sendBuf(send_data, send_len);
+            break;
+
+        default:
+            break;
+    }
+}
+
+/*****************************************************************************************************
+å‡½æ•°åç§°ï¼š	void dlms_recv_byte(uint8_t data)
+å‡½æ•°åŠŸèƒ½ï¼š	DLMSæ¥æ”¶æ•°æ®
+è¾“å…¥å‚æ•°ï¼š	æ— 
+è¿”å›å‚æ•°ï¼š	æ— 
+******************************************************************************************************/
+static void dlms_hdlc_recv_byte(uint8_t data)
+{
+    static uint8_t flag = 0;
+    static uint16_t len = 0;
+
+    if (data == 0x7E)
+    {
+        flag++;
+
+        if (DLMS_RECV_STA > 0 && DLMS_RECV_STA < 7)
+        {
+            flag--;
+        }
+        else if (flag > 1 && DLMS_RECV_STA < len)
+        {
+            flag--;
+        }
+    }
+
+    if (flag == 1 || flag == 2)
+    {
+        DLMS_RECV_STA++;
+
+        if (DLMS_RECV_STA == 3)
+        {
+            len = data + 1;
+        }
+
+        bb_setUInt8(&data2, data); // æ¥å—åˆ°çš„åè®®æ•°æ®å­˜å…¥data2ä¸­
+    }
+
+    if (flag == 2)
+    {
+        flag = 0;
+        DLMS_RECV_STA |= 0x8000;
+//				log_print(LL_ALL , "dlms_recv_sta");
+    }
+}
+
+
+void DLMS_RECV(uint8_t data)
+{
+    static uint8_t to_hdlc_state = 0;
+    static uint8_t to_47_state = 0;
+
+    if(MainData.communicate_info.dlms_support_protocol == DLMS_HDLC)
+    {
+        // hdlc å¤„ç†
+        dlms_hdlc_recv_byte(data);
+
+        switch(to_47_state)
+        {
+            case 0:
+                if(data == 0x00 )
+                {
+                    to_47_state++;
+                }
+                else
+                {
+                    to_47_state = 0;
+                }
+
+                break;
+
+            case 1:
+                if(data == 0x01 )
+                {
+                    to_47_state++;
+                }
+                else
+                {
+                    to_47_state = 0;
+                }
+
+                break;
+
+            case 2:
+                if(data == 0x00 )
+                {
+                    to_47_state++;
+                }
+                else
+                {
+                    to_47_state = 0;
+                }
+
+                break;
+
+            case 3:
+                if(data == 0x10 )
+                {
+                    to_47_state++;
+                }
+                else
+                {
+                    to_47_state = 0;
+                }
+
+                break;
+
+            case 4:
+                if(data == 0x00 )
+                {
+                    to_47_state++;
+                }
+                else
+                {
+                    to_47_state = 0;
+                }
+
+                break;
+
+            case 5:
+                if(data == 0x01 )
+                {
+                    to_47_state++;
+                }
+                else
+                {
+                    to_47_state = 0;
+                }
+
+                break;
+
+            case 6:
+                if(data == 0x00 )
+                {
+
+                    MainData.communicate_info.dlms_support_protocol = DLMS_62056_47;
+                    METER_DLMS_SERVER_INIT_SUC_FLAG = 0;
+                    my_dlms_init();
+                    to_47_state = 0;
+                }
+                else
+                {
+                    to_47_state = 0;
+                }
+
+                break;
+        }
+
+    }
+    else if(MainData.communicate_info.dlms_support_protocol == DLMS_62056_47) 	// 47 å¤„ç†
+    {
+        dlms_wrapper_recv_byte(data);
+
+        switch(to_hdlc_state)
+        {
+            case 0:
+                if(data == 0x7E )
+                {
+                    to_hdlc_state++;
+                    uw_change_hdlc_1ms = 1000;
+                }
+
+                break;
+
+            case 1:
+                if(uw_change_hdlc_1ms == 0)
+                {
+                    to_hdlc_state = 0;
+                }
+                else
+                {
+                    if(data == 0x7e)
+                    {
+                        bb_clear(&data2);
+                        MainData.communicate_info.dlms_support_protocol = DLMS_HDLC;
+                        METER_DLMS_SERVER_INIT_SUC_FLAG = 0;
+
+                        my_dlms_init();
+                        to_hdlc_state = 0;
+                    }
+                }
+
+                break;
+        }
+    }
+    else
+    {
+        dlms_wrapper_recv_byte(data);
+
+        switch(to_hdlc_state)
+        {
+            case 0:
+                if(data == 0x7E )
+                {
+                    to_hdlc_state++;
+                    uw_change_hdlc_1ms = 1000;
+                }
+
+                break;
+
+            case 1:
+                if(uw_change_hdlc_1ms == 0)
+                {
+                    to_hdlc_state = 0;
+                }
+                else
+                {
+                    if(data == 0x7e)
+                    {
+                        bb_clear(&data2);
+                        MainData.communicate_info.dlms_support_protocol = DLMS_HDLC;
+                        METER_DLMS_SERVER_INIT_SUC_FLAG = 0;
+
+                        my_dlms_init();
+                        to_hdlc_state = 0;
+                    }
+                }
+
+                break;
+        }
+    }
+}
+
+
+
 

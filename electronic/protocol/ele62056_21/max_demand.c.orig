@@ -1,0 +1,276 @@
+#include "main.h"
+
+/**
+ * @file    max_demand.c
+ * @author  XiaYe.
+ * @version V1.0.0
+ * @date    2024-10-29
+ * @brief   62056-21协议 最大需量部分的代码 .
+ ******************************************************************************/
+
+MAXIMUM_POWER_ALL_AND_4RATE_T	for_active_max_demand_data;
+
+
+
+/**********************************************************************
+**函数原型:	void max_demand_data_update(void)
+**函数作用:	最大需量数据根据输入的参数进行更新
+**入口参数:	forword_phase:	正向反向
+						active_power : 有功功率
+						reactive_power: 无功功率
+**出口参数:	无
+************************************************************************/
+void max_demand_data_update(uint8_t forword_phase,  float_t  active_power, float_t reactive_power)
+{
+    static uint32_t last_month = 0; // 上个月
+    uint8_t	period = 0;
+    uint8_t num_of_periods = 0;
+    MAXIMUM_POWER_ALL_AND_4RATE_T  max_demand_active = {0};	// 有功需量数据结构体
+    MAXIMUM_POWER_ALL_AND_4RATE_T  max_demand_reactive = {0};	// 无功需量数据结构体
+
+    if (last_month == 0) {	// 上个月时间设置
+        last_month =  rTime.Month;
+    }
+
+    if (forword_phase) {	// 正向
+        // 读取正向有功最大需量
+        DataLayer_operation_use_param(MAINDATA_READ, MAXIMUM_FORWORD_ACTIVE_POWER, &max_demand_active);
+        // 读取正向无功最大需量
+        DataLayer_operation_use_param(MAINDATA_READ, MAXIMUM_FORWORD_REACTIVE_POWER, &max_demand_reactive);
+
+        /***************   有功    ****************/
+        // 发现更大的功率需量, 正向有功需量保存
+        if (active_power > max_demand_active.total_power.MD) {
+            max_demand_active.total_power.MD = active_power;
+            max_demand_active.total_power.year = rTime.Year;
+            max_demand_active.total_power.month = rTime.Month;
+            max_demand_active.total_power.day = rTime.Date;
+            max_demand_active.total_power.hour = rTime.Hours;
+            max_demand_active.total_power.minute = rTime.Minutes;
+            max_demand_active.total_power.second = rTime.Seconds;
+        }
+
+        max_demand_md_t *rate_act_md_ptr ;	// 对应费率所属需量指针
+
+        // 不同费率判断
+        switch (Tariff) {
+        case 2:
+            rate_act_md_ptr = &max_demand_active.total_power_r2;
+            break;
+
+        case 3:
+            rate_act_md_ptr = &max_demand_active.total_power_r3;
+            break;
+
+        case 4:
+            rate_act_md_ptr = &max_demand_active.total_power_r4;
+            break;
+
+        default:
+            rate_act_md_ptr = &max_demand_active.total_power_r1;
+            break;
+        }
+
+        // 发现更大的功率需量, 正向有功需量保存
+        if (active_power > rate_act_md_ptr->MD) {
+            rate_act_md_ptr->MD = active_power;
+            rate_act_md_ptr->year = rTime.Year;
+            rate_act_md_ptr->month = rTime.Month;
+            rate_act_md_ptr->day = rTime.Date;
+            rate_act_md_ptr->hour = rTime.Hours;
+            rate_act_md_ptr->minute = rTime.Minutes;
+            rate_act_md_ptr->second = rTime.Seconds;
+        }
+
+        // 保存 正向有功最大需量
+        DataLayer_operation_use_param(MAINDATA_WRITE, MAXIMUM_FORWORD_ACTIVE_POWER, &max_demand_active);
+
+        /***************   无功    ****************/
+        // 正向无功需量保存
+        if (reactive_power > max_demand_reactive.total_power.MD) {
+            max_demand_reactive.total_power.MD  	= reactive_power;
+            max_demand_reactive.total_power.year  = rTime.Year;
+            max_demand_reactive.total_power.month = rTime.Month;
+            max_demand_reactive.total_power.day   = rTime.Date;
+            max_demand_reactive.total_power.hour  = rTime.Hours;
+            max_demand_reactive.total_power.minute = rTime.Minutes;
+            max_demand_reactive.total_power.second = rTime.Seconds;
+        }
+
+        max_demand_md_t *rate_react_md_ptr ;	// 对应费率所属需量指针
+
+        // 不同费率判断
+        switch (Tariff) {
+        case 2:
+            rate_react_md_ptr = &max_demand_reactive.total_power_r2;
+            break;
+
+        case 3:
+            rate_react_md_ptr = &max_demand_reactive.total_power_r3;
+            break;
+
+        case 4:
+            rate_react_md_ptr = &max_demand_reactive.total_power_r4;
+            break;
+
+        default:
+            rate_react_md_ptr = &max_demand_reactive.total_power_r1;
+            break;
+        }
+
+        // 发现更大的功率需量, 正向无功需量保存
+        if (reactive_power > rate_react_md_ptr->MD) {
+            rate_react_md_ptr->MD = reactive_power;
+            rate_react_md_ptr->year = rTime.Year;
+            rate_react_md_ptr->month = rTime.Month;
+            rate_react_md_ptr->day = rTime.Date;
+            rate_react_md_ptr->hour = rTime.Hours;
+            rate_react_md_ptr->minute = rTime.Minutes;
+            rate_react_md_ptr->second = rTime.Seconds;
+        }
+
+        DataLayer_operation_use_param(MAINDATA_WRITE, MAXIMUM_FORWORD_REACTIVE_POWER, &max_demand_reactive);
+    } else {	// 反向
+        // 读取反向有功最大需量
+        DataLayer_operation_use_param(MAINDATA_READ, MAXIMUM_REVERSE_ACTIVE_POWER, &max_demand_active);
+        // 读取反向无功最大需量
+        DataLayer_operation_use_param(MAINDATA_READ, MAXIMUM_REVERSE_REACTIVE_POWER, &max_demand_reactive);
+
+        /***************   有功    ****************/
+        // 发现更大的功率需量, 反向有功需量保存
+        if (active_power > max_demand_active.total_power.MD) {
+            max_demand_active.total_power.MD = active_power;
+            max_demand_active.total_power.year = rTime.Year;
+            max_demand_active.total_power.month = rTime.Month;
+            max_demand_active.total_power.day = rTime.Date;
+            max_demand_active.total_power.hour = rTime.Hours;
+            max_demand_active.total_power.minute = rTime.Minutes;
+            max_demand_active.total_power.second = rTime.Seconds;
+        }
+
+        max_demand_md_t *rate_act_md_ptr ;	// 对应费率所属需量指针
+
+        // 不同费率判断
+        switch (Tariff) {
+        case 2:
+            rate_act_md_ptr = &max_demand_active.total_power_r2;
+            break;
+
+        case 3:
+            rate_act_md_ptr = &max_demand_active.total_power_r3;
+            break;
+
+        case 4:
+            rate_act_md_ptr = &max_demand_active.total_power_r4;
+            break;
+
+        default:
+            rate_act_md_ptr = &max_demand_active.total_power_r1;
+            break;
+        }
+
+        // 发现更大的功率需量, 正向有功需量保存
+        if (active_power > rate_act_md_ptr->MD) {
+            rate_act_md_ptr->MD = active_power;
+            rate_act_md_ptr->year = rTime.Year;
+            rate_act_md_ptr->month = rTime.Month;
+            rate_act_md_ptr->day = rTime.Date;
+            rate_act_md_ptr->hour = rTime.Hours;
+            rate_act_md_ptr->minute = rTime.Minutes;
+            rate_act_md_ptr->second = rTime.Seconds;
+        }
+
+        // 保存 反向有功最大需量
+        DataLayer_operation_use_param(MAINDATA_WRITE, MAXIMUM_REVERSE_ACTIVE_POWER, &max_demand_active);
+
+        /***************   无功    ****************/
+        // 反向无功需量保存
+        if (reactive_power > max_demand_reactive.total_power.MD) {
+            max_demand_reactive.total_power.MD  	= reactive_power;
+            max_demand_reactive.total_power.year  = rTime.Year;
+            max_demand_reactive.total_power.month = rTime.Month;
+            max_demand_reactive.total_power.day   = rTime.Date;
+            max_demand_reactive.total_power.hour  = rTime.Hours;
+            max_demand_reactive.total_power.minute = rTime.Minutes;
+            max_demand_reactive.total_power.second = rTime.Seconds;
+        }
+
+        max_demand_md_t *rate_react_md_ptr ;	// 对应费率所属需量指针
+
+        // 不同费率判断
+        switch (Tariff) {
+        case 2:
+            rate_react_md_ptr = &max_demand_reactive.total_power_r2;
+            break;
+
+        case 3:
+            rate_react_md_ptr = &max_demand_reactive.total_power_r3;
+            break;
+
+        case 4:
+            rate_react_md_ptr = &max_demand_reactive.total_power_r4;
+            break;
+
+        default:
+            rate_react_md_ptr = &max_demand_reactive.total_power_r1;
+            break;
+        }
+
+        // 发现此费率下更大的功率需量, 反向无功需量保存
+        if (reactive_power > rate_react_md_ptr->MD) {
+            rate_react_md_ptr->MD = reactive_power;
+            rate_react_md_ptr->year = rTime.Year;
+            rate_react_md_ptr->month = rTime.Month;
+            rate_react_md_ptr->day = rTime.Date;
+            rate_react_md_ptr->hour = rTime.Hours;
+            rate_react_md_ptr->minute = rTime.Minutes;
+            rate_react_md_ptr->second = rTime.Seconds;
+        }
+
+        DataLayer_operation_use_param(MAINDATA_WRITE, MAXIMUM_REVERSE_REACTIVE_POWER, &max_demand_reactive);
+    }
+
+    // 月度清除需量
+    if (last_month != rTime.Month) {
+        last_month = rTime.Month;
+        uint8_t monthHex =  ByteBCD2HEX(rTime.Month);
+        MAXIMUM_POWER_ALL_AND_4RATE_T  max_demand_data = {0};	// 需量数据结构体
+
+        for (int i = HIS_PRE11_MAX_REVE_REACT_POWER ; i >= MAXIMUM_FORWORD_ACTIVE_POWER ; i--) {
+            // 读取指定的数据
+            DataLayer_operation_use_param(MAINDATA_READ, i, &max_demand_data);
+            // 数据偏移存储
+            DataLayer_operation_use_param(MAINDATA_WRITE, i + 4, &max_demand_data);
+            WDT_Clear();
+        }
+
+        // 清空本月最大需量 , 重新刷新
+        memset(&max_demand_active, 0, MAX_DEMAND_STRUCT_SIZE);
+        DataLayer_operation_use_param(MAINDATA_WRITE, MAXIMUM_FORWORD_ACTIVE_POWER, &max_demand_active);
+        DataLayer_operation_use_param(MAINDATA_WRITE, MAXIMUM_REVERSE_ACTIVE_POWER, &max_demand_active);
+        memset(&max_demand_reactive, 0, MAX_DEMAND_STRUCT_SIZE);
+        DataLayer_operation_use_param(MAINDATA_WRITE, MAXIMUM_FORWORD_REACTIVE_POWER, &max_demand_reactive);
+        DataLayer_operation_use_param(MAINDATA_WRITE, MAXIMUM_REVERSE_REACTIVE_POWER, &max_demand_reactive);
+    }
+}
+
+
+// 清除需量
+void md_reset(void)
+{
+	
+	    MAXIMUM_POWER_ALL_AND_4RATE_T  max_demand_active = {0};	// 有功需量数据结构体
+			MAXIMUM_POWER_ALL_AND_4RATE_T  max_demand_reactive = {0};	// 无功需量数据结构体
+					// 清空本月最大需量 , 重新刷新
+        memset(&max_demand_active, 0, MAX_DEMAND_STRUCT_SIZE);
+        DataLayer_operation_use_param(MAINDATA_WRITE, MAXIMUM_FORWORD_ACTIVE_POWER, &max_demand_active);
+        DataLayer_operation_use_param(MAINDATA_WRITE, MAXIMUM_REVERSE_ACTIVE_POWER, &max_demand_active);
+        memset(&max_demand_reactive, 0, MAX_DEMAND_STRUCT_SIZE);
+        DataLayer_operation_use_param(MAINDATA_WRITE, MAXIMUM_FORWORD_REACTIVE_POWER, &max_demand_reactive);
+        DataLayer_operation_use_param(MAINDATA_WRITE, MAXIMUM_REVERSE_REACTIVE_POWER, &max_demand_reactive);
+
+}
+
+
+
+

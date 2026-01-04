@@ -1,0 +1,10 @@
+.\objects\gxarray.o: ..\..\..\electronic\protocol\dlms\src\gxarray.c
+.\objects\gxarray.o: ..\..\..\electronic\protocol\dlms\src\../include/gxmem.h
+.\objects\gxarray.o: ..\..\..\electronic\protocol\dlms\src\../include/gxignore.h
+.\objects\gxarray.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+.\objects\gxarray.o: ..\..\..\electronic\protocol\dlms\src\../include/errorcodes.h
+.\objects\gxarray.o: ..\..\..\electronic\protocol\dlms\src\../include/gxarray.h
+.\objects\gxarray.o: ..\..\..\electronic\protocol\dlms\src\../include/gxint.h
+.\objects\gxarray.o: F:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\gxarray.o: ..\..\..\electronic\protocol\dlms\src\../include/bytebuffer.h
+.\objects\gxarray.o: ..\..\..\electronic\protocol\dlms\src\../include/gxkey.h

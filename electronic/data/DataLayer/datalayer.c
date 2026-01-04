@@ -2,1532 +2,283 @@
 ****公司名称：■无锡中仪智能科技有限公司
 ****文件名称：■maindata.c
 ****摘    要：■
-****作	  者：■孙壮
+****作	  者：■xiaye
 ****联系方式：■1xx xxxx xxxx
 ****更新记录：
 ******************************************************************************************************/
-#include "datalayer.h"
+#include "main.h"
+
 
 MainData_t MainData;
 
 
 
-
-/*-------------------------------------------------------
-函数名：void DataLayer_operation_use_param(maindata_rw_t rw, EEPROM_PROTOCOL_DATA_T protocol_data , void * data_ptr)
-描  述：新的存储eeprom数据的函数,
-输  入：rw: eeprom 读写类型
-				protocol_data: 保存的协议数据枚举
-				data_ptr: 数据指针
-返回值：无
-创建者：Xiaye
--------------------------------------------------------*/
-void DataLayer_operation_use_param(maindata_rw_t rw, EEPROM_PROTOCOL_DATA_T protocol_data, void *data_ptr)
+// 当需要清理eeprom中除了校表相关数据之外的所有数据,并且将e2中必须的数据写入初始值
+void eeprom_data_clear_and_init(void)
 {
-    uint8_t buf[100];	// 数据缓冲区
-    uint32_t addr;	// 数据地址
-    uint32_t num;	// 字节个数
-    uint8_t month_hex = ByteBCD2HEX(rTime.Month) ;	// 月份 的hex
+	// 清空E2内存储的数据
+	eeprom_initializtion_data(Operation_Write);
+	
+	/************************* 数据初始化写入操作 **************************/
+	// 默认场内模式
+	MainData.em_special.changnei = 1;
+	// 默认显示两位小数
+	MainData.em_special.screen_mode = 2;
+	// 默认远程控制是合闸状态
+	MainData.em_special.realy_control_status = Relay_ON;
+	// 默认的功率限制值
+	MainData.em_special.powerlimit.power_limit1 = 13200;
+	MainData.em_special.powerlimit.power_limit2 = 13200;
+	MainData.em_special.powerlimit.power_limit3 = 13200;
+	MainData.em_special.powerlimit.power_limit4 = 13200;
+	MainData.em_special.powerlimit.power_limit5 = 13200;
+	MainData.em_special.powerlimit.power_limit6 = 13200;
+	MainData.em_special.powerlimit.power_limit7 = 13200;
+	MainData.em_special.powerlimit.power_limit8 = 13200;
+	// 默认的CT倍比参数
+	MainData.em_special.CT_multiple.CT = 1;
+	MainData.em_special.CT_multiple.PT = 1;
+	eeprom_stroage_process(Operation_Write, Running_Status, (uint8_t*)&MainData.em_special, sizeof(MainData.em_special));	
+	// 负荷曲线周期默认 60分钟一次
+	MainData.meter_period.loadprofile_interval_minute = 60;
+	// 最大需量检测周期默认 15分钟一次
+	MainData.meter_period.maxdemand_interval_minute = 15;
+	eeprom_stroage_process(Operation_Write, Config_Period, (uint8_t*)&MainData.meter_period, sizeof(MainData.meter_period));
+	// 默认预付费模式
+	MainData.prepay_info.prepay_mode = 1;
+	// IC卡的默认参数
+//	uint8_t IC_password[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+//	MainData.prepay_info.ic_config.ic_serial = 0x69469245;
+//	memcpy(&MainData.prepay_info.ic_config.password, &IC_password, sizeof(IC_password));
+	eeprom_stroage_process(Operation_Write, User_Prepay_Config, (uint8_t*)&MainData.prepay_info, sizeof(MainData.prepay_info));
+	// STS的默认参数
+	memset(&Meter_STS_Info, 0, sizeof(Meter_STS_Info));
+	meter_sts_config_init(&Meter_STS_Info.sts_save_data);
+	// 检测退出场内的函数会重置默认值
+	// Tamper的触发阈值默认值
+	// 参数 Vn:220V		Ib:5A	Imax:60A
+	Meter_STS_Info.Tamper_Config.Tamper_Config_OverVolt = 253.0;		// 过压	115%Vn
+	Meter_STS_Info.Tamper_Config.Tamper_Config_OverPower = 13200.0;		// 过载 Vn*Imax
+	Meter_STS_Info.Tamper_Config.Tamper_Config_OverCurrent = 60.0;		// 过流 Imax
+	Meter_STS_Info.Tamper_Config.Tamper_Config_LowVolt = 154.0;			// 欠压 70%Vn
+	Meter_STS_Info.Tamper_Config.Tamper_Config_reverse_mode = 1;		// 默认打开反向电流Tamper检测
+	Meter_STS_Info.Tamper_Config.Tamper_Config_Lowtemp = -45;			// 低温
+	Meter_STS_Info.Tamper_Config.Tamper_Config_Hightemp = 75;			// 高温
+	eeprom_stroage_process(Operation_Write, User_Prepay_Charge, (uint8_t*)&Meter_STS_Info, sizeof(Meter_STS_Info));
+	// 默认的费率时段参数
+    // 有五个费率
+	MainData.tariff_info.traffic_nums = 5;
+	// 每个费率时段
+    MainData.tariff_info.time_line1 = 7;
+    MainData.tariff_info.time_line2 = 10;
+    MainData.tariff_info.time_line3 = 13;
+    MainData.tariff_info.time_line4 = 17;
+    MainData.tariff_info.time_line5 = 22;
+	eeprom_stroage_process(Operation_Write, Config_Tariff, (uint8_t*)&MainData.tariff_info, sizeof(MainData.tariff_info));
+	// 默认是Dlms HDLC协议
+	MainData.communicate_info.dlms_support_protocol = DLMS_HDLC;
+	eeprom_stroage_process(Operation_Write, Config_CommunicateInfo, (uint8_t*)&MainData.communicate_info, sizeof(MainData.communicate_info));
+	
 
-    switch (protocol_data) {
-    // 写正向有功功率最大需量 (包含 ALL 和 费率1 2 3 4下的)
-    case MAXIMUM_FORWORD_ACTIVE_POWER:
-        addr = PROC_BYTE_MAX_FOR_ACT_POWER; // 数据地址
-        num = PROC_BYTE_MAX_FOR_ACT_POWER;	// 字节个数
-        break;
-
-    // 写反向有功功率最大需量 (包含 ALL 和 费率1 2 3 4下的)
-    case MAXIMUM_REVERSE_ACTIVE_POWER:
-        addr = PROC_ADDR_MAX_REVERSE_ACT_POWER; // 数据地址
-        num = PROC_BYTE_MAX_REVERSE_ACT_POWER;	// 字节个数
-        break;
-
-    // 写正向无功功率最大需量 (包含 ALL 和 费率1 2 3 4下的)
-    case MAXIMUM_FORWORD_REACTIVE_POWER:
-        addr = PROC_ADDR_MAX_FOR_REACT_POWER; // 数据地址
-        num = PROC_BYTE_MAX_FOR_REACT_POWER;	// 字节个数
-        break;
-
-    // 写反向无功功率最大需量 (包含 ALL 和 费率1 2 3 4下的)
-    case MAXIMUM_REVERSE_REACTIVE_POWER:
-        addr = PROC_ADDR_MAX_REVERSE_REACT_POWER; // 数据地址
-        num  = PROC_BYTE_MAX_REVERSE_REACT_POWER;	// 字节个数
-        break;
-
-    /******************************/
-    // 历史前1 月 正向有功
-    case HIS_PRE1_MAX_FOR_ACT_POWER:
-        addr = PROC_ADDR_PRE1_MAX_FOR_ACT_POWER;   // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前1 月 反向有功
-    case HIS_PRE1_MAX_REVE_ACT_POWER:
-        addr = PROC_ADDR_PRE1_MAX_REVE_ACT_POWER; // 数据地址 
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前1 月 正向无功
-    case HIS_PRE1_MAX_FOR_REACT_POWER:
-        addr = PROC_ADDR_PRE1_MAX_FOR_REACT_POWER; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前1 月 反向无功
-    case HIS_PRE1_MAX_REVE_REACT_POWER:
-        addr = PROC_ADDR_PRE1_MAX_REVE_REACT_POWER; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    /******************************/
-    // 历史前2 月 正向有功
-    case HIS_PRE2_MAX_FOR_ACT_POWER:
-        addr = PROC_ADDR_PRE2_MAX_FOR_ACT_POWER;    // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前2 月 反向有功
-    case HIS_PRE2_MAX_REVE_ACT_POWER:
-        addr = PROC_ADDR_PRE2_MAX_REVE_ACT_POWER  ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前2 月 正向无功
-    case HIS_PRE2_MAX_FOR_REACT_POWER:
-        addr = PROC_ADDR_PRE2_MAX_FOR_REACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前2 月 反向无功
-    case HIS_PRE2_MAX_REVE_REACT_POWER:
-        addr = PROC_ADDR_PRE2_MAX_REVE_REACT_POWER; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    /******************************/
-    // 历史前3 月 正向有功
-    case HIS_PRE3_MAX_FOR_ACT_POWER:
-        addr = PROC_ADDR_PRE3_MAX_FOR_ACT_POWER;     // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前3 月 反向有功
-    case HIS_PRE3_MAX_REVE_ACT_POWER:
-        addr = PROC_ADDR_PRE3_MAX_REVE_ACT_POWER  ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前3 月 正向无功
-    case HIS_PRE3_MAX_FOR_REACT_POWER:
-        addr = PROC_ADDR_PRE3_MAX_FOR_REACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前3 月 反向无功
-    case HIS_PRE3_MAX_REVE_REACT_POWER:
-        addr = PROC_ADDR_PRE3_MAX_REVE_REACT_POWER; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    /******************************/
-    // 历史前4 月 正向有功
-    case HIS_PRE4_MAX_FOR_ACT_POWER:
-        addr = PROC_ADDR_PRE4_MAX_FOR_ACT_POWER ;    // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前4 月 反向有功
-    case HIS_PRE4_MAX_REVE_ACT_POWER:
-        addr = PROC_ADDR_PRE4_MAX_REVE_ACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前4 月 正向无功
-    case HIS_PRE4_MAX_FOR_REACT_POWER:
-        addr = PROC_ADDR_PRE4_MAX_FOR_REACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前4 月 反向无功
-    case HIS_PRE4_MAX_REVE_REACT_POWER:
-        addr = PROC_ADDR_PRE4_MAX_REVE_REACT_POWER; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    /******************************/
-    // 历史前5 月 正向有功
-    case HIS_PRE5_MAX_FOR_ACT_POWER:
-        addr = PROC_ADDR_PRE5_MAX_FOR_ACT_POWER;    // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前5 月 反向有功
-    case HIS_PRE5_MAX_REVE_ACT_POWER:
-        addr = PROC_ADDR_PRE5_MAX_REVE_ACT_POWER; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前5 月 正向无功
-    case HIS_PRE5_MAX_FOR_REACT_POWER:
-        addr = PROC_ADDR_PRE5_MAX_FOR_REACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前5 月 反向无功
-    case HIS_PRE5_MAX_REVE_REACT_POWER:
-        addr = PROC_ADDR_PRE5_MAX_REVE_REACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    /******************************/
-    // 历史前6 月 正向有功
-    case HIS_PRE6_MAX_FOR_ACT_POWER:
-        addr = PROC_ADDR_PRE6_MAX_FOR_ACT_POWER;    // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前6 月 反向有功
-    case HIS_PRE6_MAX_REVE_ACT_POWER:
-        addr = PROC_ADDR_PRE6_MAX_REVE_ACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前6 月 正向无功
-    case HIS_PRE6_MAX_FOR_REACT_POWER:
-        addr = PROC_ADDR_PRE6_MAX_FOR_REACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前6 月 反向无功
-    case HIS_PRE6_MAX_REVE_REACT_POWER:
-        addr = PROC_ADDR_PRE6_MAX_REVE_REACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    /******************************/
-    // 历史前7 月 正向有功
-    case HIS_PRE7_MAX_FOR_ACT_POWER:
-        addr = PROC_ADDR_PRE7_MAX_FOR_ACT_POWER;    // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前7 月 反向有功
-    case HIS_PRE7_MAX_REVE_ACT_POWER:
-        addr = PROC_ADDR_PRE7_MAX_REVE_ACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前7 月 正向无功
-    case HIS_PRE7_MAX_FOR_REACT_POWER:
-        addr = PROC_ADDR_PRE7_MAX_FOR_REACT_POWER  ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前7 月 反向无功
-    case HIS_PRE7_MAX_REVE_REACT_POWER:
-        addr = PROC_ADDR_PRE7_MAX_REVE_REACT_POWER  ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    /******************************/
-    // 历史前8 月 正向有功
-    case HIS_PRE8_MAX_FOR_ACT_POWER:
-        addr = PROC_ADDR_PRE8_MAX_FOR_ACT_POWER;    // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前8 月 反向有功
-    case HIS_PRE8_MAX_REVE_ACT_POWER:
-        addr = PROC_ADDR_PRE8_MAX_REVE_ACT_POWER  ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前8 月 正向无功
-    case HIS_PRE8_MAX_FOR_REACT_POWER:
-        addr = PROC_ADDR_PRE8_MAX_FOR_REACT_POWER  ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前8 月 反向无功
-    case HIS_PRE8_MAX_REVE_REACT_POWER:
-        addr = PROC_ADDR_PRE8_MAX_REVE_REACT_POWER  ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    /******************************/
-    // 历史前9 月 正向有功
-    case HIS_PRE9_MAX_FOR_ACT_POWER:
-        addr = PROC_ADDR_PRE9_MAX_FOR_ACT_POWER;    // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前9 月 反向有功
-    case HIS_PRE9_MAX_REVE_ACT_POWER:
-        addr = PROC_ADDR_PRE9_MAX_REVE_ACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前9 月 正向无功
-    case HIS_PRE9_MAX_FOR_REACT_POWER:
-        addr = PROC_ADDR_PRE9_MAX_FOR_REACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前9 月 反向无功
-    case HIS_PRE9_MAX_REVE_REACT_POWER:
-        addr = PROC_ADDR_PRE9_MAX_REVE_REACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    /******************************/
-    // 历史前10 月 正向有功
-    case HIS_PRE10_MAX_FOR_ACT_POWER:
-        addr = PROC_ADDR_PRE10_MAX_FOR_ACT_POWER;    // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前10 月 反向有功
-    case HIS_PRE10_MAX_REVE_ACT_POWER:
-        addr = PROC_ADDR_PRE10_MAX_REVE_ACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前10 月 正向无功
-    case HIS_PRE10_MAX_FOR_REACT_POWER:
-        addr = PROC_ADDR_PRE10_MAX_FOR_REACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前10 月 反向无功
-    case HIS_PRE10_MAX_REVE_REACT_POWER:
-        addr = PROC_ADDR_PRE10_MAX_REVE_REACT_POWER  ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    /******************************/
-    // 历史前11 月 正向有功
-    case HIS_PRE11_MAX_FOR_ACT_POWER:
-        addr = PROC_ADDR_PRE11_MAX_FOR_ACT_POWER;    // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前11 月 反向有功
-    case HIS_PRE11_MAX_REVE_ACT_POWER:
-        addr = PROC_ADDR_PRE11_MAX_REVE_ACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前11 月 正向无功
-    case HIS_PRE11_MAX_FOR_REACT_POWER:
-        addr = PROC_ADDR_PRE11_MAX_FOR_REACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前11 月 反向无功
-    case HIS_PRE11_MAX_REVE_REACT_POWER:
-        addr = PROC_ADDR_PRE11_MAX_REVE_REACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    /******************************/
-    // 历史前12 月 正向有功
-    case HIS_PRE12_MAX_FOR_ACT_POWER:
-        addr = PROC_ADDR_PRE12_MAX_FOR_ACT_POWER;    // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前12 月 反向有功
-    case HIS_PRE12_MAX_REVE_ACT_POWER:
-        addr = PROC_ADDR_PRE12_MAX_REVE_ACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前12 月 正向无功
-    case HIS_PRE12_MAX_FOR_REACT_POWER:
-        addr = PROC_ADDR_PRE12_MAX_FOR_REACT_POWER   ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    // 历史前12 月 反向无功
-    case HIS_PRE12_MAX_REVE_REACT_POWER:
-        addr = PROC_ADDR_PRE12_MAX_REVE_REACT_POWER ; // 数据地址
-        num  = MAX_DEMAND_STRUCT_SIZE;	// 字节个数
-        break;
-
-    /********************  energy   **********************/
-    // 正向有功
-    case FOR_ACTIVE_ENERGY:
-        addr = FOR_ACTIVE_ENERGY_ADDR ;
-        num = ENERGY_DATA_SIZE;
-        break;
-
-    // 反向有功
-    case REVE_ACTIVE_ENERGY:
-        addr = REVE_ACTIVE_ENERGY_ADDR;
-        num = ENERGY_DATA_SIZE;
-        break;
-
-    // 正向无功
-    case FOR_REACTIVE_ENERGY:
-        addr = FOR_REACTIVE_ENERGY_ADDR;
-        num = ENERGY_DATA_SIZE;
-        break;
-
-    // 反向无功
-    case REVE_REACTIVE_ENERGY:
-        addr = REVE_REACTIVE_ENERGY_ADDR;
-        num = ENERGY_DATA_SIZE;
-        break;
-		
-		// 无功第一象限
-		case REACTIVE_ENERGY_QI:
-				addr = REACTIVE_ENERGY_QI_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-				// 无功第二象限
-		case REACTIVE_ENERGY_QII:
-				addr = REACTIVE_ENERGY_QII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-				// 无功第三象限
-		case REACTIVE_ENERGY_QIII:
-				addr = REACTIVE_ENERGY_QIII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-				// 无功第四象限
-		case REACTIVE_ENERGY_QIV:
-				addr = REACTIVE_ENERGY_QIV_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		// pre1
-		case HIS_PRE1_FOR_ACTIVE_ENERGY:
-				addr = HIS_PRE1_FOR_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE1_REVE_ACTIVE_ENERGY:
-				addr = HIS_PRE1_REVE_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE1_FOR_REACTIVE_ENERGY:
-				addr = HIS_PRE1_FOR_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE1_REVE_REACTIVE_ENERGY:
-				addr = HIS_PRE1_REVE_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE1_REACTIVE_ENERGY_QI:
-				addr = HIS_PRE1_REACTIVE_ENERGY_QI_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE1_REACTIVE_ENERGY_QII:
-				addr = HIS_PRE1_REACTIVE_ENERGY_QII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE1_REACTIVE_ENERGY_QIII:
-				addr = HIS_PRE1_REACTIVE_ENERGY_QIII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE1_REACTIVE_ENERGY_QIV:
-				addr = HIS_PRE1_REACTIVE_ENERGY_QIV_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-				// pre2
-		case HIS_PRE2_FOR_ACTIVE_ENERGY:
-				addr = HIS_PRE2_FOR_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE2_REVE_ACTIVE_ENERGY:
-				addr = HIS_PRE2_REVE_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE2_FOR_REACTIVE_ENERGY:
-				addr = HIS_PRE2_FOR_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE2_REVE_REACTIVE_ENERGY:
-				addr = HIS_PRE2_REVE_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE2_REACTIVE_ENERGY_QI:
-				addr = HIS_PRE2_REACTIVE_ENERGY_QI_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE2_REACTIVE_ENERGY_QII:
-				addr = HIS_PRE2_REACTIVE_ENERGY_QII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE2_REACTIVE_ENERGY_QIII:
-				addr = HIS_PRE2_REACTIVE_ENERGY_QIII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE2_REACTIVE_ENERGY_QIV:
-				addr = HIS_PRE2_REACTIVE_ENERGY_QIV_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-						// pre3
-		case HIS_PRE3_FOR_ACTIVE_ENERGY:
-				addr = HIS_PRE3_FOR_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE3_REVE_ACTIVE_ENERGY:
-				addr = HIS_PRE3_REVE_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE3_FOR_REACTIVE_ENERGY:
-				addr = HIS_PRE3_FOR_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE3_REVE_REACTIVE_ENERGY:
-				addr = HIS_PRE3_REVE_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE3_REACTIVE_ENERGY_QI:
-				addr = HIS_PRE3_REACTIVE_ENERGY_QI_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE3_REACTIVE_ENERGY_QII:
-				addr = HIS_PRE3_REACTIVE_ENERGY_QII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE3_REACTIVE_ENERGY_QIII:
-				addr = HIS_PRE3_REACTIVE_ENERGY_QIII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE3_REACTIVE_ENERGY_QIV:
-				addr = HIS_PRE3_REACTIVE_ENERGY_QIV_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-						// pre4
-		case HIS_PRE4_FOR_ACTIVE_ENERGY:
-				addr = HIS_PRE4_FOR_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE4_REVE_ACTIVE_ENERGY:
-				addr = HIS_PRE4_REVE_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE4_FOR_REACTIVE_ENERGY:
-				addr = HIS_PRE4_FOR_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE4_REVE_REACTIVE_ENERGY:
-				addr = HIS_PRE4_REVE_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE4_REACTIVE_ENERGY_QI:
-				addr = HIS_PRE4_REACTIVE_ENERGY_QI_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE4_REACTIVE_ENERGY_QII:
-				addr = HIS_PRE4_REACTIVE_ENERGY_QII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE4_REACTIVE_ENERGY_QIII:
-				addr = HIS_PRE4_REACTIVE_ENERGY_QIII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE4_REACTIVE_ENERGY_QIV:
-				addr = HIS_PRE4_REACTIVE_ENERGY_QIV_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-						// pre5
-		case HIS_PRE5_FOR_ACTIVE_ENERGY:
-				addr = HIS_PRE5_FOR_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE5_REVE_ACTIVE_ENERGY:
-				addr = HIS_PRE5_REVE_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE5_FOR_REACTIVE_ENERGY:
-				addr = HIS_PRE5_FOR_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE5_REVE_REACTIVE_ENERGY:
-				addr = HIS_PRE5_REVE_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE5_REACTIVE_ENERGY_QI:
-				addr = HIS_PRE5_REACTIVE_ENERGY_QI_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE5_REACTIVE_ENERGY_QII:
-				addr = HIS_PRE5_REACTIVE_ENERGY_QII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE5_REACTIVE_ENERGY_QIII:
-				addr = HIS_PRE5_REACTIVE_ENERGY_QIII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE5_REACTIVE_ENERGY_QIV:
-				addr = HIS_PRE5_REACTIVE_ENERGY_QIV_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-						// pre6
-		case HIS_PRE6_FOR_ACTIVE_ENERGY:
-				addr = HIS_PRE6_FOR_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE6_REVE_ACTIVE_ENERGY:
-				addr = HIS_PRE6_REVE_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE6_FOR_REACTIVE_ENERGY:
-				addr = HIS_PRE6_FOR_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE6_REVE_REACTIVE_ENERGY:
-				addr = HIS_PRE6_REVE_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE6_REACTIVE_ENERGY_QI:
-				addr = HIS_PRE6_REACTIVE_ENERGY_QI_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE6_REACTIVE_ENERGY_QII:
-				addr = HIS_PRE6_REACTIVE_ENERGY_QII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE6_REACTIVE_ENERGY_QIII:
-				addr = HIS_PRE6_REACTIVE_ENERGY_QIII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE6_REACTIVE_ENERGY_QIV:
-				addr = HIS_PRE6_REACTIVE_ENERGY_QIV_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-								// pre7
-		case HIS_PRE7_FOR_ACTIVE_ENERGY:
-				addr = HIS_PRE7_FOR_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE7_REVE_ACTIVE_ENERGY:
-				addr = HIS_PRE7_REVE_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE7_FOR_REACTIVE_ENERGY:
-				addr = HIS_PRE7_FOR_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE7_REVE_REACTIVE_ENERGY:
-				addr = HIS_PRE7_REVE_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE7_REACTIVE_ENERGY_QI:
-				addr = HIS_PRE7_REACTIVE_ENERGY_QI_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE7_REACTIVE_ENERGY_QII:
-				addr = HIS_PRE7_REACTIVE_ENERGY_QII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE7_REACTIVE_ENERGY_QIII:
-				addr = HIS_PRE7_REACTIVE_ENERGY_QIII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE7_REACTIVE_ENERGY_QIV:
-				addr = HIS_PRE7_REACTIVE_ENERGY_QIV_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		
-								// pre8
-		case HIS_PRE8_FOR_ACTIVE_ENERGY:
-				addr = HIS_PRE8_FOR_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE8_REVE_ACTIVE_ENERGY:
-				addr = HIS_PRE8_REVE_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE8_FOR_REACTIVE_ENERGY:
-				addr = HIS_PRE8_FOR_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE8_REVE_REACTIVE_ENERGY:
-				addr = HIS_PRE8_REVE_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE8_REACTIVE_ENERGY_QI:
-				addr = HIS_PRE8_REACTIVE_ENERGY_QI_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE8_REACTIVE_ENERGY_QII:
-				addr = HIS_PRE8_REACTIVE_ENERGY_QII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE8_REACTIVE_ENERGY_QIII:
-				addr = HIS_PRE8_REACTIVE_ENERGY_QIII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE8_REACTIVE_ENERGY_QIV:
-				addr = HIS_PRE8_REACTIVE_ENERGY_QIV_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		
-								// pre9
-		case HIS_PRE9_FOR_ACTIVE_ENERGY:
-				addr = HIS_PRE9_FOR_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE9_REVE_ACTIVE_ENERGY:
-				addr = HIS_PRE9_REVE_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE9_FOR_REACTIVE_ENERGY:
-				addr = HIS_PRE9_FOR_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE9_REVE_REACTIVE_ENERGY:
-				addr = HIS_PRE9_REVE_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE9_REACTIVE_ENERGY_QI:
-				addr = HIS_PRE9_REACTIVE_ENERGY_QI_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE9_REACTIVE_ENERGY_QII:
-				addr = HIS_PRE9_REACTIVE_ENERGY_QII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE9_REACTIVE_ENERGY_QIII:
-				addr = HIS_PRE9_REACTIVE_ENERGY_QIII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE9_REACTIVE_ENERGY_QIV:
-				addr = HIS_PRE9_REACTIVE_ENERGY_QIV_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-								// pre10
-		case HIS_PRE10_FOR_ACTIVE_ENERGY:
-				addr = HIS_PRE10_FOR_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE10_REVE_ACTIVE_ENERGY:
-				addr = HIS_PRE10_REVE_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE10_FOR_REACTIVE_ENERGY:
-				addr = HIS_PRE10_FOR_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE10_REVE_REACTIVE_ENERGY:
-				addr = HIS_PRE10_REVE_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE10_REACTIVE_ENERGY_QI:
-				addr = HIS_PRE10_REACTIVE_ENERGY_QI_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE10_REACTIVE_ENERGY_QII:
-				addr = HIS_PRE10_REACTIVE_ENERGY_QII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE10_REACTIVE_ENERGY_QIII:
-				addr = HIS_PRE10_REACTIVE_ENERGY_QIII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE10_REACTIVE_ENERGY_QIV:
-				addr = HIS_PRE10_REACTIVE_ENERGY_QIV_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-								// pre11
-		case HIS_PRE11_FOR_ACTIVE_ENERGY:
-				addr = HIS_PRE11_FOR_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE11_REVE_ACTIVE_ENERGY:
-				addr = HIS_PRE11_REVE_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE11_FOR_REACTIVE_ENERGY:
-				addr = HIS_PRE11_FOR_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE11_REVE_REACTIVE_ENERGY:
-				addr = HIS_PRE11_REVE_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE11_REACTIVE_ENERGY_QI:
-				addr = HIS_PRE11_REACTIVE_ENERGY_QI_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE11_REACTIVE_ENERGY_QII:
-				addr = HIS_PRE11_REACTIVE_ENERGY_QII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE11_REACTIVE_ENERGY_QIII:
-				addr = HIS_PRE11_REACTIVE_ENERGY_QIII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE11_REACTIVE_ENERGY_QIV:
-				addr = HIS_PRE11_REACTIVE_ENERGY_QIV_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-								// pre12
-		case HIS_PRE12_FOR_ACTIVE_ENERGY:
-				addr = HIS_PRE12_FOR_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE12_REVE_ACTIVE_ENERGY:
-				addr = HIS_PRE12_REVE_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE12_FOR_REACTIVE_ENERGY:
-				addr = HIS_PRE12_FOR_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE12_REVE_REACTIVE_ENERGY:
-				addr = HIS_PRE12_REVE_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE12_REACTIVE_ENERGY_QI:
-				addr = HIS_PRE12_REACTIVE_ENERGY_QI_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE12_REACTIVE_ENERGY_QII:
-				addr = HIS_PRE12_REACTIVE_ENERGY_QII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE12_REACTIVE_ENERGY_QIII:
-				addr = HIS_PRE12_REACTIVE_ENERGY_QIII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE12_REACTIVE_ENERGY_QIV:
-				addr = HIS_PRE12_REACTIVE_ENERGY_QIV_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		/*******************  上月累计总的energy    ********************/
-		case HIS_PRE_MONTH_TOTAL_FOR_ACTIVE_ENERGY:
-				addr = HIS_PRE_MONTH_TOTAL_FOR_ACTIVE_ENERGY_ADDR; 
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-		
-		case HIS_PRE_MONTH_TOTAL_REVE_ACTIVE_ENERGY:
-				addr = HIS_PRE_MONTH_TOTAL_REVE_ACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-				
-				
-		case HIS_PRE_MONTH_TOTAL_FOR_REACTIVE_ENERGY:
-				addr = HIS_PRE_MONTH_TOTAL_FOR_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-				
-		case HIS_PRE_MONTH_TOTAL_REVE_REACTIVE_ENERGY:
-				addr = HIS_PRE_MONTH_TOTAL_REVE_REACTIVE_ENERGY_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-						
-		case HIS_PRE_MONTH_TOTAL_REACTIVE_ENERGY_QI:
-				addr = HIS_PRE_MONTH_TOTAL_REACTIVE_ENERGY_QI_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-								
-								
-		case HIS_PRE_MONTH_TOTAL_REACTIVE_ENERGY_QII:
-				addr = HIS_PRE_MONTH_TOTAL_REACTIVE_ENERGY_QII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-										
-										
-		case HIS_PRE_MONTH_TOTAL_REACTIVE_ENERGY_QIII:
-				addr = HIS_PRE_MONTH_TOTAL_REACTIVE_ENERGY_QIII_ADDR;
-				num  = ENERGY_DATA_SIZE	; 
-			break;
-												
-												
-		case HIS_PRE_MONTH_TOTAL_REACTIVE_ENERGY_QIV: 
-				addr = HIS_PRE_MONTH_TOTAL_REACTIVE_ENERGY_QIV_ADDR;
-				num  = ENERGY_DATA_SIZE	;  
-			break;
-		
-		
-    }
-
-    switch (rw) {
-    // 写
-    case MAINDATA_WRITE:
-        // 数据存储eerpom
-        DataLayer_storage_write(addr + EEPROM_PROTOCOL_ADDR, (uint8_t *)data_ptr, num);
-        break;
-
-    // 读
-    case MAINDATA_READ:
-        // 读取eerpom数据
-        DataLayer_storage_read(addr + EEPROM_PROTOCOL_ADDR, (uint8_t *)data_ptr, num);
-        break;
-
-    default:
-        break;
-    }
-
-    return ;
 }
 
+/**********************************************************************
+**函数原型:	
+**函数作用:	表内信息初始化
+**入口参数:	无
+**出口参数:	无
+**备    注:
+************************************************************************/
+void Meter_all_init_para(Dlms_Clean_T type)
+{
+	if(type == DLMS_Clean_EM)
+	{
+		// 清除做功数据结构体变量
+		Three_phase_energy_reset();
+	}
+	else if(type == DLMS_Clean_Maxdemand)
+	{
+		// 最大需量数据清空
+		monthly_maxdemand_reset();
+	}
+	else if(type == DLMS_Clean_Billing)
+	{
+		// 历史loadprofile清空
+		flash_loadprofile_hisdata_numindex_reset();
+		
+	}
+	else if(type == DLMS_Clean_Event)
+	{
+		// 事件清空
+		flash_event_reset();
+	}
+	else if(type == DLMS_Clean_Loadprofile)
+	{
+		// loadprofile清空
+		flash_loadprofile_lpdata_reset();
+	}
+	else if (type == DLMS_Clean_TID)
+	{
+		// STS TID存储清空
+		sts_his_tid_buffer_clean();
+	}
+	else 
+	{
+		// 清除做功数据结构体变量
+		Three_phase_energy_reset();
+		// 最大需量数据清空
+		monthly_maxdemand_reset();
+		// 事件清空
+		flash_event_reset();
+		// loadprofile清空
+		flash_loadprofile_lpdata_reset();
+		// 历史loadprofile清空
+		flash_loadprofile_hisdata_numindex_reset();
+		// STS TID存储清空
+		sts_his_tid_buffer_clean();	
+	
+	}
+}
 
+// 子分区的地址和储存大小
+const static E2_Item_Info_T E2_Item_Info[] = 
+{
+	/*****************************配置区*****************************/
+	{CONFIG_CHECK_METER_ADD, CONFIG_CHECKMETER_SIZE, (uint8_t*)&EM_Write_Module.JB_Param_Data, sizeof(EM_Write_Module.JB_Param_Data)},	// 校表数据
+	{CONFIG_METERINFO_ADD, CONFIG_METERINFO_SIZE, (uint8_t*)&MainData.meter_info, sizeof(MainData.meter_info)},							// 表号数据
+	{CONFIG_PASSWORDINFO_ADD, CONFIG_PASSWORDINFO_SIZE, (uint8_t*)&MainData.password_info, sizeof(MainData.password_info)},				// 密码参数
+	{CONFIG_COMMUNICATEINFO_ADD, CONFIG_COMMUNICATEINFO_SIZE, (uint8_t*)&MainData.communicate_info, sizeof(MainData.communicate_info)},	// 通讯参数
+	{CONFIG_AMIINFO_ADD, CONFIG_AMIINFO_SIZE, (uint8_t*)&MainData.ami_info, sizeof(MainData.ami_info)},									// AMI参数
+	
+	{CONFIG_PERIOD_ADD, CONFIG_PERIOD_SIZE, (uint8_t*)&MainData.meter_period, sizeof(MainData.meter_period)},							// 结算周期
+	{CONFIG_TRAIFF_ADD, CONFIG_TRAIFF_SIZE, (uint8_t*)&MainData.tariff_info, sizeof(MainData.tariff_info)},								// 费率相关配置
+	{CONFIG_SCREEN_ADD, CONFIG_SCREEN_SIZE, NULL, NULL},			// 屏幕显示配置
+			
+	/*****************************运行状态区*****************************/
+	{RUNNING_STATUS_ADD, RUNNING_STATUS_SIZE, (uint8_t*)&MainData.em_special, sizeof(MainData.em_special)},	// 运行状态相关数据
+	{RUNNING_EVENT_ADD, RUNNING_EVENT_SIZE, (uint8_t*)&MainData.event_data, sizeof(MainData.event_data)},	// 运行事件相关数据
+	
+	/*****************************用户数据区*****************************/
+	{USER_ACT_ENERGY_ADD, USER_ACT_ENERGY_SIZE, (uint8_t*)&EM_Read_Module.Energy_Active, sizeof(EM_Read_Module.Energy_Active)},				// 有功总功相关数据
+	{USER_REACT_ENERGY_ADD, USER_REACT_ENERGY_SIZE, (uint8_t*)&EM_Read_Module.Energy_Reactive, sizeof(EM_Read_Module.Energy_Reactive)},		// 无功总功相关数据
+	{USER_PREPAY_CONFIG_ADD, USER_PREPAY_CONFIG_SIZE, (uint8_t*)&MainData.prepay_info, sizeof(MainData.prepay_info)},						// 预付费配置相关数据
+	{USER_PREPAY_CHARGE_ADD, USER_PREPAY_CHARGE_SIZE, (uint8_t*)&Meter_STS_Info, sizeof(Meter_STS_Info)},									// 预付费充值相关数据
+};		
+/*****************************************************************************************************
+函数名称：	Operation_Status_T eeprom_stroage_process(Operation_Type_T Type, uint8_t* Data_Add)
+函数功能：	eeprom的存储处理
+输入参数：	Operation_Type_T Type :操作类型(读/写)
+			SubArea_T item	: 操作项
+			uint8_t* add : 数据指针
+返回参数：	Operation_Status_T 返回处理结果状态
+******************************************************************************************************/
+Operation_Status_T eeprom_stroage_process(Operation_Type_T Type, SubArea_T item, uint8_t* add, uint16_t datasize)
+{	
+	// 校验和地址
+	uint8_t* crc_add = add + datasize - 2;
+	// 计算出的校验和
+	uint16_t crc_cal;
+	// 读取出的校验和
+	uint16_t crc_storage;
+	// 输入参数验证
+	if (add == NULL || datasize == 0 || item >= Sub_Area_Max)
+	{
+		return Operation_Fail;
+	}
+	
+	// 获取要读写子区域的信息(地址,区域长度)
+	const E2_Item_Info_T* Info = &E2_Item_Info[item];
+	
+	// 验证读写数据是否符合子区域长度
+	if (datasize > Info->item_size)
+	{
+		return Operation_Oversize;
+	}
+	
+	// 根据操作类型执行对应操作
+	if (Type == Operation_Write)
+	{
+		// 计算校验和
+		crc_cal = Alog_CalcChksum(add, datasize - 2);
+		memcpy(crc_add, &crc_cal, 2);
 
+		// 写入到eeprom
+		eeprom_write(Info->item_add, add, datasize);
+	
+	}
+	else if (Type == Operation_Read)
+	{
+		eeprom_read(Info->item_add, add, datasize);
+		
+		// 计算校验和
+		crc_cal = Alog_CalcChksum(add, datasize - 2);
+		
+		memcpy(&crc_storage, crc_add, 2);
+		
+		// 校验和错误
+		if (crc_cal != crc_storage)
+		{
+			return Operation_CRC_Err;
+		}
+	}
+	else
+	{
+		return Operation_Fail;
+	}
 
+	return Operation_OK;
+}
 
 /*****************************************************************************************************
-函数名称：	uint8_t	DataLayer_operation(maindata_rw_t rw,DataLayer_operation_t operation)
-函数功能：	数据层顶层写入
-输入参数：	数据标识，数组指针
-返回参数：	0/1    成功/失败
+函数名称：	uint8_t eeprom_initializtion_data(void)Add)
+函数功能：	初始化时将eeprom的数据还原
+输入参数：	无
+返回参数：	返回处理结果状态
 ******************************************************************************************************/
-uint8_t	DataLayer_operation(maindata_rw_t rw,DataLayer_operation_t operation)
-{	
-	uint8_t buf[DATALAYER_EEPROM_BYTES];
-	uint32_t addr;
-	uint32_t num;
-	uint8_t ret;
-	
-	memset(buf,0,DATALAYER_EEPROM_BYTES);
-	
-	switch (rw)
-	{
-	case MAINDATA_READ:
-
-		switch(operation)
-		{
-			// 表号
-			case  DATALAYER_OPERATION_METER_INFO: 	
-				addr = ((uint8_t *)&MainData.meter_info - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.meter_info);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);	
-				memcpy(&MainData.meter_info,buf,num);
-
-				break;
-
-			// 校表参数
-			case DATALAYER_OPERATION_EM_CHECK:
-				addr = ((uint8_t *)&MainData.em_check - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.em_check);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.em_check,buf,num);
-			
-				break;
-			
-			// 特殊图标数据
-			case DATALAYER_OPERATION_EM_SPECIAL:
-				addr = ((uint8_t *)&MainData.em_special - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.em_special);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.em_special,buf,num);
-
-				break;
-			
-			// 各种总做功数据
-			case DATALAYER_OPERATION_EM_DATA:
-				addr = ((uint8_t *)&MainData.em_data - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.em_data);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.em_data,buf,num);
-				break;
-			
-			
-			case DATALAYER_OPERATION_TIME:
-				addr = ((uint8_t *)&MainData.mytmstruct - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.mytmstruct);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.mytmstruct,buf,num);
-				break;
-			
-			
-			case  DATALAYER_OPERATION_SECRET_SETTING: 	
-				addr = ((uint8_t *)&MainData.password_setting - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.password_setting);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.password_setting,buf,num);
-				break;
-			
-			// 错误数据
-			case DATALAYER_OPERATION_EM_ERR_REPORT:
-
-				addr = ((uint8_t *)&MainData.energy_em_err - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.energy_em_err);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.energy_em_err,buf,num);
-			
-				break;
-			
-			// 上盖首次开盖时间
-			case  DATALAYER_OPERATION_cover1_open: 	
-				addr = ((uint8_t *)&MainData.cover1_open - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.cover1_open);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.cover1_open,buf,num);
-				break;
-			
-			// 下盖首次开盖时间
-			case  DATALAYER_OPERATION_cover2_open: 	
-				addr = ((uint8_t *)&MainData.cover2_open - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.cover2_open);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.cover2_open,buf,num);
-				break;
-			
-			// 上下盖开盖次数
-			case  DATALAYER_OPERATION_cover_open_numbers: 	
-				addr = ((uint8_t *)&MainData.cover_open_numbers - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.cover_open_numbers);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.cover_open_numbers,buf,num);
-				break;
-			
-			// 最大需量周期设置参数
-			case  DATALAYER_OPERATION_DEMAND_REGISTER: 	
-				addr = ((uint8_t *)&MainData.demad_register - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.demad_register);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.demad_register,buf,num);
-				break;
-			
-			// 日期设置
-			case  DATALAYER_OPERATION_calendar_setting: 	
-				addr = ((uint8_t *)&MainData.calendar_setting - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.calendar_setting);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				//uart1_sendbuf(buf,200);
-				memcpy(&MainData.calendar_setting,buf,num);
-				break;
-			
-			// 时钟
-			case  DATALAYER_OPERATION_CLOCK: 	
-				addr = ((uint8_t *)&MainData.time_clock - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.time_clock);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.time_clock,buf,num);
-				break;
-			
-			// flash 写入条数
-			case  DATALAYER_OPERATION_flash_number_of_items: 	
-				addr = ((uint8_t *)&MainData.flash_number_of_items - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.flash_number_of_items);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.flash_number_of_items,buf,num);
-				break;
-			
-
-			// billing 结尾
-			case  DATALAYER_OPERATION_end_of_billing: 	
-				addr = ((uint8_t *)&MainData.end_of_billing - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.end_of_billing);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.end_of_billing,buf,num);
-				break;
-			
-			case  DATALAYER_OPERATION_Billing_configure: 	
-				addr = ((uint8_t *)&MainData.billing_configure - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.billing_configure);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.billing_configure,buf,num);
-				break;
-			
-			// 上下盖事件条数
-			case  DATALAYER_OPERATION_standard_evevt_index: 	
-				addr = ((uint8_t *)&MainData.standard_event_index - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.standard_event_index);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.standard_event_index,buf,num);
-				break;
-			// 开关盖事件
-			case  DATALAYER_OPERATION_cover_index: 	
-				addr = ((uint8_t *)&MainData.fraud_detection_index - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.fraud_detection_index);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.fraud_detection_index,buf,num);
-				break;
-			
-			case  DATALAYER_OPERATION_power_quality_index: 	
-				addr = ((uint8_t *)&MainData.power_quality_index - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.power_quality_index);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.power_quality_index,buf,num);
-				break;
-			
-			
-			case  DATALAYER_OPERATION_billing_index: 	
-				addr = ((uint8_t *)&MainData.billing_index - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.billing_index);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.billing_index,buf,num);
-			  break;
-			
-			case  DATALAYER_OPERATION_scroll_display_configure: 	
-				addr = ((uint8_t *)&MainData.scroll_display_configure - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.scroll_display_configure);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.scroll_display_configure,buf,num);
-				break;
-			
-			case  DATALAYER_OPERATION_manual_display_configure: 	
-				addr = ((uint8_t *)&MainData.manual_display_configure - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.manual_display_configure);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.manual_display_configure,buf,num);
-				break;
-			
-			// 生产模式
-			case  DATALAYER_OPERATION_productmode_configure: 	
-				addr = ((uint8_t *)&MainData.production_mode - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.production_mode);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.production_mode,buf,num);
-				break;
-			
-			// 初始化标记
-			case  DATALAYER_OPERATION_power_up_para_init_flag: 	
-				addr = ((uint8_t *)&MainData.power_up_para_init_flag - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.power_up_para_init_flag);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.power_up_para_init_flag,buf,num);
-			break;
-			
-			// billing上一次生成的月份
-			case  DATALAYER_OPERATION_billing_month: 	
-				addr = ((uint8_t *)&MainData.billing_month - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.billing_month);
-				DataLayer_storage_read(addr+EEPROM_START_ADDR,buf,num);
-				memcpy(&MainData.billing_month,buf,num);
-				break;
-			
-			// 继电器状态
-			case DATALAYER_OPERATION_RELAY_STATE:
-				addr = ((uint8_t *)&MainData.relay_state - (uint8_t *)&MainData.MainData_EE_start);
-				num = sizeof(MainData.relay_state);
-				DataLayer_storage_read(addr + EEPROM_START_ADDR, buf, num);
-				memcpy(&MainData.relay_state, buf, num);
-				break;
-			
-			// 余量存储
-			case DATALAYER_OPERATION_BALANCE:
-				addr = ((uint8_t *)&MainData.balance - (uint8_t *)&MainData.MainData_EE_start);
-				num = sizeof(MainData.balance);
-				DataLayer_storage_read(addr + EEPROM_START_ADDR, buf, num);
-				memcpy(&MainData.balance, buf, num);			
-			default:
-				break;
-		}
-
-		break;
-		
-		
-	case MAINDATA_WRITE:
-
-		switch(operation)
-		{
-			case  DATALAYER_OPERATION_METER_INFO: 	
-				addr = ((uint8_t *)&MainData.meter_info - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.meter_info);
-				// memset(buf,0,num);
-				// DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);	//先清零E2
-				memcpy(buf,&MainData.meter_info,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-
-			case DATALAYER_OPERATION_EM_CHECK:
-				addr = ((uint8_t *)&MainData.em_check - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.em_check);
-				// memset(buf,0,num);
-				// DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);	//先清零E2
-				memcpy(buf,&MainData.em_check,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-      case DATALAYER_OPERATION_EM_SPECIAL:
-				addr = ((uint8_t *)&MainData.em_special - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.em_special);
-				// memset(buf,0,num);
-				// DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);	//先清零E2
-				memcpy(buf,&MainData.em_special,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			case DATALAYER_OPERATION_EM_DATA:
-				addr = ((uint8_t *)&MainData.em_data - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.em_data);
-				// memset(buf,0,num);
-				// DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);	//先清零E2
-				memcpy(buf,&MainData.em_data,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			case  DATALAYER_OPERATION_TIME: 
-				addr = ((uint8_t *)&MainData.mytmstruct - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.mytmstruct);
-				memcpy(buf,&MainData.mytmstruct,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;	
-
-			
-			case  DATALAYER_OPERATION_SECRET_SETTING: 
-				addr = ((uint8_t *)&MainData.password_setting - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.password_setting);
-				memcpy(buf,&MainData.password_setting,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			
-			case DATALAYER_OPERATION_EM_ERR_REPORT:
-				addr = ((uint8_t *)&MainData.energy_em_err - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.energy_em_err);
-				// memset(buf,0,num);
-				// DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);	//鍏堟竻闆禘2
-				memcpy(buf,&MainData.energy_em_err,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			
-			case  DATALAYER_OPERATION_DEMAND_REGISTER: 	
-				addr = ((uint8_t *)&MainData.demad_register - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.demad_register);
-				memcpy(buf,&MainData.demad_register,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			case  DATALAYER_OPERATION_CLOCK: 	
-				addr = ((uint8_t *)&MainData.time_clock - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.time_clock);
-				memcpy(buf,&MainData.time_clock,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			case  DATALAYER_OPERATION_calendar_setting: 	
-				addr = ((uint8_t *)&MainData.calendar_setting - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.calendar_setting);
-				memcpy(buf,&MainData.calendar_setting,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			case  DATALAYER_OPERATION_end_of_billing: 	
-				addr = ((uint8_t *)&MainData.end_of_billing - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.end_of_billing);
-				memcpy(buf,&MainData.end_of_billing,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			case  DATALAYER_OPERATION_Billing_configure: 	
-				addr = ((uint8_t *)&MainData.billing_configure - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.billing_configure);
-				memcpy(buf,&MainData.billing_configure,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			case  DATALAYER_OPERATION_standard_evevt_index: 	
-				addr = ((uint8_t *)&MainData.standard_event_index - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.standard_event_index);
-				memcpy(buf,&MainData.standard_event_index,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			case  DATALAYER_OPERATION_cover_index: 	
-				addr = ((uint8_t *)&MainData.fraud_detection_index - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.fraud_detection_index);
-				memcpy(buf,&MainData.fraud_detection_index,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-
-			case  DATALAYER_OPERATION_power_quality_index: 	
-				addr = ((uint8_t *)&MainData.power_quality_index - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.power_quality_index);
-				memcpy(buf,&MainData.power_quality_index,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-		
-			case  DATALAYER_OPERATION_billing_index: 	
-				addr = ((uint8_t *)&MainData.billing_index - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.billing_index);
-				memcpy(buf,&MainData.billing_index,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			
-			case  DATALAYER_OPERATION_cover1_open: 	//开上盖时间
-				addr = ((uint8_t *)&MainData.cover1_open - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.cover1_open);
-				memcpy(buf,&MainData.cover1_open,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			case  DATALAYER_OPERATION_cover2_open: //开下盖时间
-				addr = ((uint8_t *)&MainData.cover2_open - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.cover2_open);
-				memcpy(buf,&MainData.cover2_open,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;	
-			
-			case  DATALAYER_OPERATION_cover_open_numbers: //开盖次数
-				addr = ((uint8_t *)&MainData.cover_open_numbers - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.cover_open_numbers);
-				memcpy(buf,&MainData.cover_open_numbers,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			case  DATALAYER_OPERATION_flash_number_of_items: 
-				addr = ((uint8_t *)&MainData.flash_number_of_items - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.flash_number_of_items);
-				memcpy(buf,&MainData.flash_number_of_items,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			
-			
-			case  DATALAYER_OPERATION_scroll_display_configure: 	
-				addr = ((uint8_t *)&MainData.scroll_display_configure - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.scroll_display_configure);
-				memcpy(buf,&MainData.scroll_display_configure,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-//			case  DATALAYER_OPERATION_scroll_display_configure1: 	
-//				addr = ((uint8_t *)&MainData.scroll_display_configure.scroll_display_configure_data1 - (uint8_t *)&MainData.MainData_EE_start); 
-//				num = sizeof(MainData.scroll_display_configure.scroll_display_configure_data1);
-//				memcpy(buf,&MainData.scroll_display_configure.scroll_display_configure_data1,num);
-//				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-//				break;
-//			
-//			case  DATALAYER_OPERATION_scroll_display_configure2: 	
-//				addr = ((uint8_t *)&MainData.scroll_display_configure.scroll_display_configure_data2 - (uint8_t *)&MainData.MainData_EE_start); 
-//				num = sizeof(MainData.scroll_display_configure.scroll_display_configure_data2);
-//				memcpy(buf,&MainData.scroll_display_configure.scroll_display_configure_data2,num);
-//				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-//				break;
-//			
-//			case  DATALAYER_OPERATION_scroll_display_configure3: 	
-//				addr = ((uint8_t *)&MainData.scroll_display_configure.scroll_display_configure_data3 - (uint8_t *)&MainData.MainData_EE_start); 
-//				num = sizeof(MainData.scroll_display_configure.scroll_display_configure_data3);
-//				memcpy(buf,&MainData.scroll_display_configure.scroll_display_configure_data3,num);
-//				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-//				break;
-			
-			case  DATALAYER_OPERATION_manual_display_configure: 	
-				addr = ((uint8_t *)&MainData.manual_display_configure - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.manual_display_configure);
-				memcpy(buf,&MainData.manual_display_configure,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-//			case  DATALAYER_OPERATION_manual_display_configure1: 	
-//				addr = ((uint8_t *)&MainData.manual_display_configure.manual_display_configure_data1 - (uint8_t *)&MainData.MainData_EE_start); 
-//				num = sizeof(MainData.manual_display_configure.manual_display_configure_data1);
-//				memcpy(buf,&MainData.manual_display_configure.manual_display_configure_data1,num);
-//				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-//				break;
-//			
-//			case  DATALAYER_OPERATION_manual_display_configure2: 	
-//				addr = ((uint8_t *)&MainData.manual_display_configure.manual_display_configure_data2 - (uint8_t *)&MainData.MainData_EE_start); 
-//				num = sizeof(MainData.manual_display_configure.manual_display_configure_data2);
-//				memcpy(buf,&MainData.manual_display_configure.manual_display_configure_data2,num);
-//				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-//				break;
-//			
-//			case  DATALAYER_OPERATION_manual_display_configure3: 	
-//				addr = ((uint8_t *)&MainData.manual_display_configure.manual_display_configure_data3 - (uint8_t *)&MainData.MainData_EE_start); 
-//				num = sizeof(MainData.manual_display_configure.manual_display_configure_data3);
-//				memcpy(buf,&MainData.manual_display_configure.manual_display_configure_data3,num);
-//				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-//				break;
-		
-			case  DATALAYER_OPERATION_productmode_configure: 	//生产模式
-				addr = ((uint8_t *)&MainData.production_mode - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.production_mode);
-				memcpy(buf,&MainData.production_mode,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			case  DATALAYER_OPERATION_power_up_para_init_flag: 	
-				addr = ((uint8_t *)&MainData.power_up_para_init_flag - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.power_up_para_init_flag);
-				memcpy(buf,&MainData.power_up_para_init_flag,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			case  DATALAYER_OPERATION_billing_month: 	//billing上一次生成的月份
-				addr = ((uint8_t *)&MainData.billing_month - (uint8_t *)&MainData.MainData_EE_start); 
-				num = sizeof(MainData.billing_month);
-				memcpy(buf,&MainData.billing_month,num);
-				DataLayer_storage_write(addr+EEPROM_START_ADDR,buf,num);
-				break;
-			
-			// 继电器状态
-			case DATALAYER_OPERATION_RELAY_STATE:
-				addr = ((uint8_t *)&MainData.relay_state - (uint8_t *)&MainData.MainData_EE_start);
-				num = sizeof(MainData.relay_state);
-				memcpy(buf, &MainData.relay_state, num);
-				DataLayer_storage_write(addr + EEPROM_START_ADDR, buf, num);
-				break;	
-			
-			// 余量存储
-			case DATALAYER_OPERATION_BALANCE:
-				addr = ((uint8_t *)&MainData.balance - (uint8_t *)&MainData.MainData_EE_start);
-				num = sizeof(MainData.balance);
-				memcpy(buf, &MainData.balance, num);
-				DataLayer_storage_write(addr + EEPROM_START_ADDR, buf, num);
-				break;
-			default:
-				break;
-		}
-		break;
-	default:
-			ret = 1;
-		break;
-	}
-	return ret;;
-}
-//======================
-uint8_t DataLayer_check_CheckCode(uint8_t *buf,uint32_t num)
+uint8_t eeprom_initializtion_data(Operation_Type_T Type)
 {
-		if (EEPROM_KEYWORD != (buf[num - 1]))
+	// 处理结果
+	uint8_t result = 1;
+	const E2_Item_Info_T* Info;
+	Operation_Status_T Status;
+	if (Type == Operation_Read)
+	{
+		for (uint8_t Sub = 0; Sub < (uint8_t)Sub_Area_Max; Sub ++)
 		{
-				return 1;
-		}
-		
-		uint8_t ADD8_temp;
-		
-		ADD8_temp = 0;
-		
-		for(uint32_t i=0;i<num-2;i++)
+			// 获取要读写子区域的信息(地址,区域长度)
+			Info = &E2_Item_Info[Sub];
+			// 读取数据
+			Status = eeprom_stroage_process(Operation_Read, 
+											Sub, 
+											Info->dataaddress, 
+											Info->datasize);		
+			// 有一项读取失败
+			if (Status != Operation_OK)
+				result = 0;
+		}	
+	}
+	else
+	{
+		for (uint8_t Sub = Config_Checkmeter; Sub < (uint8_t)Sub_Area_Max; Sub ++)
 		{
-				ADD8_temp += buf[i];
+			// 获取要读写子区域的信息(地址,区域长度)
+			Info = &E2_Item_Info[Sub];
+			uint8_t init_data[Info->datasize];
+			memset(init_data, 0x00, Info->datasize);
+			
+			// 除了校表数据其他数据清空
+			if (Sub != Config_Checkmeter)
+			{
+				Status = eeprom_stroage_process(Operation_Write, 
+												Sub, 
+												init_data,
+												Info->datasize);		
+			}
+			// 有一项读取失败
+			if (Status != Operation_OK)
+				result = 0;	
 		}
-		
-		if(ADD8_temp!=buf[num - 2])
-		{
-				return 1;
-		}
-		
-		return 0;
+	}
+
+	return result;
 }
-
-
-uint8_t DataLayer_add_CheckCode(uint8_t *buf,uint32_t num)
-{	
-		uint8_t ADD8_temp;
-	
-		ADD8_temp = 0;
-		
-		for(uint32_t i=0;i<num-2;i++)
-		{
-				ADD8_temp += buf[i];
-		}
-		
-		buf[num-2] = ADD8_temp;
-		buf[num-1] = EEPROM_KEYWORD;
-		
-		return 0;
-}
-
-
-
-//uint8_t	DataLayer_top_write(DataLayer_operation_t operation,uint8_t * in_buf,uint32_t len);
-
-
-
-
-
-
-
-
