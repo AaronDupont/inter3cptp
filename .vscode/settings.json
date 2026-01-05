@@ -1,5 +1,40 @@
 {
+    // 文件编码设置
     "files.encoding": "gb2312",
-    "files.autoGuessEncoding": true
+    "files.autoGuessEncoding": true,
+    
+    // C/C++ 扩展设置 - 确保索引整个项目（包括库文件）
+    "C_Cpp.default.intelliSenseMode": "gcc-arm",
+    "C_Cpp.intelliSenseEngine": "Tag Parser",
+    "C_Cpp.autocomplete": "default",
+    "C_Cpp.errorSquiggles": "enabled",
+    "C_Cpp.enhancedColorization": "enabled",
+    
+    // 跳转行为：显示列表，定义优先显示
+    "editor.gotoLocation.multipleDefinitions": "peek",
+    "editor.gotoLocation.multipleReferences": "peek",
+    "editor.gotoLocation.multipleImplementations": "peek",
+    
+    // 文件搜索排除
+    "files.exclude": {
+        "**/*.o": true,
+        "**/*.d": true,
+        "**/*.crf": true,
+        "**/*.lst": true,
+        "**/*.map": true,
+        "**/*.axf": true,
+        "**/*.htm": true,
+        "**/*.bak": true,
+        "**/*.Bak": true
+    },
+    
+    // 搜索排除
+    "search.exclude": {
+        "**/*.o": true,
+        "**/*.d": true,
+        "**/*.crf": true,
+        "**/MDK-ARM": true,
+        "**/example": true
+    }
 }
 

@@ -3,7 +3,12 @@
     {
       "name": "windows-gcc-x64",
       "includePath": [
-        "${workspaceFolder}/**"
+        "${workspaceFolder}/**",
+        "${workspaceFolder}/Libraries/Lib_Driver/inc",
+        "${workspaceFolder}/Libraries/Lib_Driver/src",
+        "${workspaceFolder}/Libraries/CMSIS/include",
+        "${workspaceFolder}/Project/template/Inc",
+        "${workspaceFolder}/electronic/system/include"
       ],
       "compilerPath": "E:/x86_64-6.4.0-release-win32-seh-rt_v5-rev0/mingw64/bin/gcc.exe",
       "cStandard": "${default}",
@@ -11,7 +16,14 @@
       "intelliSenseMode": "windows-gcc-x64",
       "compilerArgs": [
         ""
-      ]
+      ],
+      "browse": {
+        "path": [
+          "${workspaceFolder}/**"
+        ],
+        "limitSymbolsToIncludedHeaders": false,
+        "databaseFilename": "${workspaceFolder}/.vscode/browse.vc.db"
+      }
     }
   ],
   "version": 4
